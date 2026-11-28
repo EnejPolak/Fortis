@@ -56,6 +56,7 @@ export default async function AdminStockPage() {
         slug: product.slug,
         brand: product.brand,
         name: product.name,
+        imageSrc: product.imageSrc,
         volumeLabel: variant.volumeLabel,
         catalogueCents: variant.unitCents,
         sku: inv?.sku ?? "",

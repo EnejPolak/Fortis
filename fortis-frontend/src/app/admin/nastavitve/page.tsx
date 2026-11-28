@@ -51,6 +51,18 @@ export default async function AdminSettingsPage() {
             <strong>{supabase ? "da" : "ne"}</strong>
           </li>
         </ul>
+        <p className="admin-outstanding" role="note">
+          Outstanding pred prodajo: polno preverjanje Stripe Checkout + podpisanih
+          webhookov (namerno odloženo). Admin deluje neodvisno od plačil.
+        </p>
+      </section>
+
+      <section className="shop-section">
+        <h2 className="shop-section-title">Admin PWA</h2>
+        <p className="shop-lead">
+          Manifest in service worker sta omejena na <code>/admin/</code>. Javna
+          trgovina uporablja ločen manifest.
+        </p>
       </section>
 
       <section className="shop-section">

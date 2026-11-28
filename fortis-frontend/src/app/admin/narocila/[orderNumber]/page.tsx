@@ -4,6 +4,21 @@ import { AdminFulfillmentForm } from "@/components/admin/AdminFulfillmentForm";
 import { formatEurFromCents } from "@/lib/commerce/money";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 
+const PAYMENT: Record<string, string> = {
+  pending: "V teku",
+  paid: "Plačano",
+  failed: "Ni uspelo",
+  cancelled: "Preklicano",
+};
+
+const FULFILLMENT: Record<string, string> = {
+  unfulfilled: "Neizpolnjeno",
+  ready: "Pripravljeno za prevzem",
+  shipped: "Odposlano",
+  delivered: "Zaključeno",
+  cancelled: "Preklicano",
+};
+
 export default async function AdminOrderDetailPage({
   params,
 }: {
@@ -36,10 +51,32 @@ export default async function AdminOrderDetailPage({
         {order.full_name} · {order.email}
         {order.phone ? ` · ${order.phone}` : ""}
       </p>
-      <p className="shop-lead">
-        Plačilo: {order.payment_status} · Izpolnitev: {order.fulfillment_status}{" "}
-        · {order.fulfillment === "pickup" ? "Prevzem" : "Dostava"}
-      </p>
+
+      <dl className="admin-order-meta">
+        <div>
+          <dt>Plačilo</dt>
+          <dd>
+            <span className="admin-readonly-badge">
+              {PAYMENT[order.payment_status] ?? order.payment_status}
+            </span>
+            <span className="admin-muted"> (samo branje — Stripe)</span>
+          </dd>
+        </div>
+        <div>
+          <dt>Izpolnitev</dt>
+          <dd>
+            {FULFILLMENT[order.fulfillment_status] ?? order.fulfillment_status}
+          </dd>
+        </div>
+        <div>
+          <dt>Način</dt>
+          <dd>{order.fulfillment === "pickup" ? "Prevzem" : "Dostava"}</dd>
+        </div>
+        <div>
+          <dt>Skupaj</dt>
+          <dd>{formatEurFromCents(order.total_cents)}</dd>
+        </div>
+      </dl>
 
       <ul className="admin-order-items">
         {(items ?? []).map((item) => (
@@ -49,9 +86,6 @@ export default async function AdminOrderDetailPage({
           </li>
         ))}
       </ul>
-      <p className="shop-lead">
-        Skupaj: <strong>{formatEurFromCents(order.total_cents)}</strong>
-      </p>
 
       {order.payment_status === "paid" ? (
         <AdminFulfillmentForm
@@ -62,7 +96,8 @@ export default async function AdminOrderDetailPage({
         />
       ) : (
         <p className="shop-banner">
-          Status izpolnitve lahko spremenite šele po potrjenem plačilu.
+          Status izpolnitve lahko spremenite šele po potrjenem plačilu. Plačilnega
+          statusa tukaj ni mogoče spreminjati.
         </p>
       )}
     </div>
