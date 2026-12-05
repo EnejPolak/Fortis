@@ -2277,6 +2277,7 @@ html:has(body.hero-reveal-lock-ui) {
   left: 0;
   transform: translateY(-50%);
   overflow: hidden;
+  pointer-events: none;
 }
 
 .card-marquee .marquee {
@@ -2342,6 +2343,57 @@ html:has(body.hero-reveal-lock-ui) {
   position: relative;
   transform: translateX(40px);
   opacity: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 2;
+}
+
+.card-content .card-description p {
+  margin: 0;
+}
+
+.brand-card-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1.375rem; /* ~22px */
+  min-height: 48px;
+  padding: 0.65rem 1.35rem;
+  box-sizing: border-box;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.875rem;
+  letter-spacing: 0.04em;
+  color: #f3f3ed;
+  text-decoration: none;
+  background: rgba(18, 18, 17, 0.28);
+  border: 1px solid rgba(243, 243, 237, 0.72);
+  border-radius: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.brand-card-cta:hover {
+  background: rgba(18, 18, 17, 0.45);
+  border-color: #f3f3ed;
+  color: #fff;
+}
+
+.brand-card-cta:focus-visible {
+  outline: 2px solid #f3f3ed;
+  outline-offset: 3px;
+}
+
+.brand-card-cta--unavailable {
+  opacity: 0.72;
+  cursor: default;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-card-cta {
+    transition: none;
+  }
 }
 
 .card:nth-child(2) {

@@ -47,6 +47,10 @@ import {
 } from "@/lib/commerce/customer-order-status";
 import { formatStorefrontPriceLabel } from "@/lib/catalog/homepage-bestsellers";
 import { groupKolekcijaItemsByBrand } from "@/data/kolekcija-brands";
+import {
+  buildKolekcijaBrandHref,
+  filterKolekcijaItems,
+} from "@/lib/kolekcija-filter";
 
 /** Pure-logic suite — no Stripe/Supabase credentials required. */
 
@@ -512,6 +516,42 @@ function testHomepageStorefrontPriceLabel() {
   assert.match(formatStorefrontPriceLabel(9800, 18900), /^Od /);
 }
 
+function testKolekcijaBrandHrefUsesDbSlug() {
+  assert.equal(
+    buildKolekcijaBrandHref("kinetic-parfums-barcelona"),
+    "/kolekcija?brand=kinetic-parfums-barcelona"
+  );
+  const items = [
+    {
+      slug: "a",
+      imageSrc: "/a.jpg",
+      alt: "A",
+      brand: "Kinetic Parfums Barcelona",
+      brandSlug: "kinetic-parfums-barcelona",
+      name: "Aura",
+    },
+    {
+      slug: "b",
+      imageSrc: "/b.jpg",
+      alt: "B",
+      brand: "Baruti",
+      brandSlug: "baruti",
+      name: "Berlin",
+    },
+  ];
+  const filtered = filterKolekcijaItems(items, {
+    brands: ["kinetic-parfums-barcelona"],
+    families: [],
+  });
+  assert.equal(filtered.length, 1);
+  assert.equal(filtered[0]?.slug, "a");
+  assert.equal(
+    filterKolekcijaItems(items, { brands: ["unknown-brand"], families: [] })
+      .length,
+    0
+  );
+}
+
 function testKolekcijaBrandGroupingMergesSplitBrands() {
   const items = [
     {
@@ -519,6 +559,7 @@ function testKolekcijaBrandGroupingMergesSplitBrands() {
       imageSrc: "/a.jpg",
       alt: "A",
       brand: "Art Brüt",
+      brandSlug: "art-brut",
       name: "Alpha",
     },
     {
@@ -526,6 +567,7 @@ function testKolekcijaBrandGroupingMergesSplitBrands() {
       imageSrc: "/k.jpg",
       alt: "K",
       brand: "Kinetic",
+      brandSlug: "kinetic-parfums-barcelona",
       name: "Aura",
     },
     {
@@ -533,6 +575,7 @@ function testKolekcijaBrandGroupingMergesSplitBrands() {
       imageSrc: "/d.jpg",
       alt: "D",
       brand: "Art Brüt",
+      brandSlug: "art-brut",
       name: "Disko Disko",
     },
   ];
@@ -595,6 +638,7 @@ async function run() {
   testCustomerOrderStatusMapper();
   testCustomerAccountPaymentVisibility();
   testHomepageStorefrontPriceLabel();
+  testKolekcijaBrandHrefUsesDbSlug();
   testKolekcijaBrandGroupingMergesSplitBrands();
   testFulfillmentTransitions();
   testRateLimit();

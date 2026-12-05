@@ -215,7 +215,7 @@ export function CollectionFilters({ filters, onChange, brandOptions, resultCount
         <div className="kolekcija-filters-bar-end">
           {hasFilters ? (
             <button type="button" className="kolekcija-filter-reset" onClick={reset}>
-              Ponastavi
+              Vse znamke
             </button>
           ) : null}
         </div>
@@ -293,7 +293,7 @@ export function CollectionFilters({ filters, onChange, brandOptions, resultCount
               </button>
               {hasFilters ? (
                 <button type="button" className="kolekcija-filter-drawer-reset" onClick={reset}>
-                  Ponastavi filtre
+                  Vse znamke
                 </button>
               ) : null}
             </div>

@@ -7,7 +7,7 @@ export type KolekcijaFilterState = {
 };
 
 export type BrandFilterOption = {
-  /** Stable URL / filter slug */
+  /** Canonical brands.slug (also used in ?brand= URLs) */
   slug: string;
   /** Exact `KolekcijaItem.brand` value */
   brandKey: string;
@@ -21,6 +21,24 @@ export function brandToFilterSlug(brand: string): string {
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
+}
+
+/** Collection URL filtered to one catalogue brand slug. */
+export function buildKolekcijaBrandHref(brandSlug: string): string {
+  const slug = brandSlug.trim();
+  if (!slug) return "/kolekcija";
+  return `/kolekcija?${buildKolekcijaFilterSearchParams({ brands: [slug], families: [] })}`;
+}
+
+function itemMatchesBrandFilter(
+  item: KolekcijaItem,
+  brandFilters: string[]
+): boolean {
+  if (brandFilters.length === 0) return true;
+  return brandFilters.some(
+    (filter) =>
+      filter === item.brandSlug || filter === brandToFilterSlug(item.brand)
+  );
 }
 
 export function brandFilterLabel(brand: string, displayName?: string): string {
@@ -40,10 +58,11 @@ export function getBrandFilterOptions(
   const options: BrandFilterOption[] = [];
 
   for (const item of items) {
-    if (seen.has(item.brand)) continue;
-    seen.add(item.brand);
+    const slug = item.brandSlug || brandToFilterSlug(item.brand);
+    if (seen.has(slug)) continue;
+    seen.add(slug);
     options.push({
-      slug: brandToFilterSlug(item.brand),
+      slug,
       brandKey: item.brand,
       label: brandFilterLabel(item.brand, displayNameByBrand?.get(item.brand)),
     });
@@ -63,8 +82,7 @@ export function filterKolekcijaItems(
   const { brands, families } = filters;
 
   return items.filter((item) => {
-    const brandMatch =
-      brands.length === 0 || brands.includes(brandToFilterSlug(item.brand));
+    const brandMatch = itemMatchesBrandFilter(item, brands);
 
     const itemFamilies = getItemScentFamilies(item);
     const familyMatch =

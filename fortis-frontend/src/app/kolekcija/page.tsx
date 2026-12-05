@@ -38,6 +38,7 @@ function KolekcijaPageContent() {
         imageSrc: p.imageSrc,
         alt: p.alt,
         brand: p.brand,
+        brandSlug: p.brandSlug,
         name: p.name,
         imageClassName: p.imageClassName ?? undefined,
         families: p.families as ScentFamilySlug[],
@@ -153,14 +154,16 @@ function KolekcijaPageContent() {
             {brandGroups.length === 0 ? (
               <div className="kolekcija-filter-empty">
                 <p className="kolekcija-filter-empty-text">
-                  Noben parfum ne ustreza izbranim filtrom.
+                  {filters.brands.length > 0
+                    ? "Za izbrano znamko trenutno ni parfumov (neznana, neaktivna ali prazna kolekcija)."
+                    : "Noben parfum ne ustreza izbranim filtrom."}
                 </p>
                 <button
                   type="button"
                   className="kolekcija-filter-empty-reset"
                   onClick={() => setFilters({ brands: [], families: [] })}
                 >
-                  Ponastavi filtre
+                  Vse znamke
                 </button>
               </div>
             ) : null}

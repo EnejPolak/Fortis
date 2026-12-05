@@ -7,9 +7,14 @@ import { setupCardAnimations } from "./cardAnimations";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import TrailContainer from "./TrailContainer";
-import { BRAND_CARD_IMAGES } from "@/data/brand-card-images";
+import type { HomepageBrandShowcase } from "@/data/homepage-brand-showcases";
 
-export function PerfumesBrands() {
+export type PerfumesBrandCard = HomepageBrandShowcase & {
+  /** Filtered collection href when brand exists and is active; otherwise null */
+  collectionHref: string | null;
+};
+
+export function PerfumesBrands({ cards }: { cards: PerfumesBrandCard[] }) {
   const lenisRef = useRef<Lenis | null>(null);
 
   useEffect(() => {
@@ -17,16 +22,17 @@ export function PerfumesBrands() {
       const lenis = setupCardAnimations();
       lenisRef.current = lenis;
     }, 100);
-    
+
     return () => {
       clearTimeout(timer);
-      ScrollTrigger.getAll().forEach(trigger => trigger.kill());
+      ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
       if (lenisRef.current) {
         lenisRef.current.destroy();
         lenisRef.current = null;
       }
       if (typeof window !== "undefined") {
-        (window as any).__fortisLenis = null;
+        (window as unknown as { __fortisLenis?: Lenis | null }).__fortisLenis =
+          null;
       }
     };
   }, []);
@@ -37,10 +43,12 @@ export function PerfumesBrands() {
         <h1>Znamke, s katerimi sodelujemo</h1>
         <TrailContainer />
       </section>
-      
+
       <section className="cards">
-        <div className="card">
-              <div className="card-marquee">
+        {cards.map((card) => (
+          <div className="card" key={card.brandSlug}>
+            {card.showMarquee ? (
+              <div className="card-marquee" aria-hidden="true">
                 <div className="marquee">
                   <h1>Elegance</h1>
                   <h1>Sophistication</h1>
@@ -48,100 +56,49 @@ export function PerfumesBrands() {
                   <h1>Authentic</h1>
                 </div>
               </div>
-          <div className="card-wrapper">
-            <div className="card-content">
-              <div className="card-title">
-                <h1>Kinetic Parfumes <span className="block sm:inline">Barcelona</span></h1>
+            ) : null}
+            <div className="card-wrapper">
+              <div className="card-content">
+                <div className="card-title">
+                  <h1>
+                    {card.title}
+                    {card.titleLine2 ? (
+                      <>
+                        {" "}
+                        <span className="block sm:inline">{card.titleLine2}</span>
+                      </>
+                    ) : null}
+                  </h1>
+                </div>
+                <div className="card-description">
+                  <p>{card.description}</p>
+                  {card.collectionHref ? (
+                    <Link
+                      href={card.collectionHref}
+                      className="brand-card-cta"
+                      aria-label={`Razišči kolekcijo ${card.titleText}`}
+                    >
+                      Razišči kolekcijo →
+                    </Link>
+                  ) : (
+                    <span className="brand-card-cta brand-card-cta--unavailable">
+                      Kolekcija trenutno ni na voljo
+                    </span>
+                  )}
+                </div>
               </div>
-              <div className="card-description">
-                <p>
-                  Sodobna parfumerija z izrazitim značajem.
-                </p>
+              <div className="card-img">
+                <Image
+                  src={card.imageSrc}
+                  alt={card.imageAlt}
+                  width={1920}
+                  height={1080}
+                  className="w-full h-full object-cover"
+                />
               </div>
-            </div>
-            <div className="card-img">
-              <Image
-                src={BRAND_CARD_IMAGES.kinetic}
-                alt="Perfume Brand"
-                width={1920}
-                height={1080}
-                className="w-full h-full object-cover"
-              />
             </div>
           </div>
-        </div>
-
-        <div className="card">
-          <div className="card-wrapper">
-            <div className="card-content">
-              <div className="card-title">
-                <h1>HEADSPACE</h1>
-              </div>
-              <div className="card-description">
-                <p>
-                  Čista prisotnost. Čist prostor.
-                </p>
-              </div>
-            </div>
-            <div className="card-img">
-              <Image
-                src={BRAND_CARD_IMAGES.headspace}
-                alt="Headspace Perfume Brand"
-                width={1920}
-                height={1080}
-                className="w-full h-full object-cover"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="card">
-          <div className="card-wrapper">
-            <div className="card-content">
-              <div className="card-title">
-                <h1>Meo Fusciuni</h1>
-              </div>
-              <div className="card-description">
-                <p>
-                  Umetnost v steklenički. Tišina, ki govori.
-                </p>
-              </div>
-            </div>
-            <div className="card-img">
-              <Image
-                src={BRAND_CARD_IMAGES.meo}
-                alt="Meo Fusciuni Perfume Brand"
-                width={1920}
-                height={1080}
-                className="w-full h-full object-cover"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="card">
-          <div className="card-wrapper">
-            <div className="card-content">
-              <div className="card-title">
-                <h1>Baruti</h1>
-              </div>
-              <div className="card-description">
-                <p>
-                  Za tiste, ki ne iščejo varnega, ampak resničnega.
-                </p>
-              </div>
-            </div>
-            <div className="card-img">
-              <Image
-                src={BRAND_CARD_IMAGES.baruti}
-                alt="Baruti Perfume Brand"
-                width={1920}
-                height={1080}
-                className="w-full h-full object-cover"
-              />
-            </div>
-          </div>
-        </div>
+        ))}
       </section>
 
       <section className="outro">

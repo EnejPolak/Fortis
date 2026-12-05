@@ -20,6 +20,8 @@ export type KolekcijaItem = {
   imageSrc: string;
   alt: string;
   brand: string;
+  /** Canonical `brands.slug` from the catalogue database. */
+  brandSlug: string;
   name: string;
   imageClassName?: string;
   families?: ScentFamilySlug[];

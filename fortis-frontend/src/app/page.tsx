@@ -5,7 +5,7 @@ import { HomepageBestsellers } from "@/components/home/HomepageBestsellers";
 import { NewsletterSignup } from "@/components/newsletter/NewsletterSignup";
 import { OurPartners } from "@/components/partners/OurPartners";
 import { Introduction } from "@/components/introduction/Introduction";
-import { PerfumesBrands } from "@/components/perfumesbrands/PerfumesBrands";
+import { HomepageBrandShowcases } from "@/components/home/HomepageBrandShowcases";
 import { Footer } from "@/components/footer/Footer";
 
 export const metadata: Metadata = {
@@ -23,7 +23,9 @@ export default function Home() {
           <HomepageBestsellers />
         </Suspense>
         <Introduction />
-        <PerfumesBrands />
+        <Suspense fallback={null}>
+          <HomepageBrandShowcases />
+        </Suspense>
         <OurPartners />
         <NewsletterSignup />
       </div>
