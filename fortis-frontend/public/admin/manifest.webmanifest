@@ -1,7 +1,8 @@
 {
-  "name": "FORTIS Skrbništvo",
-  "short_name": "FORTIS Admin",
-  "description": "Interno skrbništvo FORTIS Niche Atelier — naročila, zaloga, izdelki.",
+  "id": "/admin/",
+  "name": "Fortis Admin",
+  "short_name": "Fortis",
+  "description": "Interno skrbništvo FORTIS — naročila, zaloga in nastavitve.",
   "start_url": "/admin/",
   "scope": "/admin/",
   "display": "standalone",
@@ -12,16 +13,22 @@
   "dir": "ltr",
   "icons": [
     {
-      "src": "/fortis-favicon.webp",
-      "sizes": "256x256",
-      "type": "image/webp",
+      "src": "/admin/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icon.png",
+      "src": "/admin/icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/admin/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

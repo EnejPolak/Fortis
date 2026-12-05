@@ -1,48 +1,155 @@
-/* FORTIS Admin PWA — scope must remain /admin/ */
-const CACHE = "fortis-admin-v1";
-const PRECACHE = [
-  "/admin/",
-  "/admin/narocila",
-  "/admin/zaloga",
-  "/admin/izdelki",
-  "/admin/nastavitve",
+/* FORTIS Admin PWA — scope must remain /admin/
+ * Online-only administration: never cache private HTML/API/auth data.
+ */
+const CACHE_PREFIX = "fortis-admin-";
+const STATIC_CACHE = "fortis-admin-static-v3";
+
+/** Explicit allowlist of safe local static assets only. */
+const PRECACHE_URLS = [
+  "/admin/offline.html",
   "/admin/manifest.webmanifest",
-  "/fortis-favicon.webp",
+  "/admin/icons/icon-192.png",
+  "/admin/icons/icon-512.png",
+  "/admin/icons/icon-maskable-512.png",
+  "/admin/icons/apple-touch-icon.png",
 ];
+
+function isAdminOwnedCache(name) {
+  return typeof name === "string" && name.startsWith(CACHE_PREFIX);
+}
+
+function isSameOrigin(url) {
+  return url.origin === self.location.origin;
+}
+
+function isAllowlistedStatic(pathname) {
+  return PRECACHE_URLS.includes(pathname);
+}
+
+function isAdminNavigation(request, url) {
+  if (request.mode === "navigate") return true;
+  if (request.destination === "document") return true;
+  const accept = request.headers.get("accept") || "";
+  return (
+    request.method === "GET" &&
+    accept.includes("text/html") &&
+    url.pathname.startsWith("/admin")
+  );
+}
+
+function isPrivateOrMutablePath(pathname) {
+  if (pathname.startsWith("/api/")) return true;
+  if (pathname.startsWith("/auth/")) return true;
+  // Admin app HTML and data routes — network only, never cache.
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    if (isAllowlistedStatic(pathname)) return false;
+    if (pathname === "/admin/sw.js") return false;
+    return true;
+  }
+  return false;
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting())
+    caches
+      .open(STATIC_CACHE)
+      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .then(() => {
+        // Do not skipWaiting here — waiting update avoids interrupting unsaved forms.
+      })
   );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => isAdminOwnedCache(k) && k !== STATIC_CACHE)
+            .map((k) => caches.delete(k))
+        )
+      )
+      .then(() => self.clients.claim())
   );
+});
+
+self.addEventListener("message", (event) => {
+  const data = event.data;
+  if (!data || typeof data !== "object") return;
+  if (data.type === "FORTIS_ADMIN_SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("fetch", (event) => {
-  const url = new URL(event.request.url);
-  if (!url.pathname.startsWith("/admin")) return;
+  const request = event.request;
+  const url = new URL(request.url);
 
-  // Network-first for API and HTML; cache fallback for navigations offline
-  if (event.request.method !== "GET") return;
+  if (!isSameOrigin(url)) return;
 
-  if (url.pathname.startsWith("/api/")) {
-    event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
+  // Only control admin scope + allowlisted static assets for this worker.
+  const underAdmin =
+    url.pathname === "/admin" || url.pathname.startsWith("/admin/");
+  if (!underAdmin && !isAllowlistedStatic(url.pathname)) return;
+
+  // Never intercept non-GET (mutations). No offline queue.
+  if (request.method !== "GET" && request.method !== "HEAD") {
     return;
   }
 
-  event.respondWith(
-    fetch(event.request)
-      .then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((cache) => cache.put(event.request, copy));
-        return res;
-      })
-      .catch(() => caches.match(event.request).then((r) => r || caches.match("/admin/")))
-  );
+  // Auth / API / admin HTML — network only. Never put in Cache Storage.
+  if (isPrivateOrMutablePath(url.pathname) || isAdminNavigation(request, url)) {
+    event.respondWith(networkOnlyAdmin(request, url));
+    return;
+  }
+
+  // Allowlisted static assets — cache-first after precache.
+  if (isAllowlistedStatic(url.pathname)) {
+    event.respondWith(cacheFirstAllowlist(request));
+    return;
+  }
 });
+
+async function networkOnlyAdmin(request, url) {
+  try {
+    // Bypass HTTP cache for navigations so deployments are not sticky.
+    const init =
+      request.mode === "navigate" || request.destination === "document"
+        ? { cache: "no-store" }
+        : undefined;
+    return await fetch(request, init);
+  } catch {
+    // Network failure only — never replace 401/403/5xx (those resolve).
+    if (isAdminNavigation(request, url)) {
+      const offline = await caches.match("/admin/offline.html");
+      if (offline) return offline;
+      return new Response(
+        "Za upravljanje trgovine potrebujete internetno povezavo.",
+        {
+          status: 503,
+          statusText: "Offline",
+          headers: { "Content-Type": "text/plain; charset=utf-8" },
+        }
+      );
+    }
+    return new Response("Offline", { status: 503, statusText: "Offline" });
+  }
+}
+
+async function cacheFirstAllowlist(request) {
+  const cached = await caches.match(request);
+  if (cached) return cached;
+  try {
+    const response = await fetch(request);
+    if (response.ok) {
+      const cache = await caches.open(STATIC_CACHE);
+      cache.put(request, response.clone());
+    }
+    return response;
+  } catch {
+    const offline = await caches.match("/admin/offline.html");
+    return offline || new Response("Offline", { status: 503 });
+  }
+}

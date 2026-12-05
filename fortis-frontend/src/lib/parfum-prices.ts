@@ -4,6 +4,12 @@ import { KOLEKCIJA_ITEMS, getParfumBySlug } from "@/data/parfumi";
 const SLUG_PRICE_EUR: Record<string, number> = {
   "meo-nota-di-viaggio-1": 180,
   "meo-nota-di-viaggio-2": 180,
+  "gravel-eau-desire": 185,
+  "gravel-eau-devolution": 185,
+  "gravel-eau-dominance": 185,
+  "gravel-eau-daspiration": 185,
+  "gravel-eau-declat": 185,
+  "gravel-eau-divine": 185,
   "kinetic-insomnia": 255,
   "kinetic-aura": 199,
   "kinetic-kayu": 199,

@@ -4,24 +4,29 @@
 
 - Server gate: `ADMIN_EMAILS` only (`src/lib/commerce/admin.ts`).
 - `profiles.is_admin` cannot grant access outside the allowlist.
-- Routes under `/admin/*` redirect unauthenticated users to `/prijava?next=/admin`.
+- Routes under `/admin/*` redirect unauthenticated users to `/prijava?next=/admin/`.
+- Installing the PWA never grants access; session cookies still required.
 
 ## Sections
 
 | Route | Purpose |
 |-------|---------|
-| `/admin` | Pregled — real counts from DB (0 / empty OK) |
+| `/admin/` | Pregled — real counts from DB (0 / empty OK) |
 | `/admin/narocila` | Orders + filters; detail with **read-only payment** |
 | `/admin/zaloga` | Stock / SKU / price override + reservations display |
 | `/admin/izdelki` | Catalogue variants + activate/deactivate |
-| `/admin/nastavitve` | Fulfillment config + integration status |
+| `/admin/nastavitve` | Fulfillment config, integrations, **Namesti aplikacijo** |
 
 ## Admin-only PWA
 
-- Manifest: `/admin/manifest.webmanifest` — `scope` and `start_url` are `/admin/`
-- Service worker: `/admin/sw.js` registered with `{ scope: "/admin/" }`
-- Public storefront keeps `src/app/manifest.ts` (start `/`)
-- Install from an `/admin` page (HTTPS or localhost)
+- Name: **Fortis Admin** · short: **Fortis** · `id` / `start_url` / `scope`: `/admin/`
+- Manifest: `/admin/manifest.webmanifest` (linked only from admin layout)
+- Service worker: `/admin/sw.js` registered with `{ scope: "/admin/" }` only from admin layout
+- Offline page: `/admin/offline.html` — no private data
+- Icons: `/admin/icons/` (192, 512, maskable, Apple touch)
+- Public storefront keeps `src/app/manifest.ts` (start `/`) and does **not** register this worker
+- Cache policy: network-only for admin HTML / API / auth; static allowlist only; no offline mutations
+- Cache names use prefix `fortis-admin-`; logout clears only those caches
 
 ## Outstanding before real sales
 

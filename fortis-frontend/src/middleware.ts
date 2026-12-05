@@ -33,11 +33,20 @@ export async function middleware(request: NextRequest) {
 
   const path = request.nextUrl.pathname;
   const isAccount = path.startsWith("/racun");
-  const isAdmin = path.startsWith("/admin");
+  const isAdmin = path === "/admin" || path.startsWith("/admin/");
+
+  // Canonical admin root for PWA start_url / scope.
+  if (path === "/admin") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/admin/";
+    return NextResponse.redirect(url);
+  }
 
   if ((isAccount || isAdmin) && !user) {
     const redirect = new URL("/prijava", request.url);
-    redirect.searchParams.set("next", path);
+    const nextPath =
+      path === "/admin" || path === "/admin/" ? "/admin/" : path;
+    redirect.searchParams.set("next", nextPath);
     return NextResponse.redirect(redirect);
   }
 
@@ -45,5 +54,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/racun/:path*", "/admin/:path*"],
+  matcher: ["/racun/:path*", "/admin", "/admin/:path*"],
 };

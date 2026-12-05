@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="sl">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0a0a0a" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Fortis Admin — brez povezave</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: max(1.25rem, env(safe-area-inset-top))
+          max(1.25rem, env(safe-area-inset-right))
+          max(1.25rem, env(safe-area-inset-bottom))
+          max(1.25rem, env(safe-area-inset-left));
+        background: #0a0a0a;
+        color: #f2f2f2;
+        font-family: Georgia, "Times New Roman", serif;
+        text-align: center;
+      }
+      main {
+        max-width: 22rem;
+      }
+      h1 {
+        margin: 0 0 0.75rem;
+        font-size: 1.15rem;
+        font-weight: 400;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      p {
+        margin: 0 0 1.5rem;
+        line-height: 1.45;
+        opacity: 0.85;
+        font-size: 1rem;
+      }
+      button {
+        appearance: none;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        background: transparent;
+        color: inherit;
+        padding: 0.75rem 1.25rem;
+        min-height: 2.85rem;
+        font: inherit;
+        letter-spacing: 0.04em;
+        cursor: pointer;
+      }
+      button:hover,
+      button:focus-visible {
+        border-color: rgba(255, 255, 255, 0.7);
+        outline: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Fortis Admin</h1>
+      <p>Za upravljanje trgovine potrebujete internetno povezavo.</p>
+      <button type="button" id="retry">Poskusi znova</button>
+    </main>
+    <script>
+      document.getElementById("retry").addEventListener("click", function () {
+        if (navigator.onLine === false) {
+          return;
+        }
+        window.location.reload();
+      });
+    </script>
+  </body>
+</html>

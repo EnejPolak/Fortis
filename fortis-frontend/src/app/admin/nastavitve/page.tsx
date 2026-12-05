@@ -4,6 +4,7 @@ import { isResendConfigured } from "@/lib/commerce/email";
 import { isStripeConfigured, isStripeTestMode } from "@/stripe";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 import { AdminConfigForm } from "@/components/admin/AdminConfigForm";
+import { AdminInstallPanel } from "@/components/admin/AdminPwaRegister";
 
 export default async function AdminSettingsPage() {
   const options = getFulfillmentOptions();
@@ -58,11 +59,12 @@ export default async function AdminSettingsPage() {
       </section>
 
       <section className="shop-section">
-        <h2 className="shop-section-title">Admin PWA</h2>
+        <h2 className="shop-section-title">Namesti aplikacijo</h2>
         <p className="shop-lead">
-          Manifest in service worker sta omejena na <code>/admin/</code>. Javna
-          trgovina uporablja ločen manifest.
+          Samo skrbništvo (<code>/admin/</code>). Namestitev ne podeli dostopa —
+          prijava ostane obvezna. Javna trgovina uporablja ločen manifest.
         </p>
+        <AdminInstallPanel />
       </section>
 
       <section className="shop-section">

@@ -10,7 +10,7 @@ import { SiteJsonLd } from "@/components/seo/SiteJsonLd";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site-brand";
 import { getMetadataBase } from "@/lib/site";
 
-const FAVICON_IMAGE = "/fortis-favicon.webp";
+const FAVICON_IMAGE = "/fortis-favicon.png";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -56,8 +56,14 @@ export const metadata: Metadata = {
   publisher: SITE_NAME,
   category: "perfume",
   icons: {
-    icon: [{ url: FAVICON_IMAGE, sizes: "256x256", type: "image/webp" }],
-    apple: [{ url: FAVICON_IMAGE, sizes: "256x256", type: "image/webp" }],
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-16.png", sizes: "16x16", type: "image/png" },
+      { url: FAVICON_IMAGE, sizes: "256x256", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    shortcut: FAVICON_IMAGE,
   },
   verification: {
     google: "wdfYRNTPeFt3kF60B7EzfC973OBpScNVlR9IDkDnaGU",
