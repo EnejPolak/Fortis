@@ -18,6 +18,8 @@ export type HydratedCartLine = CartLine & {
   lineCents: number;
   maxQuantity: number;
   available: boolean;
+  /** Set when the line stays in the cart but cannot be purchased. */
+  unavailableReason?: string;
 };
 
 export const CART_STORAGE_KEY = "fortis.cart.v1";

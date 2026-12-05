@@ -7,19 +7,24 @@ export const metadata: Metadata = {
 };
 
 type Props = {
-  searchParams: Promise<{ order?: string; token?: string }>;
+  searchParams: Promise<{ order?: string; token?: string; session_id?: string }>;
 };
 
 export default async function OrderConfirmationPage({ searchParams }: Props) {
   const params = await searchParams;
   const orderNumber = params.order?.trim();
+  // session_id identifies the Stripe return. It is not payment proof.
 
   return (
-    <main className="shop-page">
-      <div className="shop-shell">
-        <h1 className="shop-title">Potrditev naročila</h1>
+    <main className="order-confirm-page">
+      <div className="order-confirm-shell">
         {!orderNumber ? (
-          <p className="shop-banner shop-banner--error">Manjka številka naročila.</p>
+          <div className="order-confirm-missing">
+            <h1 className="order-confirm-heading">Potrditev naročila</h1>
+            <p className="order-confirm-body" role="alert">
+              Manjka številka naročila.
+            </p>
+          </div>
         ) : (
           <OrderConfirmation orderNumber={orderNumber} token={params.token} />
         )}

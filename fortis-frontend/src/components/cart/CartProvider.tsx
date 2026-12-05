@@ -22,8 +22,15 @@ import {
   setLineQuantity,
 } from "@/lib/cart/cart-logic";
 import {
+  linesToReconcile,
+  RECONCILED_ORDERS_KEY,
+  readOrderCartSnapshot,
+  reconcilePaidCart,
+  type PurchasedLine,
+} from "@/lib/cart/purchase-reconcile";
+import { usePublishedCatalog } from "@/components/catalog/CatalogProvider";
+import {
   CART_STORAGE_KEY,
-  type CartLine,
   type CartState,
   type HydratedCartLine,
 } from "@/lib/cart/types";
@@ -43,10 +50,11 @@ type CartContextValue = {
   updateQuantity: (variantId: string, quantity: number) => { error?: string };
   removeItem: (variantId: string) => void;
   clearCart: () => void;
-  /** Remove only purchased variant quantities; keep later additions. */
-  removePurchasedLines: (
-    purchased: Array<{ variantId: string; quantity: number }>
-  ) => void;
+  /**
+   * After the server reports this order paid, subtract its snapshot once.
+   * Pending, failed, and repeated visits do not change the cart.
+   */
+  reconcilePaidOrder: (orderNumber: string, serverItems: PurchasedLine[]) => void;
   getLineQuantity: (variantId: string) => number;
   mergeGuestCart: (guest: CartState) => void;
   announce: string;
@@ -74,6 +82,7 @@ function writeLocalCart(state: CartState) {
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const catalog = usePublishedCatalog();
   const [state, setState] = useState<CartState>(emptyCart);
   const [ready, setReady] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
@@ -101,14 +110,25 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
     async function syncAuthCart() {
       try {
+        const snapshot = readLocalCart();
+        const claimsBefore = window.localStorage.getItem(RECONCILED_ORDERS_KEY);
         const put = await fetch("/api/cart", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ lines: readLocalCart().lines, merge: true }),
+          body: JSON.stringify({ lines: snapshot.lines, merge: true }),
         });
         // 401 = guest — keep localStorage only
         if (put.status === 401 || cancelled) return;
         if (!put.ok) return;
+        if (window.localStorage.getItem(RECONCILED_ORDERS_KEY) !== claimsBefore) {
+          const localNow = readLocalCart();
+          await fetch("/api/cart", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ lines: localNow.lines, merge: false }),
+          });
+          return;
+        }
         const merged = (await put.json()) as CartState;
         if (!cancelled && Array.isArray(merged.lines)) {
           setState({
@@ -147,7 +167,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const lines = useMemo(
     () => hydrateCartLines(state, stockByVariant),
-    [state, stockByVariant]
+    // Catalogue data lives in a module snapshot. Recompute when it arrives,
+    // otherwise lines stay as the pre-catalogue placeholders.
+    [state, stockByVariant, catalog.ready, catalog.entries]
   );
   const itemCount = useMemo(() => cartItemCount(state), [state]);
   const subtotalCents = useMemo(() => cartSubtotalCents(lines), [lines]);
@@ -208,22 +230,29 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setState(emptyCart());
   }, []);
 
-  const removePurchasedLines = useCallback(
-    (purchased: Array<{ variantId: string; quantity: number }>) => {
-      setState((prev) => {
-        const deduct = new Map(
-          purchased.map((p) => [p.variantId, p.quantity] as const)
-        );
-        const lines = prev.lines
-          .map((line) => {
-            const qty = deduct.get(line.variantId);
-            if (!qty) return line;
-            const next = line.quantity - qty;
-            if (next <= 0) return null;
-            return { ...line, quantity: next };
-          })
-          .filter((l): l is CartLine => l != null);
-        return { lines, updatedAt: new Date().toISOString() };
+  const reconcilePaidOrder = useCallback(
+    (orderNumber: string, serverItems: PurchasedLine[]) => {
+      if (typeof window === "undefined" || !orderNumber) return;
+      const purchased = linesToReconcile(
+        readOrderCartSnapshot(window.localStorage, orderNumber),
+        serverItems
+      );
+      const current = readLocalCart();
+      const result = reconcilePaidCart(
+        current,
+        orderNumber,
+        purchased,
+        window.localStorage
+      );
+      if (!result.applied) return;
+      writeLocalCart(result.state);
+      setState(result.state);
+      void fetch("/api/cart", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lines: result.state.lines, merge: false }),
+      }).catch(() => {
+        /* guests have no server cart */
       });
     },
     []
@@ -256,7 +285,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     updateQuantity,
     removeItem,
     clearCart,
-    removePurchasedLines,
+    reconcilePaidOrder,
     getLineQuantity,
     mergeGuestCart,
     announce,

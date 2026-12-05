@@ -1,6 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { formatEurFromCents } from "@/lib/commerce/money";
 import { ATELIER_ADDRESS_LINE } from "@/lib/commerce/atelier";
+import { formatEurFromCents } from "@/lib/commerce/money";
+import {
+  buildOrderPaidEmailHtml,
+  buildOrderPaidEmailText,
+  orderPaidSubject,
+  type OrderEmailContext,
+} from "@/lib/commerce/order-confirmation-email";
+import { escapeHtml } from "@/lib/commerce/stock-alerts";
 
 export type EmailTemplate =
   | "order_paid"
@@ -19,22 +26,7 @@ export type BackInStockEmailContext = {
   cancelUrl: string;
 };
 
-type OrderEmailContext = {
-  orderId: string;
-  orderNumber: string;
-  email: string;
-  fullName: string;
-  fulfillment: string;
-  totalCents: number;
-  items: Array<{
-    product_name: string;
-    brand: string;
-    volume_label: string;
-    quantity: number;
-    line_cents: number;
-  }>;
-  trackingUrl?: string | null;
-};
+export type { OrderEmailContext };
 
 export function isResendConfigured(): boolean {
   const key = process.env.RESEND_API_KEY?.trim();
@@ -64,7 +56,7 @@ function fromAddress(): string {
 function buildSubject(template: EmailTemplate, orderNumber: string): string {
   switch (template) {
     case "order_paid":
-      return `Potrditev naročila ${orderNumber} — FORTIS`;
+      return orderPaidSubject(orderNumber);
     case "ready_for_pickup":
       return `Naročilo ${orderNumber} je pripravljeno za prevzem`;
     case "shipped":
@@ -75,44 +67,54 @@ function buildSubject(template: EmailTemplate, orderNumber: string): string {
   }
 }
 
-function buildHtml(template: EmailTemplate, ctx: OrderEmailContext): string {
+function buildLegacyOrderHtml(
+  template: Exclude<EmailTemplate, "order_paid" | "back_in_stock" | "stock_alert_confirm">,
+  ctx: OrderEmailContext
+): string {
   const lines = ctx.items
     .map(
       (i) =>
-        `<li>${i.brand} — ${i.product_name} (${i.volume_label}) × ${i.quantity} — ${formatEurFromCents(i.line_cents)}</li>`
+        `<li>${escapeHtml(i.brand)} — ${escapeHtml(i.product_name)} (${escapeHtml(i.volume_label)}) × ${escapeHtml(String(i.quantity))} — ${escapeHtml(formatEurFromCents(i.line_cents))}</li>`
     )
     .join("");
 
-  if (template === "order_paid") {
-    const fulfillment =
-      ctx.fulfillment === "pickup"
-        ? `Osebni prevzem: ${ATELIER_ADDRESS_LINE}`
-        : "Dostava na navedeni naslov.";
-    return `
-      <p>Spoštovani/a ${ctx.fullName},</p>
-      <p>prejeli smo plačilo za naročilo <strong>${ctx.orderNumber}</strong>.</p>
-      <ul>${lines}</ul>
-      <p>Skupaj: <strong>${formatEurFromCents(ctx.totalCents)}</strong></p>
-      <p>${fulfillment}</p>
-      <p>Hvala,<br/>FORTIS Niche Atelier</p>
-    `;
-  }
-
   if (template === "ready_for_pickup") {
     return `
-      <p>Spoštovani/a ${ctx.fullName},</p>
-      <p>naročilo <strong>${ctx.orderNumber}</strong> je pripravljeno za osebni prevzem.</p>
-      <p>${ATELIER_ADDRESS_LINE}</p>
+      <p>Spoštovani/a ${escapeHtml(ctx.fullName)},</p>
+      <p>naročilo <strong>${escapeHtml(ctx.orderNumber)}</strong> je pripravljeno za osebni prevzem.</p>
+      <p>${escapeHtml(ATELIER_ADDRESS_LINE)}</p>
+      <ul>${lines}</ul>
       <p>Lep pozdrav,<br/>FORTIS Niche Atelier</p>
     `;
   }
 
   return `
-    <p>Spoštovani/a ${ctx.fullName},</p>
-    <p>naročilo <strong>${ctx.orderNumber}</strong> je odposlano.</p>
-    ${ctx.trackingUrl ? `<p>Sledenje: <a href="${ctx.trackingUrl}">${ctx.trackingUrl}</a></p>` : ""}
+    <p>Spoštovani/a ${escapeHtml(ctx.fullName)},</p>
+    <p>naročilo <strong>${escapeHtml(ctx.orderNumber)}</strong> je odposlano.</p>
+    ${
+      ctx.trackingUrl
+        ? `<p>Sledenje: <a href="${escapeHtml(ctx.trackingUrl)}">${escapeHtml(ctx.trackingUrl)}</a></p>`
+        : ""
+    }
+    <ul>${lines}</ul>
     <p>Lep pozdrav,<br/>FORTIS Niche Atelier</p>
   `;
+}
+
+function buildOrderEmailContent(
+  template: EmailTemplate,
+  ctx: OrderEmailContext
+): { html: string; text?: string } {
+  if (template === "order_paid") {
+    return {
+      html: buildOrderPaidEmailHtml(ctx),
+      text: buildOrderPaidEmailText(ctx),
+    };
+  }
+  if (template === "ready_for_pickup" || template === "shipped") {
+    return { html: buildLegacyOrderHtml(template, ctx) };
+  }
+  return { html: `<p>${escapeHtml(ctx.orderNumber)}</p>` };
 }
 
 function resolveDeliveryEmail(orderEmail: string): {
@@ -138,6 +140,7 @@ export async function enqueueOrderEmail(
   const delivery = resolveDeliveryEmail(ctx.email);
   const subject =
     delivery.subjectPrefix + buildSubject(template, ctx.orderNumber);
+  const content = buildOrderEmailContent(template, ctx);
 
   const { error } = await supabase.from("email_outbox").insert({
     dedupe_key: dedupeKey,
@@ -147,7 +150,15 @@ export async function enqueueOrderEmail(
     payload: {
       ...ctx,
       intended_email: ctx.email.toLowerCase(),
-      html: buildHtml(template, ctx),
+      html: content.html,
+      text: content.text,
+      // Future invoice PDF attachments belong here on the delivery payload —
+      // never invent invoice numbers or claim a PDF is attached today.
+      attachments: [] as Array<{
+        filename: string;
+        content: string;
+        contentType: string;
+      }>,
     },
     order_id: ctx.orderId,
     status: "pending",
@@ -173,6 +184,7 @@ export async function enqueueTransactionalEmail(
     toEmail: string;
     subject: string;
     html: string;
+    text?: string;
     payload?: Record<string, unknown>;
     orderId?: string | null;
   }
@@ -187,6 +199,7 @@ export async function enqueueTransactionalEmail(
       ...(opts.payload ?? {}),
       intended_email: opts.toEmail.toLowerCase(),
       html: opts.html,
+      ...(opts.text ? { text: opts.text } : {}),
     },
     order_id: opts.orderId ?? null,
     status: "pending",
@@ -202,10 +215,20 @@ export async function enqueueTransactionalEmail(
   return { enqueued: true };
 }
 
+type OutboxAttachment = {
+  filename: string;
+  content: string;
+  contentType?: string;
+};
+
 async function sendViaResend(row: {
   to_email: string;
   subject: string;
-  payload: { html?: string };
+  payload: {
+    html?: string;
+    text?: string;
+    attachments?: OutboxAttachment[];
+  };
   dedupe_key?: string | null;
 }): Promise<{ ok: true; id: string } | { ok: false; error: string; skip?: boolean }> {
   if (!isResendConfigured()) {
@@ -225,15 +248,31 @@ async function sendViaResend(row: {
     headers["Idempotency-Key"] = row.dedupe_key.slice(0, 256);
   }
 
+  const body: Record<string, unknown> = {
+    from: fromAddress(),
+    to: [row.to_email],
+    subject: row.subject,
+    html: row.payload?.html ?? `<p>${row.subject}</p>`,
+  };
+  if (row.payload?.text) {
+    body.text = row.payload.text;
+  }
+  // Only forward real attachments when present (future invoice PDF support).
+  const attachments = (row.payload?.attachments ?? []).filter(
+    (a) => a?.filename && a?.content
+  );
+  if (attachments.length > 0) {
+    body.attachments = attachments.map((a) => ({
+      filename: a.filename,
+      content: a.content,
+      ...(a.contentType ? { content_type: a.contentType } : {}),
+    }));
+  }
+
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers,
-    body: JSON.stringify({
-      from: fromAddress(),
-      to: [row.to_email],
-      subject: row.subject,
-      html: row.payload?.html ?? `<p>${row.subject}</p>`,
-    }),
+    body: JSON.stringify(body),
   });
 
   const json = (await res.json().catch(() => ({}))) as {
@@ -304,6 +343,8 @@ export async function processEmailOutbox(
 
     const payload = (row.payload ?? {}) as Record<string, unknown> & {
       html?: string;
+      text?: string;
+      attachments?: OutboxAttachment[];
       variantId?: string;
       subscriptionId?: string;
     };

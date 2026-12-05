@@ -4,7 +4,8 @@
 
 - Next.js App Router (API routes under `src/app/api`)
 - Supabase Auth + PostgreSQL (service role for checkout/inventory/webhooks)
-- Stripe Checkout + signed webhooks
+- Stripe Checkout Sessions (`ui_mode: elements`) + Payment Element on `/checkout` (Blagajna)
+- Signed webhooks remain the authority for payment and inventory
 - Resend for transactional email (outbox + retry)
 
 Catalogue copy and base prices live in Postgres (`brands`, `products`, `product_variants`) after `007` + `npm run db:seed-catalog`. There is no runtime `parfum-prices.ts` — prices are edited in admin or via `scripts/data/variant-prices.json` + `npm run db:sync-prices`.
@@ -51,22 +52,28 @@ Or set `ADMIN_EMAILS` (bootstrap allowlist).
 
 ## Stripe
 
-1. Use **test** keys (`pk_test_` / `sk_test_`) until go-live.
-2. Webhook endpoint: `POST /api/webhooks/stripe`
-3. Events: `checkout.session.completed`, `checkout.session.expired`,
+1. Use **test** keys (`pk_test_` / `sk_test_`, or restricted `rk_test_`) until go-live. Do not switch this integration to live keys as part of checkout UI work.
+2. `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` and `STRIPE_SECRET_KEY` must be the same mode (both test or both live). Checkout refuses to start when they differ. The page shows **Testno plačilo — znesek ne bo zaračunan.** only when the server secret is a test key.
+3. Webhook endpoint: `POST /api/webhooks/stripe`
+4. Events: `checkout.session.completed`, `checkout.session.expired`,
    `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`,
    `payment_intent.succeeded`, `payment_intent.payment_failed`
-4. Set `STRIPE_WEBHOOK_SECRET` from the Stripe Dashboard (or `stripe listen`).
+5. Set `STRIPE_WEBHOOK_SECRET` from the Stripe Dashboard (or `stripe listen`).
 
-Success URL is **not** proof of payment — confirmation page polls `/api/orders/status`.
+`/checkout` (Blagajna) mounts Stripe’s Payment Element. The server still creates the Checkout Session, prices every line from the database, and reserves stock. Card numbers stay in Stripe’s fields. The return URL is **not** proof of payment — `/narocilo/potrditev` polls `/api/orders/status`.
+
+Repeated submits reuse an open Elements session when the cart and total are unchanged. A changed cart expires the previous session and releases its reservation before a new one is created. A paid order is never reused for a different cart.
 
 ## Email (Resend)
 
 1. Set `RESEND_API_KEY` and `EMAIL_FROM` (verified domain).
-2. Messages are written to `email_outbox` (deduped by `dedupe_key`).
-3. Cron `/api/cron/commerce` retries failed/pending rows.
-4. Missing credentials → row stays `pending` (recoverable; not falsely marked sent).
-5. Set `EMAIL_TEST_RECIPIENT` in development — all mail is redirected there.
+2. Messages are written to `email_outbox` (deduped by `dedupe_key`, e.g. `order_paid:{orderId}`).
+3. Paid-order confirmation HTML is rendered from immutable `order_items` snapshots after the webhook marks the order paid. It is an order confirmation, not a legal invoice — no PDF attachment yet.
+4. Cron `/api/cron/commerce` retries failed/pending rows.
+5. Missing credentials → row stays `pending` (recoverable; not falsely marked sent).
+6. Set `EMAIL_TEST_RECIPIENT` in development — all mail is redirected there.
+7. Optional: `NEXT_PUBLIC_FORTIS_LOGO_URL` (public HTTPS) for the email logo; otherwise the renderer uses the public Supabase `catalog/brand/fortis-niche-logo.png` object when `NEXT_PUBLIC_SUPABASE_URL` is set, or a text wordmark.
+8. Local HTML preview (no send): `npx tsx scripts/preview-order-email.ts` → `tmp/order-email-previews/`.
 
 ## Back-in-stock alerts
 

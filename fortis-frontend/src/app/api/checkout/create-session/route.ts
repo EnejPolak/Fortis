@@ -1,7 +1,14 @@
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
-import { z } from "zod";
+import type Stripe from "stripe";
 import { getFulfillmentOption } from "@/lib/commerce/shipping";
 import { validateCartLines } from "@/lib/commerce/validate-cart";
+import {
+  checkoutRequestSchema,
+  commercialSnapshot,
+  decideCheckoutReuse,
+  type SessionPhase,
+} from "@/lib/commerce/checkout-payment";
 import {
   createGuestAccessToken,
   createOrderNumber,
@@ -13,52 +20,70 @@ import {
   reserveStockForOrder,
 } from "@/lib/commerce/inventory";
 import { rateLimit } from "@/lib/commerce/rate-limit";
-import { getStripe, isStripeTestMode } from "@/stripe";
+import { getStripe, stripeCheckoutCredentials } from "@/stripe";
 import { getSiteUrl } from "@/lib/site";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 
-const addressSchema = z.object({
-  fullName: z.string().trim().min(2).max(120),
-  line1: z.string().trim().min(2).max(160),
-  line2: z.string().trim().max(160).optional().or(z.literal("")),
-  city: z.string().trim().min(2).max(80),
-  postalCode: z.string().trim().min(3).max(20),
-  country: z.string().trim().length(2).default("SI"),
-  phone: z.string().trim().max(40).optional().or(z.literal("")),
-});
+const GUEST_TOKEN_TTL_MS = 1000 * 60 * 60 * 24 * 30;
+/** Stable dashboard label. Suffix is 8 letters, shared by this integration. */
+const INTEGRATION_IDENTIFIER = "fortis_elements_mkrqplwd";
 
-const bodySchema = z.object({
-  email: z.string().trim().email().max(200),
-  fullName: z.string().trim().min(2).max(120),
-  phone: z.string().trim().max(40).optional().or(z.literal("")),
-  fulfillment: z.enum(["pickup", "delivery"]),
-  shippingAddress: addressSchema.optional(),
-  billingSameAsShipping: z.boolean().default(true),
-  billingAddress: addressSchema.optional(),
-  lines: z
-    .array(
-      z.object({
-        variantId: z.string().min(1),
-        quantity: z.number().int().min(1).max(20),
-      })
-    )
-    .min(1)
-    .max(50),
-  idempotencyKey: z.string().trim().min(8).max(128).optional(),
-});
+type Admin = NonNullable<ReturnType<typeof getServiceSupabase>>;
 
-const GUEST_TOKEN_TTL_MS = 1000 * 60 * 60 * 24 * 30; // 30 days
+function stripeIdempotencyKey(clientKey: string, snapshot: string) {
+  const hash = createHash("sha256").update(snapshot).digest("hex").slice(0, 16);
+  return `fortis_elements_${clientKey}_${hash}`.slice(0, 255);
+}
+
+function sessionPhase(status: string | null | undefined): SessionPhase {
+  if (status === "open" || status === "complete" || status === "expired") {
+    return status;
+  }
+  return "missing";
+}
+
+function checkoutExpiresAt(reserveExpires: Date): number {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const reserveSec = Math.floor(reserveExpires.getTime() / 1000);
+  const min = nowSec + 31 * 60;
+  const max = nowSec + 24 * 60 * 60 - 60;
+  return Math.min(Math.max(reserveSec, min), max);
+}
+
+async function expireIfPayable(
+  stripe: Stripe,
+  session: Stripe.Checkout.Session | null
+): Promise<"expired" | "completed" | "still_open"> {
+  if (!session || session.status === "expired") return "expired";
+  if (session.status === "complete" || session.payment_status === "paid") {
+    return "completed";
+  }
+  try {
+    const expired = await stripe.checkout.sessions.expire(session.id);
+    if (expired.status === "complete" || expired.payment_status === "paid") {
+      return "completed";
+    }
+    return "expired";
+  } catch {
+    const again = await stripe.checkout.sessions.retrieve(session.id).catch(() => null);
+    if (!again) return "still_open";
+    if (again.status === "complete" || again.payment_status === "paid") return "completed";
+    if (again.status === "expired") return "expired";
+    return "still_open";
+  }
+}
 
 export async function POST(request: Request) {
   const stripe = getStripe();
   const supabaseAdmin = getServiceSupabase();
+  const credentials = stripeCheckoutCredentials();
 
   const ip =
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     request.headers.get("x-real-ip") ||
     "unknown";
-  const limited = rateLimit(`checkout:${ip}`, { limit: 10, windowMs: 60_000 });
+  const limited = rateLimit(`checkout:${ip}`, { limit: 20, windowMs: 60_000 });
   if (!limited.ok) {
     return NextResponse.json(
       { error: "Preveč poskusov. Poskusite znova čez trenutek." },
@@ -69,11 +94,12 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!stripe || !supabaseAdmin) {
+  if (!stripe || !supabaseAdmin || !credentials.configured) {
     return NextResponse.json(
       {
-        error:
-          "Blagajna še ni v celoti konfigurirana. Manjkajo Stripe ali Supabase poverilnice.",
+        error: credentials.aligned
+          ? "Blagajna še ni v celoti konfigurirana. Manjkajo Stripe ali Supabase poverilnice."
+          : "Plačilna konfiguracija ni usklajena. Plačilo trenutno ni na voljo.",
       },
       { status: 503 }
     );
@@ -86,7 +112,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Neveljaven zahtevek." }, { status: 400 });
   }
 
-  const parsed = bodySchema.safeParse(json);
+  const parsed = checkoutRequestSchema.safeParse(json);
   if (!parsed.success) {
     return NextResponse.json(
       { error: "Preverite vnesene podatke.", issues: parsed.error.flatten() },
@@ -99,37 +125,6 @@ export async function POST(request: Request) {
     data.idempotencyKey?.trim() ||
     request.headers.get("idempotency-key")?.trim() ||
     null;
-
-  if (idempotencyKey) {
-    const { data: existingKey } = await supabaseAdmin
-      .from("checkout_idempotency_keys")
-      .select("order_id, stripe_checkout_session_id")
-      .eq("key", idempotencyKey)
-      .maybeSingle();
-
-    if (existingKey?.stripe_checkout_session_id) {
-      try {
-        const session = await stripe.checkout.sessions.retrieve(
-          existingKey.stripe_checkout_session_id
-        );
-        if (session.url && session.status !== "expired") {
-          const { data: existingOrder } = await supabaseAdmin
-            .from("orders")
-            .select("order_number")
-            .eq("id", existingKey.order_id)
-            .maybeSingle();
-          return NextResponse.json({
-            url: session.url,
-            orderNumber: existingOrder?.order_number,
-            testMode: isStripeTestMode(),
-            idempotent: true,
-          });
-        }
-      } catch {
-        /* fall through and create fresh if session gone */
-      }
-    }
-  }
 
   const fulfillment = getFulfillmentOption(data.fulfillment);
   if (!fulfillment?.available) {
@@ -160,13 +155,304 @@ export async function POST(request: Request) {
 
   const shippingCents = fulfillment.cents;
   const subtotalCents = validated.subtotalCents;
-  const taxCents = 0; // tax treatment not configured — do not invent rates
+  const taxCents = 0;
   const totalCents = subtotalCents + shippingCents + taxCents;
+  const snapshot = commercialSnapshot({
+    fulfillment: data.fulfillment,
+    totalCents,
+    lines: validated.lines.map((line) => ({
+      variantId: line.variantId,
+      quantity: line.quantity,
+    })),
+  });
 
   const userClient = await createServerSupabase();
   const {
     data: { user },
   } = userClient ? await userClient.auth.getUser() : { data: { user: null } };
+
+  if (idempotencyKey) {
+    const existing = await resolveExistingCheckout({
+      stripe,
+      supabaseAdmin,
+      idempotencyKey,
+      snapshot,
+      data,
+      userId: user?.id ?? null,
+    });
+    if (existing) return existing;
+  }
+
+  return createElementsCheckout({
+    stripe,
+    supabaseAdmin,
+    data,
+    idempotencyKey,
+    snapshot,
+    userId: user?.id ?? null,
+    validated,
+    shippingCents,
+    subtotalCents,
+    taxCents,
+    totalCents,
+    fulfillmentLabel: fulfillment.label,
+  });
+}
+
+async function resolveExistingCheckout(args: {
+  stripe: Stripe;
+  supabaseAdmin: Admin;
+  idempotencyKey: string;
+  snapshot: string;
+  data: {
+    email: string;
+    fullName: string;
+    phone?: string;
+    fulfillment: "pickup" | "delivery";
+    shippingAddress?: {
+      fullName: string;
+      line1: string;
+      line2?: string;
+      city: string;
+      postalCode: string;
+      country: string;
+      phone?: string;
+    };
+    billingSameAsShipping: boolean;
+    billingAddress?: {
+      fullName: string;
+      line1: string;
+      line2?: string;
+      city: string;
+      postalCode: string;
+      country: string;
+      phone?: string;
+    };
+  };
+  userId: string | null;
+}): Promise<NextResponse | null> {
+  const { stripe, supabaseAdmin, idempotencyKey, snapshot, data, userId } = args;
+  const { data: existingKey } = await supabaseAdmin
+    .from("checkout_idempotency_keys")
+    .select("order_id, stripe_checkout_session_id")
+    .eq("key", idempotencyKey)
+    .maybeSingle();
+
+  if (!existingKey?.order_id) return null;
+
+  const { data: order } = await supabaseAdmin
+    .from("orders")
+    .select(
+      "id, order_number, payment_status, total_cents, fulfillment, stripe_checkout_session_id"
+    )
+    .eq("id", existingKey.order_id)
+    .maybeSingle();
+
+  if (!order) return null;
+
+  const { data: items } = await supabaseAdmin
+    .from("order_items")
+    .select("variant_id, quantity")
+    .eq("order_id", order.id);
+
+  const storedSnapshot = commercialSnapshot({
+    fulfillment: order.fulfillment,
+    totalCents: order.total_cents,
+    lines: (items ?? []).map((item) => ({
+      variantId: item.variant_id,
+      quantity: item.quantity,
+    })),
+  });
+
+  let session: Stripe.Checkout.Session | null = null;
+  const sessionId = order.stripe_checkout_session_id || existingKey.stripe_checkout_session_id;
+  if (sessionId) {
+    try {
+      session = await stripe.checkout.sessions.retrieve(sessionId);
+    } catch {
+      session = null;
+    }
+  }
+
+  const decision = decideCheckoutReuse({
+    paymentStatus: order.payment_status,
+    sessionStatus: sessionPhase(session?.status),
+    stripePaymentStatus: session?.payment_status ?? null,
+    uiMode: session?.ui_mode ?? null,
+    hasClientSecret: Boolean(session?.client_secret),
+    storedSnapshot,
+    nextSnapshot: snapshot,
+  });
+
+  if (decision.action === "paid" || decision.action === "processing") {
+    return NextResponse.json({
+      orderNumber: order.order_number,
+      testMode: stripeCheckoutCredentials().testMode,
+      idempotent: true,
+      paymentState: decision.action === "paid" ? "paid" : "processing",
+    });
+  }
+
+  if (decision.action === "consumed") {
+    return NextResponse.json(
+      {
+        error: "Prejšnje naročilo je že plačano. Za novo naročilo nadaljujte znova.",
+        code: "CHECKOUT_CONSUMED",
+      },
+      { status: 409 }
+    );
+  }
+
+  if (decision.action === "blocked_processing") {
+    return NextResponse.json(
+      {
+        error:
+          "Prejšnje plačilo je še v obdelavi. Počakajte na potrditev, preden spremenite naročilo.",
+        code: "PAYMENT_PROCESSING",
+      },
+      { status: 409 }
+    );
+  }
+
+  if (decision.action === "reuse" && session?.client_secret) {
+    const shippingAddress =
+      data.fulfillment === "delivery" ? data.shippingAddress ?? null : null;
+    const billingAddress =
+      data.billingSameAsShipping !== false
+        ? shippingAddress
+        : data.billingAddress ?? shippingAddress;
+    await supabaseAdmin
+      .from("orders")
+      .update({
+        email: data.email.toLowerCase(),
+        full_name: data.fullName,
+        phone: data.phone || null,
+        ...(userId ? { user_id: userId } : {}),
+        shipping_address: shippingAddress,
+        billing_address: billingAddress,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", order.id)
+      .neq("payment_status", "paid");
+    return NextResponse.json({
+      clientSecret: session.client_secret,
+      orderNumber: order.order_number,
+      testMode: stripeCheckoutCredentials().testMode,
+      idempotent: true,
+      paymentState: "open",
+    });
+  }
+
+  const expired = await expireIfPayable(stripe, session);
+  if (expired === "completed") {
+    return NextResponse.json({
+      orderNumber: order.order_number,
+      testMode: stripeCheckoutCredentials().testMode,
+      idempotent: true,
+      paymentState: session?.payment_status === "paid" ? "paid" : "processing",
+    });
+  }
+  if (expired === "still_open") {
+    return NextResponse.json(
+      { error: "Prejšnje plačilne seje ni bilo mogoče zapreti. Poskusite znova." },
+      { status: 409 }
+    );
+  }
+
+  const { data: fresh } = await supabaseAdmin
+    .from("orders")
+    .select("payment_status")
+    .eq("id", order.id)
+    .maybeSingle();
+  if (fresh?.payment_status === "paid") {
+    return NextResponse.json({
+      orderNumber: order.order_number,
+      testMode: stripeCheckoutCredentials().testMode,
+      idempotent: true,
+      paymentState: "paid",
+    });
+  }
+
+  await releaseReservations(supabaseAdmin, order.id, "release");
+  await supabaseAdmin
+    .from("orders")
+    .update({
+      checkout_idempotency_key: null,
+      payment_status:
+        fresh?.payment_status === "pending" ? "cancelled" : fresh?.payment_status,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", order.id)
+    .neq("payment_status", "paid");
+
+  return null;
+}
+
+async function createElementsCheckout(args: {
+  stripe: Stripe;
+  supabaseAdmin: Admin;
+  data: {
+    email: string;
+    fullName: string;
+    phone?: string;
+    fulfillment: "pickup" | "delivery";
+    shippingAddress?: {
+      fullName: string;
+      line1: string;
+      line2?: string;
+      city: string;
+      postalCode: string;
+      country: string;
+      phone?: string;
+    };
+    billingSameAsShipping: boolean;
+    billingAddress?: {
+      fullName: string;
+      line1: string;
+      line2?: string;
+      city: string;
+      postalCode: string;
+      country: string;
+      phone?: string;
+    };
+  };
+  idempotencyKey: string | null;
+  snapshot: string;
+  userId: string | null;
+  validated: {
+    lines: Array<{
+      variantId: string;
+      slug: string;
+      productName: string;
+      brand: string;
+      volumeLabel: string;
+      imageSrc: string;
+      sku: string | null;
+      quantity: number;
+      unitCents: number;
+      lineCents: number;
+    }>;
+  };
+  shippingCents: number;
+  subtotalCents: number;
+  taxCents: number;
+  totalCents: number;
+  fulfillmentLabel: string;
+}) {
+  const {
+    stripe,
+    supabaseAdmin,
+    data,
+    idempotencyKey,
+    snapshot,
+    userId,
+    validated,
+    shippingCents,
+    subtotalCents,
+    taxCents,
+    totalCents,
+    fulfillmentLabel,
+  } = args;
 
   const orderNumber = createOrderNumber();
   const guestToken = createGuestAccessToken();
@@ -175,7 +461,7 @@ export async function POST(request: Request) {
   const reserveExpires = reservationExpiresAt();
 
   const shippingAddress =
-    data.fulfillment === "delivery" ? data.shippingAddress : null;
+    data.fulfillment === "delivery" ? data.shippingAddress ?? null : null;
   const billingAddress =
     data.billingSameAsShipping !== false
       ? shippingAddress
@@ -185,7 +471,7 @@ export async function POST(request: Request) {
     .from("orders")
     .insert({
       order_number: orderNumber,
-      user_id: user?.id ?? null,
+      user_id: userId,
       email: data.email.toLowerCase(),
       full_name: data.fullName,
       phone: data.phone || null,
@@ -236,10 +522,7 @@ export async function POST(request: Request) {
     currency: "eur",
   }));
 
-  const { error: itemsError } = await supabaseAdmin
-    .from("order_items")
-    .insert(itemRows);
-
+  const { error: itemsError } = await supabaseAdmin.from("order_items").insert(itemRows);
   if (itemsError) {
     await supabaseAdmin.from("orders").delete().eq("id", order.id);
     console.error("order items insert failed", itemsError.message);
@@ -252,9 +535,9 @@ export async function POST(request: Request) {
   const reserved = await reserveStockForOrder(
     supabaseAdmin,
     order.id,
-    validated.lines.map((l) => ({
-      variantId: l.variantId,
-      quantity: l.quantity,
+    validated.lines.map((line) => ({
+      variantId: line.variantId,
+      quantity: line.quantity,
     })),
     reserveExpires
   );
@@ -262,8 +545,8 @@ export async function POST(request: Request) {
   if (!reserved.ok) {
     await supabaseAdmin.from("orders").delete().eq("id", order.id);
     return NextResponse.json(
-      { error: reserved.error },
-      { status: reserved.code === "INSUFFICIENT_STOCK" ? 409 : 409 }
+      { error: reserved.error, code: reserved.code ?? "INSUFFICIENT_STOCK" },
+      { status: 409 }
     );
   }
 
@@ -271,19 +554,24 @@ export async function POST(request: Request) {
     await supabaseAdmin.from("checkout_idempotency_keys").upsert({
       key: idempotencyKey,
       order_id: order.id,
+      stripe_checkout_session_id: null,
     });
   }
 
   const base = getSiteUrl();
-  const successUrl = `${base}/narocilo/potrditev?order=${encodeURIComponent(order.order_number)}&token=${encodeURIComponent(guestToken)}&session_id={CHECKOUT_SESSION_ID}`;
-  const cancelUrl = `${base}/checkout?cancelled=1&order=${encodeURIComponent(order.order_number)}`;
+  const returnUrl = `${base}/narocilo/potrditev?order=${encodeURIComponent(order.order_number)}&token=${encodeURIComponent(guestToken)}&session_id={CHECKOUT_SESSION_ID}`;
 
+  let session: Stripe.Checkout.Session;
   try {
-    const session = await stripe.checkout.sessions.create(
+    session = await stripe.checkout.sessions.create(
       {
         mode: "payment",
-        customer_email: data.email,
+        ui_mode: "elements",
+        locale: "sl",
         client_reference_id: order.id,
+        integration_identifier: INTEGRATION_IDENTIFIER,
+        return_url: returnUrl,
+        expires_at: checkoutExpiresAt(reserveExpires),
         metadata: {
           order_id: order.id,
           order_number: order.order_number,
@@ -313,54 +601,81 @@ export async function POST(request: Request) {
                   price_data: {
                     currency: "eur",
                     unit_amount: shippingCents,
-                    product_data: {
-                      name: fulfillment.label,
-                    },
+                    product_data: { name: fulfillmentLabel },
                   },
                 },
               ]
             : []),
         ],
-        success_url: successUrl,
-        cancel_url: cancelUrl,
-        expires_at: Math.floor(reserveExpires.getTime() / 1000),
       },
       idempotencyKey
-        ? { idempotencyKey: `checkout:${idempotencyKey}` }
+        ? { idempotencyKey: stripeIdempotencyKey(idempotencyKey, snapshot) }
         : undefined
     );
-
-    await supabaseAdmin
-      .from("orders")
-      .update({ stripe_checkout_session_id: session.id })
-      .eq("id", order.id);
-
-    if (idempotencyKey) {
-      await supabaseAdmin
-        .from("checkout_idempotency_keys")
-        .update({ stripe_checkout_session_id: session.id })
-        .eq("key", idempotencyKey);
-    }
-
-    return NextResponse.json({
-      url: session.url,
-      orderNumber: order.order_number,
-      guestToken,
-      testMode: isStripeTestMode(),
-    });
   } catch (err) {
-    console.error("stripe session error", err instanceof Error ? err.message : err);
+    console.error("stripe session error", err instanceof Error ? err.message : "session_create_failed");
     await releaseReservations(supabaseAdmin, order.id, "release");
     await supabaseAdmin
       .from("orders")
       .update({
         payment_status: "failed",
+        checkout_idempotency_key: null,
         updated_at: new Date().toISOString(),
       })
-      .eq("id", order.id);
+      .eq("id", order.id)
+      .neq("payment_status", "paid");
+    if (idempotencyKey) {
+      await supabaseAdmin.from("checkout_idempotency_keys").delete().eq("key", idempotencyKey);
+    }
     return NextResponse.json(
       { error: "Plačilne seje ni bilo mogoče ustvariti." },
       { status: 502 }
     );
   }
+
+  if (!session.client_secret) {
+    await releaseReservations(supabaseAdmin, order.id, "release");
+    try {
+      await stripe.checkout.sessions.expire(session.id);
+    } catch {
+      /* session may already be unusable */
+    }
+    await supabaseAdmin
+      .from("orders")
+      .update({
+        payment_status: "failed",
+        checkout_idempotency_key: null,
+        stripe_checkout_session_id: session.id,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", order.id)
+      .neq("payment_status", "paid");
+    if (idempotencyKey) {
+      await supabaseAdmin.from("checkout_idempotency_keys").delete().eq("key", idempotencyKey);
+    }
+    return NextResponse.json(
+      { error: "Plačilne seje ni bilo mogoče ustvariti." },
+      { status: 502 }
+    );
+  }
+
+  await supabaseAdmin
+    .from("orders")
+    .update({ stripe_checkout_session_id: session.id })
+    .eq("id", order.id);
+
+  if (idempotencyKey) {
+    await supabaseAdmin
+      .from("checkout_idempotency_keys")
+      .update({ stripe_checkout_session_id: session.id, order_id: order.id })
+      .eq("key", idempotencyKey);
+  }
+
+  return NextResponse.json({
+    clientSecret: session.client_secret,
+    orderNumber: order.order_number,
+    guestToken,
+    testMode: stripeCheckoutCredentials().testMode,
+    paymentState: "open",
+  });
 }

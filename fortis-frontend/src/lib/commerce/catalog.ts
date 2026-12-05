@@ -49,6 +49,10 @@ export function setClientCatalogSnapshot(entries: CartCatalogEntry[]) {
   clientSnapshot = new Map(entries.map((e) => [e.variantId, e]));
 }
 
+export function isClientCatalogLoaded(): boolean {
+  return clientSnapshot !== null;
+}
+
 export function getClientCatalogEntry(variantId: string): CartCatalogEntry | null {
   return clientSnapshot?.get(variantId) ?? null;
 }

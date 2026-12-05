@@ -1,4 +1,9 @@
-import { getSellableProduct, getVariantById } from "@/lib/commerce/catalog";
+import {
+  getClientCatalogEntry,
+  getSellableProduct,
+  getVariantById,
+  isClientCatalogLoaded,
+} from "@/lib/commerce/catalog";
 import {
   CART_MAX_LINE_QTY,
   type CartLine,
@@ -94,10 +99,7 @@ export function setLineQuantity(
   const max = getMaxQuantityForVariant(variantId, stock);
   if (max <= 0) {
     return {
-      state: {
-        lines: state.lines.filter((l) => l.variantId !== variantId),
-        updatedAt: new Date().toISOString(),
-      },
+      state,
       error: "Izdelek ni več na zalogi.",
     };
   }
@@ -124,35 +126,108 @@ export function cartItemCount(state: CartState): number {
   return state.lines.reduce((sum, l) => sum + l.quantity, 0);
 }
 
+function unavailableLine(
+  line: CartLine,
+  reason: string,
+  entry?: {
+    name: string;
+    brand: string;
+    imageSrc: string;
+    volumeLabel: string;
+    unitCents: number;
+  } | null
+): HydratedCartLine {
+  return {
+    ...line,
+    name: entry?.name || line.slug,
+    brand: entry?.brand ?? "",
+    imageSrc: entry?.imageSrc ?? "",
+    volumeLabel: entry?.volumeLabel ?? "",
+    unitCents: entry?.unitCents ?? 0,
+    lineCents: 0,
+    maxQuantity: 0,
+    available: false,
+    unavailableReason: reason,
+  };
+}
+
 export function hydrateCartLines(
   state: CartState,
   stockByVariant?: Record<string, number | null>
 ): HydratedCartLine[] {
-  return state.lines
-    .map((line) => {
-      const variant = getVariantById(line.variantId);
-      const product = variant ? getSellableProduct(variant.slug) : null;
-      if (!variant || !product) return null;
+  const catalogLoaded = isClientCatalogLoaded();
 
-      const stock = stockByVariant?.[line.variantId];
-      const max = getMaxQuantityForVariant(line.variantId, stock);
-      const available = max > 0;
-      const quantity = available ? clampQuantity(line.quantity, max) : line.quantity;
-
+  return state.lines.map((line) => {
+    if (!catalogLoaded) {
       return {
         ...line,
-        quantity,
-        name: product.name,
-        brand: product.brand,
-        imageSrc: product.imageSrc,
-        volumeLabel: variant.volumeLabel,
-        unitCents: variant.unitCents,
-        lineCents: variant.unitCents * quantity,
-        maxQuantity: max,
-        available,
+        name: line.slug,
+        brand: "",
+        imageSrc: "",
+        volumeLabel: "",
+        unitCents: 0,
+        lineCents: 0,
+        maxQuantity: line.quantity,
+        available: true,
       } satisfies HydratedCartLine;
-    })
-    .filter((l): l is HydratedCartLine => l != null);
+    }
+
+    const entry = getClientCatalogEntry(line.variantId);
+    const variant = entry?.isPurchasable ? getVariantById(line.variantId) : null;
+    const product = variant ? getSellableProduct(variant.slug) : null;
+    if (!entry || !variant || !product) {
+      return unavailableLine(line, "Izdelek ni več na voljo.", entry);
+    }
+
+    const stock = stockByVariant?.[line.variantId];
+    const max = getMaxQuantityForVariant(line.variantId, stock);
+    const available = max > 0;
+    const quantity = available ? clampQuantity(line.quantity, max) : line.quantity;
+
+    return {
+      ...line,
+      quantity,
+      name: product.name,
+      brand: product.brand,
+      imageSrc: product.imageSrc,
+      volumeLabel: variant.volumeLabel,
+      unitCents: variant.unitCents,
+      lineCents: variant.unitCents * quantity,
+      maxQuantity: max,
+      available,
+      unavailableReason: available ? undefined : "Izdelek trenutno ni na zalogi.",
+    } satisfies HydratedCartLine;
+  });
+}
+
+/** Remove purchased quantities. Later additions and other lines stay. */
+export function subtractPurchasedQuantities(
+  state: CartState,
+  purchased: Array<{ variantId: string; quantity: number }>
+): CartState {
+  const deduct = new Map<string, number>();
+  for (const line of purchased) {
+    if (!line?.variantId || !Number.isFinite(line.quantity) || line.quantity < 1) continue;
+    deduct.set(
+      line.variantId,
+      (deduct.get(line.variantId) ?? 0) + Math.floor(line.quantity)
+    );
+  }
+  if (deduct.size === 0) return state;
+
+  const lines = state.lines.flatMap((line) => {
+    const qty = deduct.get(line.variantId);
+    if (!qty) return [line];
+    const next = line.quantity - qty;
+    if (next <= 0) return [];
+    return [{ ...line, quantity: next }];
+  });
+
+  const unchanged =
+    lines.length === state.lines.length &&
+    lines.every((line, index) => line === state.lines[index]);
+  if (unchanged) return state;
+  return { lines, updatedAt: new Date().toISOString() };
 }
 
 export function cartSubtotalCents(lines: HydratedCartLine[]): number {
@@ -166,7 +241,9 @@ export function parseStoredCart(
   if (!raw || typeof raw !== "object") return null;
   const obj = raw as { lines?: unknown; updatedAt?: unknown };
   if (!Array.isArray(obj.lines)) return null;
-  const requireKnown = opts?.requireKnownVariant !== false;
+  // Unknown variants stay in the cart. Dropping them before the catalogue
+  // snapshot exists wiped persisted carts on every full page load.
+  const requireKnown = opts?.requireKnownVariant === true;
 
   const lines: CartLine[] = [];
   for (const entry of obj.lines) {

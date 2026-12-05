@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { enqueueOrderEmail, processEmailOutbox } from "@/lib/commerce/email";
+import { paymentStatusAfterTerminalEvent } from "@/lib/commerce/checkout-payment";
 import {
   commitReservations,
   releaseReservations,
@@ -17,7 +18,7 @@ async function loadOrderEmailContext(orderId: string) {
   const { data: order } = await supabase
     .from("orders")
     .select(
-      "id, order_number, email, full_name, fulfillment, total_cents, tracking_url"
+      "id, order_number, email, full_name, fulfillment, subtotal_cents, shipping_cents, tax_cents, total_cents, tracking_url, shipping_address, user_id, paid_at, created_at"
     )
     .eq("id", orderId)
     .maybeSingle();
@@ -26,7 +27,9 @@ async function loadOrderEmailContext(orderId: string) {
 
   const { data: items } = await supabase
     .from("order_items")
-    .select("product_name, brand, volume_label, quantity, line_cents")
+    .select(
+      "product_name, brand, volume_label, quantity, unit_cents, line_cents, image_src"
+    )
     .eq("order_id", orderId);
 
   return {
@@ -35,8 +38,15 @@ async function loadOrderEmailContext(orderId: string) {
     email: order.email,
     fullName: order.full_name,
     fulfillment: order.fulfillment,
+    subtotalCents: order.subtotal_cents,
+    shippingCents: order.shipping_cents,
+    taxCents: order.tax_cents ?? 0,
     totalCents: order.total_cents,
     trackingUrl: order.tracking_url,
+    shippingAddress: order.shipping_address,
+    userId: order.user_id,
+    paidAt: order.paid_at,
+    createdAt: order.created_at,
     items: items ?? [],
   };
 }
@@ -195,15 +205,26 @@ export async function POST(request: Request) {
         const orderId =
           session.metadata?.order_id || session.client_reference_id || null;
         if (orderId) {
-          await supabase
+          const { data: existing } = await supabase
             .from("orders")
-            .update({
-              payment_status: "failed",
-              updated_at: new Date().toISOString(),
-            })
+            .select("payment_status")
             .eq("id", orderId)
-            .eq("payment_status", "pending");
-          await releaseReservations(supabase, orderId, "release");
+            .maybeSingle();
+          const next = paymentStatusAfterTerminalEvent(
+            existing?.payment_status ?? "pending",
+            "fail"
+          );
+          if (next === "failed") {
+            await supabase
+              .from("orders")
+              .update({
+                payment_status: "failed",
+                updated_at: new Date().toISOString(),
+              })
+              .eq("id", orderId)
+              .eq("payment_status", "pending");
+            await releaseReservations(supabase, orderId, "release");
+          }
         }
         break;
       }
@@ -218,10 +239,13 @@ export async function POST(request: Request) {
             .eq("id", orderId)
             .maybeSingle();
 
-          if (order?.payment_status === "paid") {
-            // Late expire after paid — never demote
+          const next = paymentStatusAfterTerminalEvent(
+            order?.payment_status ?? "pending",
+            "expire"
+          );
+          if (order?.payment_status === "paid" || next === "paid") {
             await commitReservations(supabase, orderId);
-          } else if (order?.payment_status === "pending") {
+          } else if (next === "cancelled") {
             await supabase
               .from("orders")
               .update({
@@ -253,14 +277,25 @@ export async function POST(request: Request) {
         const pi = event.data.object as Stripe.PaymentIntent;
         const orderId = pi.metadata?.order_id;
         if (orderId) {
-          await supabase
+          const { data: existing } = await supabase
             .from("orders")
-            .update({
-              payment_status: "failed",
-              updated_at: new Date().toISOString(),
-            })
+            .select("payment_status")
             .eq("id", orderId)
-            .eq("payment_status", "pending");
+            .maybeSingle();
+          const next = paymentStatusAfterTerminalEvent(
+            existing?.payment_status ?? "pending",
+            "fail"
+          );
+          if (next === "failed") {
+            await supabase
+              .from("orders")
+              .update({
+                payment_status: "failed",
+                updated_at: new Date().toISOString(),
+              })
+              .eq("id", orderId)
+              .eq("payment_status", "pending");
+          }
         }
         break;
       }

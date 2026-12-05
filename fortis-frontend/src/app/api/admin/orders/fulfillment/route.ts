@@ -45,7 +45,7 @@ export async function POST(request: Request) {
   const { data: order } = await supabase
     .from("orders")
     .select(
-      "id, order_number, email, full_name, fulfillment, total_cents, payment_status, fulfillment_status, tracking_url"
+      "id, order_number, email, full_name, fulfillment, subtotal_cents, shipping_cents, tax_cents, total_cents, payment_status, fulfillment_status, tracking_url, shipping_address, user_id, paid_at, created_at"
     )
     .eq("order_number", orderNumber)
     .maybeSingle();
@@ -88,7 +88,9 @@ export async function POST(request: Request) {
   if (status !== order.fulfillment_status) {
     const { data: items } = await supabase
       .from("order_items")
-      .select("product_name, brand, volume_label, quantity, line_cents")
+      .select(
+        "product_name, brand, volume_label, quantity, unit_cents, line_cents, image_src"
+      )
       .eq("order_id", order.id);
 
     const ctx = {
@@ -97,8 +99,15 @@ export async function POST(request: Request) {
       email: order.email,
       fullName: order.full_name,
       fulfillment: order.fulfillment,
+      subtotalCents: order.subtotal_cents,
+      shippingCents: order.shipping_cents,
+      taxCents: order.tax_cents ?? 0,
       totalCents: order.total_cents,
       trackingUrl: trackingUrl || order.tracking_url,
+      shippingAddress: order.shipping_address,
+      userId: order.user_id,
+      paidAt: order.paid_at,
+      createdAt: order.created_at,
       items: items ?? [],
     };
 

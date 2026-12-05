@@ -122,8 +122,10 @@ export function CartDrawer() {
               {lines.map((line) => (
                 <li key={line.variantId} className="cart-line">
                   <div className="cart-line-media">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={line.imageSrc} alt="" />
+                    {line.imageSrc ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={line.imageSrc} alt="" />
+                    ) : null}
                   </div>
                   <div className="cart-line-main">
                     <div className="cart-line-top">
@@ -132,7 +134,9 @@ export function CartDrawer() {
                         <p className="cart-line-name">{line.name}</p>
                         <p className="cart-line-meta">{line.volumeLabel}</p>
                         {!line.available ? (
-                          <p className="cart-line-error">Ni na zalogi</p>
+                          <p className="cart-line-error">
+                            {line.unavailableReason ?? "Ni na zalogi"}
+                          </p>
                         ) : null}
                       </div>
                       <p className="cart-line-total">

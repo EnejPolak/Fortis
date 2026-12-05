@@ -1,9 +1,16 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Lock } from "lucide-react";
+import { ChevronDown, Lock } from "lucide-react";
 import { useCart } from "@/components/cart/CartProvider";
+import { usePublishedCatalog } from "@/components/catalog/CatalogProvider";
+import { saveOrderCartSnapshot } from "@/lib/cart/purchase-reconcile";
+import {
+  CheckoutElementsHost,
+  type CheckoutElementsApi,
+} from "@/components/checkout/CheckoutElements";
+import { commercialSnapshot } from "@/lib/commerce/checkout-payment";
 import { formatEurFromCents } from "@/lib/commerce/money";
 import {
   getFulfillmentOptions,
@@ -15,6 +22,65 @@ import {
 } from "@/lib/supabase/client";
 
 const DRAFT_KEY = "fortis.checkoutDraft.v1";
+const IDEMPOTENCY_KEY = "fortis.checkoutIdempotency";
+const ACCESS_KEY = "fortis.checkoutAccess";
+
+type PaymentSession = {
+  clientSecret: string;
+  orderNumber: string;
+  guestToken: string;
+  cartKey: string;
+};
+
+type SessionResponse = {
+  clientSecret?: string;
+  orderNumber?: string;
+  guestToken?: string;
+  testMode?: boolean;
+  paymentState?: "open" | "processing" | "paid";
+  error?: string;
+  code?: string;
+};
+
+function readAccess(orderNumber: string): string | null {
+  try {
+    const raw = window.sessionStorage.getItem(ACCESS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { orderNumber?: string; guestToken?: string };
+    if (parsed.orderNumber === orderNumber && parsed.guestToken) return parsed.guestToken;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function writeAccess(orderNumber: string, guestToken: string) {
+  try {
+    window.sessionStorage.setItem(
+      ACCESS_KEY,
+      JSON.stringify({ orderNumber, guestToken })
+    );
+  } catch {
+    /* ignore quota */
+  }
+}
+
+function ensureIdempotencyKey() {
+  let key = window.sessionStorage.getItem(IDEMPOTENCY_KEY);
+  if (!key) {
+    key =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `ck-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    window.sessionStorage.setItem(IDEMPOTENCY_KEY, key);
+  }
+  return key;
+}
+
+function rotateIdempotencyKey() {
+  window.sessionStorage.removeItem(IDEMPOTENCY_KEY);
+  return ensureIdempotencyKey();
+}
 
 type FieldErrors = Record<string, string>;
 
@@ -49,6 +115,51 @@ function writeDraft(draft: Draft) {
   }
 }
 
+function isEmail(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function SectionToggle({
+  title,
+  open,
+  controls,
+  onExpand,
+  summary,
+}: {
+  title: string;
+  open: boolean;
+  controls: string;
+  onExpand: () => void;
+  summary?: ReactNode;
+}) {
+  return (
+    <h2 className="checkout-section-heading">
+      <button
+        type="button"
+        className="checkout-section-toggle"
+        aria-expanded={open}
+        aria-controls={controls}
+        onClick={() => {
+          if (!open) onExpand();
+        }}
+      >
+        <span className="checkout-section-toggle-copy">
+          <span className="checkout-section-title">{title}</span>
+          {!open && summary ? (
+            <span className="checkout-section-summary">{summary}</span>
+          ) : null}
+        </span>
+        <ChevronDown
+          className={`checkout-section-chevron${open ? " checkout-section-chevron--open" : ""}`}
+          aria-hidden="true"
+          size={20}
+          strokeWidth={1.5}
+        />
+      </button>
+    </h2>
+  );
+}
+
 export function CheckoutForm({
   cancelled,
   stripeReady,
@@ -59,6 +170,7 @@ export function CheckoutForm({
   testMode: boolean;
 }) {
   const { lines, subtotalCents, ready, openCart } = useCart();
+  const catalog = usePublishedCatalog();
   const draft = useMemo(() => readDraft(), []);
 
   const [fulfillment, setFulfillment] = useState<FulfillmentMethod>(
@@ -75,9 +187,20 @@ export function CheckoutForm({
   const [signedIn, setSignedIn] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const firstErrorRef = useRef<HTMLInputElement | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [session, setSession] = useState<PaymentSession | null>(null);
+  const [contactOpen, setContactOpen] = useState(true);
+  const [pickupOpen, setPickupOpen] = useState(true);
+  const [scrollNonce, setScrollNonce] = useState(0);
+  const fieldRefs = useRef<Partial<Record<string, HTMLInputElement | null>>>({});
+  const paymentHeadingRef = useRef<HTMLHeadingElement>(null);
   const prefilledRef = useRef(false);
+  const openSeq = useRef(0);
+  const openSessionRef = useRef<
+    ((nextCartKey: string) => Promise<PaymentSession | null>) | null
+  >(null);
 
   const options = useMemo(() => getFulfillmentOptions(), []);
   const pickup = options.find((o) => o.id === "pickup")!;
@@ -85,6 +208,16 @@ export function CheckoutForm({
   const selected = options.find((o) => o.id === fulfillment) ?? pickup;
   const shippingCents = selected.available ? selected.cents : 0;
   const totalCents = subtotalCents + shippingCents;
+  const cartKey = commercialSnapshot({
+    fulfillment,
+    totalCents: 0,
+    lines: lines.map((line) => ({
+      variantId: line.variantId,
+      quantity: line.quantity,
+    })),
+  });
+  const cartKeyRef = useRef(cartKey);
+  cartKeyRef.current = cartKey;
 
   useEffect(() => {
     writeDraft({
@@ -153,11 +286,34 @@ export function CheckoutForm({
   }, []);
 
   useEffect(() => {
-    if (formError || Object.keys(errors).length === 0) return;
-    firstErrorRef.current?.focus();
-  }, [errors, formError]);
+    if (contactOpen || pickupOpen) return;
+    if (!session || session.cartKey === cartKey) return;
+    const handle = window.setTimeout(() => {
+      void openSessionRef.current?.(cartKeyRef.current);
+    }, 500);
+    return () => window.clearTimeout(handle);
+  }, [session, cartKey, contactOpen, pickupOpen]);
 
-  if (!ready) {
+  useEffect(() => {
+    const order = ["email", "fullName", "line1", "postalCode", "city"];
+    const key = order.find((name) => errors[name]);
+    if (!key) return;
+    fieldRefs.current[key]?.focus();
+  }, [errors]);
+
+  useEffect(() => {
+    if (scrollNonce === 0) return;
+    const heading = paymentHeadingRef.current;
+    if (!heading) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    heading.scrollIntoView({
+      behavior: reduce ? "auto" : "smooth",
+      block: "start",
+    });
+    heading.focus({ preventScroll: true });
+  }, [scrollNonce]);
+
+  if (!ready || !catalog.ready) {
     return (
       <main className="checkout-page">
         <p className="checkout-loading">Nalagam košarico…</p>
@@ -181,20 +337,22 @@ export function CheckoutForm({
     );
   }
 
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    if (submitting) return;
-
+  function validateDetails() {
     if (!stripeReady) {
-      setFormError(
-        "Plačilna povezava še ni aktivna. Poskusite znova kasneje."
-      );
-      return;
+      setFormError("Plačilna povezava še ni aktivna. Poskusite znova kasneje.");
+      return false;
     }
-
     const nextErrors: FieldErrors = {};
-    if (!email.trim()) nextErrors.email = "Vnesite e-pošto.";
-    if (!fullName.trim()) nextErrors.fullName = "Vnesite ime in priimek.";
+    const emailValue = email.trim();
+    if (!emailValue) nextErrors.email = "Vnesite e-pošto.";
+    else if (!isEmail(emailValue)) nextErrors.email = "Vnesite veljaven e-poštni naslov.";
+    const unavailable = lines.find((line) => !line.available);
+    if (unavailable) {
+      setFormError(unavailable.unavailableReason ?? "Izdelek ni več na voljo.");
+      setErrors(nextErrors);
+      return false;
+    }
+    if (fullName.trim().length < 2) nextErrors.fullName = "Vnesite ime in priimek.";
     if (fulfillment === "delivery") {
       if (!line1.trim()) nextErrors.line1 = "Vnesite naslov.";
       if (!city.trim()) nextErrors.city = "Vnesite kraj.";
@@ -203,85 +361,191 @@ export function CheckoutForm({
     if (!selected.available) {
       setFormError(selected.unavailableReason ?? "Način prevzema ni na voljo.");
       setErrors(nextErrors);
-      return;
+      return false;
     }
-
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
       setFormError("Preverite označena polja.");
+      return false;
+    }
+    setFormError(null);
+    return true;
+  }
+
+  function goToConfirmation(orderNumber: string, guestToken: string) {
+    const qs = new URLSearchParams({ order: orderNumber, token: guestToken });
+    window.location.assign(`/narocilo/potrditev?${qs.toString()}`);
+  }
+
+  async function postSession(
+    idempotencyKey: string,
+    submitted: Array<{ variantId: string; quantity: number }>
+  ): Promise<SessionResponse | null> {
+    const res = await fetch("/api/checkout/create-session", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      },
+      body: JSON.stringify({
+        email,
+        fullName,
+        phone,
+        fulfillment,
+        billingSameAsShipping: billingSame,
+        shippingAddress:
+          fulfillment === "delivery"
+            ? {
+                fullName,
+                line1,
+                line2,
+                city,
+                postalCode,
+                country: "SI",
+                phone,
+              }
+            : undefined,
+        lines: submitted,
+        idempotencyKey,
+      }),
+    });
+    const data = (await res.json().catch(() => ({}))) as SessionResponse;
+    if (!res.ok && data.code !== "CHECKOUT_CONSUMED") {
+      setFormError(data.error ?? "Blagajne ni bilo mogoče začeti.");
+    }
+    return data;
+  }
+
+  async function openSession(nextCartKey: string): Promise<PaymentSession | null> {
+    const seq = ++openSeq.current;
+    const submitted = lines.map((line) => ({
+      variantId: line.variantId,
+      quantity: line.quantity,
+    }));
+    let idempotencyKey = ensureIdempotencyKey();
+    let data = await postSession(idempotencyKey, submitted);
+    if (seq !== openSeq.current) return null;
+    if (!data) return null;
+    if (data.code === "CHECKOUT_CONSUMED") {
+      idempotencyKey = rotateIdempotencyKey();
+      data = await postSession(idempotencyKey, submitted);
+      if (seq !== openSeq.current) return null;
+    }
+    if (!data || data.error || data.code === "CHECKOUT_CONSUMED") {
+      if (data?.error) setFormError(data.error);
+      return null;
+    }
+
+    if (!data.orderNumber) {
+      setFormError("Blagajne ni bilo mogoče začeti.");
+      return null;
+    }
+
+    const guestToken = data.guestToken || readAccess(data.orderNumber) || "";
+    if (data.guestToken) writeAccess(data.orderNumber, data.guestToken);
+    saveOrderCartSnapshot(window.localStorage, data.orderNumber, submitted);
+    if (seq !== openSeq.current) return null;
+
+    if (data.paymentState === "paid" || data.paymentState === "processing") {
+      if (!guestToken) {
+        setFormError(
+          "Plačilo je v obdelavi. Odprite potrditev iz e-pošte ali osvežite to stran."
+        );
+        return null;
+      }
+      goToConfirmation(data.orderNumber, guestToken);
+      return null;
+    }
+
+    if (!data.clientSecret || !guestToken) {
+      setFormError("Plačilnega obrazca ni bilo mogoče pripraviti.");
+      return null;
+    }
+
+    const next: PaymentSession = {
+      clientSecret: data.clientSecret,
+      orderNumber: data.orderNumber,
+      guestToken,
+      cartKey: nextCartKey,
+    };
+    setSession(next);
+    setPaymentError(null);
+    return next;
+  }
+  openSessionRef.current = openSession;
+
+  async function onSubmit(event: FormEvent, api: CheckoutElementsApi | null) {
+    event.preventDefault();
+    if (submitting || confirming) return;
+
+    const paying = Boolean(session) && !contactOpen && !pickupOpen;
+    if (!paying) {
+      if (!validateDetails()) return;
+      setSubmitting(true);
+      setPaymentError(null);
+      try {
+        const firstAdvance = !session;
+        const opened = await openSession(cartKeyRef.current);
+        if (!opened) {
+          setSubmitting(false);
+          return;
+        }
+        setContactOpen(false);
+        setPickupOpen(false);
+        if (firstAdvance) setScrollNonce((nonce) => nonce + 1);
+      } catch {
+        setFormError("Omrežna napaka. Poskusite znova.");
+      } finally {
+        setSubmitting(false);
+      }
       return;
     }
 
-    setFormError(null);
+    if (!api?.ready || !api.emailReady || !api.sessionAmount || !session) return;
     setSubmitting(true);
-
+    setConfirming(true);
+    setPaymentError(null);
     try {
-      let idempotencyKey = window.sessionStorage.getItem(
-        "fortis.checkoutIdempotency"
-      );
-      if (!idempotencyKey) {
-        idempotencyKey =
-          typeof crypto !== "undefined" && "randomUUID" in crypto
-            ? crypto.randomUUID()
-            : `ck-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-        window.sessionStorage.setItem(
-          "fortis.checkoutIdempotency",
-          idempotencyKey
-        );
-      }
-
-      const res = await fetch("/api/checkout/create-session", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Idempotency-Key": idempotencyKey,
-        },
-        body: JSON.stringify({
-          email,
-          fullName,
-          phone,
-          fulfillment,
-          billingSameAsShipping: billingSame,
-          shippingAddress:
-            fulfillment === "delivery"
-              ? {
-                  fullName,
-                  line1,
-                  line2,
-                  city,
-                  postalCode,
-                  country: "SI",
-                  phone,
-                }
-              : undefined,
-          lines: lines.map((l) => ({
-            variantId: l.variantId,
-            quantity: l.quantity,
-          })),
-          idempotencyKey,
-        }),
-      });
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.url) {
-        setFormError(data.error ?? "Blagajne ni bilo mogoče začeti.");
+      const confirmed = await api.confirm(email.trim());
+      if (!confirmed.ok) {
+        setPaymentError(confirmed.message);
+        setConfirming(false);
         setSubmitting(false);
         return;
       }
-
-      window.sessionStorage.setItem(
-        "fortis.pendingOrder",
-        JSON.stringify({ orderNumber: data.orderNumber, at: Date.now() })
-      );
-      window.sessionStorage.removeItem("fortis.checkoutIdempotency");
-      window.location.href = data.url;
+      goToConfirmation(session.orderNumber, session.guestToken);
     } catch {
       setFormError("Omrežna napaka. Poskusite znova.");
+      setConfirming(false);
       setSubmitting(false);
     }
   }
 
-  return (
+  function renderCheckout(api: CheckoutElementsApi | null) {
+    const editing = Boolean(session) && (contactOpen || pickupOpen);
+    const paying = Boolean(session) && !contactOpen && !pickupOpen;
+    const verifiedTotal = api?.sessionAmount ?? api?.totalLabel ?? null;
+    const payLabel = confirming
+      ? "Obdelujemo plačilo …"
+      : editing || !session
+        ? session
+          ? "Shrani in nadaljuj"
+          : "Nadaljuj na plačilo"
+        : verifiedTotal
+          ? `Plačaj ${verifiedTotal}`
+          : "Plačaj";
+    const pickupPrice =
+      !selected.available
+        ? "—"
+        : selected.cents === 0
+          ? "Brezplačno"
+          : formatEurFromCents(selected.cents);
+    const pickupDetail =
+      fulfillment === "delivery"
+        ? [line1, postalCode, city].map((part) => part.trim()).filter(Boolean).join(", ")
+        : selected.description;
+
+    return (
     <main className="checkout-page">
       <header className="checkout-topbar">
         <Link href="/" className="checkout-logo">
@@ -305,7 +569,7 @@ export function CheckoutForm({
             {testMode ? (
               <p className="checkout-test-note" role="status">
                 <span className="checkout-test-dot" aria-hidden="true" />
-                Testni način · Znesek ne bo zaračunan.
+                Testno plačilo — znesek ne bo zaračunan.
               </p>
             ) : null}
             {!stripeReady ? (
@@ -328,28 +592,35 @@ export function CheckoutForm({
             <form
               id="checkout-form"
               className="checkout-form"
-              onSubmit={onSubmit}
+              onSubmit={(event) => onSubmit(event, api)}
               noValidate
             >
               <div className="checkout-section">
-                <div className="checkout-section-head">
-                  <h2 className="checkout-section-title">Kontakt</h2>
-                  {!signedIn ? (
-                    <Link
-                      href={`/prijava?next=${encodeURIComponent("/checkout")}`}
-                      className="checkout-login-link"
-                    >
-                      Prijava
-                    </Link>
-                  ) : null}
-                </div>
+                <SectionToggle
+                  title="Kontakt"
+                  open={contactOpen}
+                  controls="checkout-contact-panel"
+                  onExpand={() => setContactOpen(true)}
+                  summary={`${fullName.trim()} · ${email.trim()}`}
+                />
+                {contactOpen && !signedIn ? (
+                  <Link
+                    href={`/prijava?next=${encodeURIComponent("/checkout")}`}
+                    className="checkout-login-link"
+                  >
+                    Prijava
+                  </Link>
+                ) : null}
 
+                <div id="checkout-contact-panel" className="checkout-section-panel" hidden={!contactOpen}>
                 <div className="checkout-field">
                   <label className="checkout-label" htmlFor="checkout-email">
                     E-pošta
                   </label>
                   <input
-                    ref={errors.email ? firstErrorRef : undefined}
+                    ref={(node) => {
+                      fieldRefs.current.email = node;
+                    }}
                     id="checkout-email"
                     className="checkout-input"
                     type="email"
@@ -371,6 +642,9 @@ export function CheckoutForm({
                       Ime in priimek
                     </label>
                     <input
+                      ref={(node) => {
+                        fieldRefs.current.fullName = node;
+                      }}
                       id="checkout-name"
                       className="checkout-input"
                       type="text"
@@ -402,10 +676,27 @@ export function CheckoutForm({
                     />
                   </div>
                 </div>
+                </div>
               </div>
 
               <div className="checkout-section">
-                <h2 className="checkout-section-title">Prevzem</h2>
+                <SectionToggle
+                  title="Prevzem"
+                  open={pickupOpen}
+                  controls="checkout-pickup-panel"
+                  onExpand={() => setPickupOpen(true)}
+                  summary={
+                    <>
+                      <span className="checkout-section-summary-line">
+                        {selected.label} · {pickupPrice}
+                      </span>
+                      {pickupDetail ? (
+                        <span className="checkout-section-summary-line">{pickupDetail}</span>
+                      ) : null}
+                    </>
+                  }
+                />
+                <div id="checkout-pickup-panel" className="checkout-section-panel" hidden={!pickupOpen}>
 
                 <label
                   className={`checkout-method${fulfillment === "pickup" ? " checkout-method--selected" : ""}`}
@@ -459,19 +750,21 @@ export function CheckoutForm({
                     </span>
                     <span className="checkout-method-price">
                       {formatEurFromCents(delivery.cents)}
-                    </span>
-                  </label>
+                  </span>
+                </label>
                 ) : null}
-              </div>
 
               {fulfillment === "delivery" && delivery?.available ? (
-                <div className="checkout-section">
-                  <h2 className="checkout-section-title">Naslov za dostavo</h2>
+                <div className="checkout-address">
+                  <h3 className="checkout-section-title checkout-address-title">Naslov za dostavo</h3>
                   <div className="checkout-field">
                     <label className="checkout-label" htmlFor="checkout-line1">
                       Ulica in hišna številka
                     </label>
                     <input
+                      ref={(node) => {
+                        fieldRefs.current.line1 = node;
+                      }}
                       id="checkout-line1"
                       className="checkout-input"
                       autoComplete="address-line1"
@@ -506,6 +799,9 @@ export function CheckoutForm({
                         Poštna številka
                       </label>
                       <input
+                        ref={(node) => {
+                          fieldRefs.current.postalCode = node;
+                        }}
                         id="checkout-postal"
                         className="checkout-input"
                         autoComplete="postal-code"
@@ -524,6 +820,9 @@ export function CheckoutForm({
                         Kraj
                       </label>
                       <input
+                        ref={(node) => {
+                          fieldRefs.current.city = node;
+                        }}
                         id="checkout-city"
                         className="checkout-input"
                         autoComplete="address-level2"
@@ -547,6 +846,38 @@ export function CheckoutForm({
                   </label>
                 </div>
               ) : null}
+                </div>
+              </div>
+
+              <div className="checkout-section checkout-payment-section" id="placilo">
+                <h2
+                  ref={paymentHeadingRef}
+                  tabIndex={-1}
+                  className="checkout-section-title"
+                >
+                  Plačilo
+                </h2>
+                {!api ? (
+                  <p className="checkout-payment-hint">
+                    Izpolnite kontakt in prevzem, nato nadaljujte s plačilom.
+                  </p>
+                ) : api.mountError ? (
+                  <p className="checkout-field-error" role="alert">
+                    {api.mountError}
+                  </p>
+                ) : !api.ready ? (
+                  <p className="checkout-payment-hint" role="status">
+                    Pripravljam plačilo …
+                  </p>
+                ) : (
+                  api.element
+                )}
+                {paymentError ? (
+                  <p className="checkout-field-error" role="alert">
+                    {paymentError}
+                  </p>
+                ) : null}
+              </div>
             </form>
           </div>
         </section>
@@ -562,15 +893,20 @@ export function CheckoutForm({
               {lines.map((line) => (
                 <li key={line.variantId} className="checkout-item">
                   <div className="checkout-item-media">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={line.imageSrc} alt="" />
+                    {line.imageSrc ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={line.imageSrc} alt="" />
+                    ) : null}
                   </div>
                   <div className="checkout-item-copy">
                     <p className="checkout-item-brand">{line.brand}</p>
                     <p className="checkout-item-name">{line.name}</p>
                     <p className="checkout-item-meta">
-                      {line.volumeLabel} × {line.quantity}
+                      {line.volumeLabel ? `${line.volumeLabel} × ${line.quantity}` : `× ${line.quantity}`}
                     </p>
+                    {!line.available && line.unavailableReason ? (
+                      <p className="checkout-field-error">{line.unavailableReason}</p>
+                    ) : null}
                   </div>
                   <p className="checkout-item-total">
                     {formatEurFromCents(line.lineCents)}
@@ -596,7 +932,7 @@ export function CheckoutForm({
               </div>
               <div className="checkout-total-final">
                 <span>Skupaj</span>
-                <span>{formatEurFromCents(totalCents)}</span>
+                <span>{verifiedTotal ?? formatEurFromCents(totalCents)}</span>
               </div>
             </div>
 
@@ -604,10 +940,16 @@ export function CheckoutForm({
               type="submit"
               form="checkout-form"
               className="checkout-pay-btn btn-commerce-primary"
-              disabled={submitting || !stripeReady}
-              aria-busy={submitting}
+              disabled={
+                submitting ||
+                confirming ||
+                !stripeReady ||
+                lines.some((line) => !line.available) ||
+                (paying && (!api?.ready || !api.emailReady || !verifiedTotal))
+              }
+              aria-busy={submitting || confirming || Boolean(paying && api && !api.emailReady)}
             >
-              <span>{submitting ? "Preusmerjanje …" : "Nadaljuj na plačilo"}</span>
+              <span>{payLabel}</span>
               <span className="checkout-pay-arrow" aria-hidden="true">
                 →
               </span>
@@ -620,5 +962,26 @@ export function CheckoutForm({
         </aside>
       </div>
     </main>
-  );
+    );
+  }
+
+  if (session?.clientSecret) {
+    return (
+      <CheckoutElementsHost
+        key={session.clientSecret}
+        clientSecret={session.clientSecret}
+        email={email.trim()}
+        commitEmail={!contactOpen && !pickupOpen}
+        onEmailSync={(result) => {
+          if (result.ok) return;
+          setContactOpen(true);
+          setFormError(result.message ?? "E-pošte ni bilo mogoče posodobiti. Poskusite znova.");
+        }}
+      >
+        {renderCheckout}
+      </CheckoutElementsHost>
+    );
+  }
+
+  return renderCheckout(null);
 }

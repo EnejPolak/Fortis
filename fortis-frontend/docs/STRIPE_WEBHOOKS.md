@@ -33,7 +33,7 @@ STRIPE_WEBHOOK_SECRET=whsec_…   # value from `stripe listen`, not from Dashboa
 
 Restart `npm run dev` after changing the secret.
 
-Trigger a real Checkout in the browser with test card `4242 4242 4242 4242`, or:
+Trigger a real payment in the browser on `/checkout` with test card `4242 4242 4242 4242`. The Payment Element stays on the FORTIS page. Authentication-required cards (`4000 0025 0000 3155`) may redirect to the bank and back to `/narocilo/potrditev`. Declined cards (`4000 0000 0000 9995`) stay on the checkout page.
 
 ```bash
 stripe trigger checkout.session.completed
@@ -54,6 +54,7 @@ Local CLI secrets and Dashboard endpoint secrets are **different**. Do not reuse
 ## Security
 
 - Signature verified with the **raw** request body (`request.text()` + `constructEvent`)
-- Secret stays server-side only
+- Secret stays server-side only (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`). The browser only receives `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`.
 - Processed Stripe `event.id` values are stored uniquely (`processed_stripe_events`)
-- Success URL redirect is **not** proof of payment — confirmation page polls `/api/orders/status`
+- Return URL and `checkout.confirm()` are **not** proof of payment — confirmation page polls `/api/orders/status`
+- Late `expired` / `failed` events do not demote `payment_status = paid`

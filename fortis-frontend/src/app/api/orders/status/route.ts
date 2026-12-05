@@ -1,7 +1,32 @@
 import { NextResponse } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { hashToken } from "@/lib/commerce/order-number";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
+
+export type ConfirmationEmailStatus = "sent" | "queued" | "failed" | null;
+
+/**
+ * Coarse outbox state for the order-paid confirmation.
+ * Only returned after guest-token or owner auth already passed.
+ */
+async function confirmationEmailStatus(
+  supabase: SupabaseClient,
+  orderId: string
+): Promise<ConfirmationEmailStatus> {
+  const { data } = await supabase
+    .from("email_outbox")
+    .select("status")
+    .eq("order_id", orderId)
+    .eq("template", "order_paid")
+    .maybeSingle();
+
+  if (!data?.status) return null;
+  if (data.status === "sent") return "sent";
+  if (data.status === "failed") return "failed";
+  if (data.status === "pending" || data.status === "sending") return "queued";
+  return null;
+}
 
 /**
  * Secure order lookup for confirmation page.
@@ -24,7 +49,7 @@ export async function GET(request: Request) {
   const { data: order, error } = await supabase
     .from("orders")
     .select(
-      "id, order_number, email, full_name, phone, fulfillment, shipping_address, billing_address, subtotal_cents, shipping_cents, total_cents, currency, payment_status, fulfillment_status, tracking_url, created_at, user_id, guest_access_token_hash, guest_access_token_expires_at"
+      "id, order_number, email, full_name, phone, fulfillment, shipping_address, billing_address, subtotal_cents, shipping_cents, tax_cents, total_cents, currency, payment_status, fulfillment_status, tracking_url, created_at, user_id, guest_access_token_hash, guest_access_token_expires_at"
     )
     .eq("order_number", orderNumber)
     .maybeSingle();
@@ -66,10 +91,24 @@ export async function GET(request: Request) {
     )
     .eq("order_id", order.id);
 
-  const { guest_access_token_hash: _hash, user_id: _uid, ...safeOrder } = order;
+  const emailStatus =
+    order.payment_status === "paid"
+      ? await confirmationEmailStatus(supabase, order.id)
+      : null;
+
+  const {
+    guest_access_token_hash: _hash,
+    user_id,
+    id: _id,
+    ...safeOrder
+  } = order;
 
   return NextResponse.json({
-    order: safeOrder,
+    order: {
+      ...safeOrder,
+      is_account_order: Boolean(user_id),
+    },
     items: items ?? [],
+    confirmation_email_status: emailStatus,
   });
 }
