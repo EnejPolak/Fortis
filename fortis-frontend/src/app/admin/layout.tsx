@@ -58,7 +58,7 @@ export default async function AdminLayout({
   const admin = await requireAdmin();
   if (!admin.ok) {
     if (admin.status === 401) {
-      redirect("/prijava?next=/admin/");
+      redirect("/prijava?next=/admin");
     }
     // Expired / forbidden — send to storefront, not a private admin shell.
     redirect("/");
@@ -68,7 +68,7 @@ export default async function AdminLayout({
     <div className="shop-page admin-page">
       <header className="admin-header">
         <div className="admin-header-top">
-          <Link href="/admin/" className="admin-brand">
+          <Link href="/admin" className="admin-brand">
             Fortis Admin
           </Link>
           <div className="admin-header-actions">

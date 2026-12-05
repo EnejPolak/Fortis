@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { CartProvider } from "@/components/cart/CartProvider";
+import { CatalogProvider } from "@/components/catalog/CatalogProvider";
 import { CookieConsent } from "@/components/cookie-consent/CookieConsent";
 import { Navbar } from "@/components/navbar/Navbar";
 import { SiteJsonLd } from "@/components/seo/SiteJsonLd";
@@ -120,12 +121,14 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} ${libreBaskerville.variable} antialiased`}
       >
         <SiteJsonLd />
-        <CartProvider>
-          <Navbar />
-          {children}
-          <CartDrawer />
-          <CookieConsent />
-        </CartProvider>
+        <CatalogProvider>
+          <CartProvider>
+            <Navbar />
+            {children}
+            <CartDrawer />
+            <CookieConsent />
+          </CartProvider>
+        </CatalogProvider>
         <Analytics />
       </body>
     </html>

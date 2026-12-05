@@ -1,5 +1,4 @@
 import { SITE_NAME } from "@/lib/site-brand";
-import { getParfumPriceEur } from "@/lib/parfum-prices";
 import { getSiteUrl, toAbsoluteUrl } from "@/lib/site";
 
 type Props = {
@@ -10,6 +9,7 @@ type Props = {
   brand: string;
   metaLine1: string;
   metaLine2: string;
+  priceEur?: number | null;
 };
 
 function plainDescription(text: string): string {
@@ -24,12 +24,12 @@ export function ParfumJsonLd({
   brand,
   metaLine1,
   metaLine2,
+  priceEur = null,
 }: Props) {
   const base = getSiteUrl();
   const parfumUrl = `${base}/parfum/${slug}`;
   const desc = plainDescription(description) || `${name} – ${brand}, ${SITE_NAME}.`;
   const imageUrl = toAbsoluteUrl(imageSrc);
-  const priceEur = getParfumPriceEur(slug);
 
   const offers: Record<string, unknown> = {
     "@type": "Offer",

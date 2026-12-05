@@ -12,6 +12,9 @@
     "typecheck": "tsc --noEmit",
     "db:migrate": "node scripts/run-migrations.mjs",
     "db:seed-inventory": "npx tsx scripts/seed-inventory-zero.ts",
+    "db:seed-catalog": "npx tsx scripts/seed-catalog-from-code.ts",
+    "db:export-catalog": "npx tsx scripts/export-catalog-seed-from-db.ts",
+    "db:sync-prices": "npx tsx scripts/sync-prices-to-supabase.ts",
     "test:inventory-flow": "npx tsx scripts/test-inventory-flow.ts",
     "test:webhook-auth": "npx tsx scripts/test-webhook-and-auth.ts",
     "upscale": "node scripts/upscale-almost-human.cjs"

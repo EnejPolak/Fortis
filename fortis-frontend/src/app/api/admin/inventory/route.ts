@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/commerce/admin";
-import { getVariantById } from "@/lib/commerce/catalog";
+import { getVariantByIdAsync } from "@/lib/commerce/catalog";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 
 const bodySchema = z.object({
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
   }
 
   const data = parsed.data;
-  if (!getVariantById(data.variantId)) {
+  if (!(await getVariantByIdAsync(data.variantId))) {
     return NextResponse.json({ error: "Neznana različica." }, { status: 400 });
   }
 

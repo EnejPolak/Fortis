@@ -42,7 +42,7 @@ export function AdminLogoutButton() {
     await clearAdminPrivateState();
     const supabase = createBrowserSupabase();
     await supabase.auth.signOut();
-    router.replace("/prijava?next=/admin/");
+    router.replace("/prijava?next=/admin");
     router.refresh();
   }
 

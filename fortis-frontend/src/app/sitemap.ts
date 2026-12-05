@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { KOLEKCIJA_ITEMS } from "@/data/parfumi";
+import { listPublishedProducts } from "@/lib/catalog/db";
 import { getSiteUrl } from "@/lib/site";
 
 const STATIC_PATHS = [
@@ -11,7 +11,7 @@ const STATIC_PATHS = [
   "/delovni-cas",
 ] as const;
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = getSiteUrl();
 
   const staticEntries: MetadataRoute.Sitemap = STATIC_PATHS.map((path) => ({
@@ -21,12 +21,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: path === "/" ? 1 : 0.8,
   }));
 
-  const parfumEntries: MetadataRoute.Sitemap = KOLEKCIJA_ITEMS.map((item) => ({
-    url: `${base}/parfum/${item.slug}`,
-    lastModified: new Date(),
-    changeFrequency: "monthly",
-    priority: 0.6,
-  }));
+  let parfumEntries: MetadataRoute.Sitemap = [];
+  try {
+    const products = await listPublishedProducts();
+    parfumEntries = products.map((item) => ({
+      url: `${base}/parfum/${item.slug}`,
+      lastModified: new Date(item.updatedAt),
+      changeFrequency: "monthly",
+      priority: 0.6,
+    }));
+  } catch {
+    // Catalog unavailable — static routes only
+  }
 
   return [...staticEntries, ...parfumEntries];
 }

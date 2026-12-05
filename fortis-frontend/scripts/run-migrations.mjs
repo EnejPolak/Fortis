@@ -43,6 +43,7 @@ const FILES = [
   "004_commerce_hardening.sql",
   "005_inventory_rls_hardening.sql",
   "006_admin_allowlist_guard.sql",
+  "007_catalog_tables.sql",
 ];
 
 /** Optional: ONLY=005 npm run db:migrate */

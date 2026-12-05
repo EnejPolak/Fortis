@@ -1,10 +1,10 @@
 {
-  "id": "/admin/",
+  "id": "/admin",
   "name": "Fortis Admin",
   "short_name": "Fortis",
   "description": "Interno skrbništvo FORTIS — naročila, zaloga in nastavitve.",
-  "start_url": "/admin/",
-  "scope": "/admin/",
+  "start_url": "/admin",
+  "scope": "/admin",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#0a0a0a",

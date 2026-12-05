@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { mergeCartLines, parseStoredCart } from "@/lib/cart/cart-logic";
 import type { CartLine, CartState } from "@/lib/cart/types";
-import { getVariantById } from "@/lib/commerce/catalog";
+import { getVariantByIdAsync } from "@/lib/commerce/catalog";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -36,13 +36,15 @@ async function getUserCart(userId: string): Promise<CartState> {
     .select("variant_id, slug, quantity")
     .eq("cart_id", cart.id);
 
-  const lines: CartLine[] = (items ?? [])
-    .map((i) => ({
-      variantId: i.variant_id,
-      slug: i.slug,
-      quantity: i.quantity,
-    }))
-    .filter((l) => getVariantById(l.variantId));
+  const mapped: CartLine[] = (items ?? []).map((i) => ({
+    variantId: i.variant_id,
+    slug: i.slug,
+    quantity: i.quantity,
+  }));
+  const lines: CartLine[] = [];
+  for (const line of mapped) {
+    if (await getVariantByIdAsync(line.variantId)) lines.push(line);
+  }
 
   return { lines, updatedAt: cart.updated_at };
 }
@@ -133,10 +135,13 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "Neveljavna košarica." }, { status: 400 });
   }
 
-  const incoming = parseStoredCart({
-    lines: parsed.data.lines,
-    updatedAt: new Date().toISOString(),
-  });
+  const incoming = parseStoredCart(
+    {
+      lines: parsed.data.lines,
+      updatedAt: new Date().toISOString(),
+    },
+    { requireKnownVariant: false }
+  );
   if (!incoming) {
     return NextResponse.json({ error: "Neveljavna košarica." }, { status: 400 });
   }
@@ -146,6 +151,12 @@ export async function PUT(request: Request) {
     const existing = await getUserCart(user.id);
     lines = mergeCartLines(existing.lines, incoming.lines);
   }
+
+  const validated: typeof lines = [];
+  for (const line of lines) {
+    if (await getVariantByIdAsync(line.variantId)) validated.push(line);
+  }
+  lines = validated;
 
   await saveUserCart(user.id, lines);
   return NextResponse.json({

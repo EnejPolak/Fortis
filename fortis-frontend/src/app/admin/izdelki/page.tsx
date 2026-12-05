@@ -1,112 +1,218 @@
 import Link from "next/link";
-import { AdminProductActiveToggle } from "@/components/admin/AdminProductActiveToggle";
-import { listSellableProducts } from "@/lib/commerce/catalog";
+import Image from "next/image";
+import { listProducts, listBrands, CatalogUnavailableError } from "@/lib/catalog/db";
 import { formatEurFromCents } from "@/lib/commerce/money";
-import { getServiceSupabase } from "@/lib/supabase/admin";
 
-export default async function AdminProductsPage() {
-  const products = listSellableProducts();
-  const supabase = getServiceSupabase();
+export const dynamic = "force-dynamic";
 
-  const inventory = new Map<
-    string,
-    { stock_quantity: number; is_active: boolean; sku: string | null }
-  >();
+const STATUS_LABEL: Record<string, string> = {
+  draft: "Osnutek",
+  published: "Objavljeno",
+  archived: "Arhivirano",
+};
 
-  if (supabase) {
-    const ids = products.flatMap((p) => p.variants.map((v) => v.id));
-    if (ids.length) {
-      const { data } = await supabase
-        .from("product_inventory")
-        .select("variant_id, stock_quantity, is_active, sku")
-        .in("variant_id", ids);
-      for (const row of data ?? []) {
-        inventory.set(row.variant_id, row);
-      }
-    }
+export default async function AdminProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    q?: string;
+    brand?: string;
+    status?: string;
+    page?: string;
+  }>;
+}) {
+  const sp = await searchParams;
+  const page = Math.max(1, Number(sp.page ?? "1") || 1);
+  const limit = 40;
+  const publication =
+    sp.status === "draft" || sp.status === "published" || sp.status === "archived"
+      ? sp.status
+      : "all";
+
+  let items: Awaited<ReturnType<typeof listProducts>>["items"] = [];
+  let total = 0;
+  let brands: Awaited<ReturnType<typeof listBrands>> = [];
+  let error: string | null = null;
+
+  try {
+    brands = await listBrands();
+    const result = await listProducts({
+      publication,
+      search: sp.q,
+      brandSlug: sp.brand || undefined,
+      limit,
+      offset: (page - 1) * limit,
+    });
+    items = result.items;
+    total = result.total;
+  } catch (err) {
+    error =
+      err instanceof CatalogUnavailableError
+        ? err.message
+        : "Katalog ni na voljo. Zaženite migracijo 007 in db:seed-catalog.";
   }
 
-  const brands = [...new Set(products.map((p) => p.brand))].sort();
+  const pages = Math.max(1, Math.ceil(total / limit));
 
   return (
     <div>
-      <h1 className="shop-title">Izdelki</h1>
-      <p className="shop-lead">
-        Katalog ostane v kodi ({products.length} prodajnih). Tukaj vidite stanje
-        zaloge in aktivnost. Zalogo urejate v{" "}
-        <Link href="/admin/zaloga">Zaloga</Link>.
-      </p>
+      <div className="admin-page-heading">
+        <div>
+          <h1 className="shop-title">Izdelki</h1>
+          <p className="shop-lead">
+            Katalog v bazi ({total}). Zalogo urejate v{" "}
+            <Link href="/admin/zaloga">Zaloga</Link>.
+          </p>
+        </div>
+        <Link href="/admin/izdelki/nov" className="shop-primary">
+          Dodaj parfum
+        </Link>
+      </div>
 
-      <p className="admin-muted" style={{ marginBottom: "1rem" }}>
-        Znamke: {brands.join(" · ")}
-      </p>
+      {error ? (
+        <p className="shop-banner shop-banner--error">{error}</p>
+      ) : null}
+
+      <form className="admin-inventory-toolbar" method="get">
+        <label className="admin-search-label">
+          Iskanje
+          <input
+            className="shop-input"
+            type="search"
+            name="q"
+            defaultValue={sp.q ?? ""}
+            placeholder="Ime, znamka, slug, SKU"
+          />
+        </label>
+        <label className="admin-search-label">
+          Znamka
+          <select className="shop-input" name="brand" defaultValue={sp.brand ?? ""}>
+            <option value="">Vse</option>
+            {brands.map((b) => (
+              <option key={b.id} value={b.slug}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="admin-search-label">
+          Status
+          <select className="shop-input" name="status" defaultValue={sp.status ?? "all"}>
+            <option value="all">Vse</option>
+            <option value="published">Objavljeno</option>
+            <option value="draft">Osnutek</option>
+            <option value="archived">Arhivirano</option>
+          </select>
+        </label>
+        <button type="submit" className="shop-secondary">
+          Filtriraj
+        </button>
+      </form>
+
+      {!error && items.length === 0 ? (
+        <p className="shop-lead">Ni izdelkov za ta filter.</p>
+      ) : null}
 
       <div className="admin-table-wrap">
         <table className="admin-table">
           <thead>
             <tr>
               <th>Izdelek</th>
+              <th>Znamka</th>
+              <th>Variante</th>
               <th>Cena</th>
-              <th>Na voljo</th>
               <th>Status</th>
+              <th>Posodobljeno</th>
               <th></th>
             </tr>
           </thead>
           <tbody>
-            {products.map((product) =>
-              product.variants.map((variant) => {
-                const inv = inventory.get(variant.id);
-                const exists = Boolean(inv);
-                const available = inv?.stock_quantity ?? 0;
-                const active = inv?.is_active ?? false;
-                return (
-                  <tr key={variant.id}>
-                    <td data-label="Izdelek">
-                      <strong>
-                        {product.brand} — {product.name}
-                      </strong>
-                      <br />
-                      <span className="admin-muted">
-                        {variant.volumeLabel} · {variant.id}
-                        {inv?.sku ? ` · SKU ${inv.sku}` : ""}
-                      </span>
-                    </td>
-                    <td data-label="Cena">{formatEurFromCents(variant.unitCents)}</td>
-                    <td data-label="Na voljo">{exists ? available : "ni vpisano"}</td>
-                    <td data-label="Status">
-                      {!exists
-                        ? "Brez zaloge"
-                        : active
-                          ? available > 0
-                            ? "Aktiven"
-                            : "Aktiven · 0"
-                          : "Neaktiven"}
-                    </td>
-                    <td data-label="Uredi">
-                      {exists ? (
-                        <AdminProductActiveToggle
-                          variantId={variant.id}
-                          slug={product.slug}
-                          catalogueCents={variant.unitCents}
-                          initialActive={active}
-                          initialStock={available}
+            {items.map((item) => (
+              <tr key={item.id}>
+                <td data-label="Izdelek">
+                  <div className="admin-product-cell">
+                    <div className="admin-product-thumb">
+                      {item.imageSrc ? (
+                        <Image
+                          src={item.imageSrc}
+                          alt=""
+                          fill
+                          sizes="96px"
+                          className="admin-product-thumb-img"
                         />
-                      ) : (
-                        <Link
-                          href="/admin/zaloga"
-                          className="shop-secondary"
-                        >
-                          Ustvari v zalogi
-                        </Link>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })
-            )}
+                      ) : null}
+                    </div>
+                    <div className="admin-product-text">
+                      <strong>{item.name}</strong>
+                      <br />
+                      <span className="admin-muted">{item.slug}</span>
+                    </div>
+                  </div>
+                </td>
+                <td data-label="Znamka">{item.brand}</td>
+                <td data-label="Variante">{item.variantCount}</td>
+                <td data-label="Cena">
+                  {item.priceCentsMin == null
+                    ? "—"
+                    : item.priceCentsMax != null &&
+                        item.priceCentsMax !== item.priceCentsMin
+                      ? `${formatEurFromCents(item.priceCentsMin)} – ${formatEurFromCents(item.priceCentsMax)}`
+                      : formatEurFromCents(item.priceCentsMin)}
+                </td>
+                <td data-label="Status">
+                  {STATUS_LABEL[item.publicationStatus] ?? item.publicationStatus}
+                  {item.isFeatured ? " · Izbor" : ""}
+                </td>
+                <td data-label="Posodobljeno">
+                  {new Date(item.updatedAt).toLocaleString("sl-SI")}
+                </td>
+                <td data-label="Uredi">
+                  <Link
+                    href={`/admin/izdelki/${item.id}`}
+                    className="shop-secondary"
+                  >
+                    Uredi
+                  </Link>
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
+
+      {pages > 1 ? (
+        <div className="admin-actions" style={{ marginTop: "1rem" }}>
+          {page > 1 ? (
+            <Link
+              className="shop-secondary"
+              href={`/admin/izdelki?${new URLSearchParams({
+                ...(sp.q ? { q: sp.q } : {}),
+                ...(sp.brand ? { brand: sp.brand } : {}),
+                ...(sp.status ? { status: sp.status } : {}),
+                page: String(page - 1),
+              }).toString()}`}
+            >
+              Nazaj
+            </Link>
+          ) : null}
+          <span className="admin-muted">
+            Stran {page} / {pages}
+          </span>
+          {page < pages ? (
+            <Link
+              className="shop-secondary"
+              href={`/admin/izdelki?${new URLSearchParams({
+                ...(sp.q ? { q: sp.q } : {}),
+                ...(sp.brand ? { brand: sp.brand } : {}),
+                ...(sp.status ? { status: sp.status } : {}),
+                page: String(page + 1),
+              }).toString()}`}
+            >
+              Naprej
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

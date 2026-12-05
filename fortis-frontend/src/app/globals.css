@@ -5070,6 +5070,69 @@ body:has(.admin-page) [data-cart-drawer] {
   min-height: 2.85rem;
 }
 
+.admin-page-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.admin-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 0.85rem;
+}
+
+.admin-form-grid label,
+.admin-product-editor > label,
+.admin-product-editor .shop-section label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+}
+
+.admin-textarea {
+  resize: vertical;
+  min-height: 5rem;
+}
+
+.admin-family-fieldset {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 0.75rem;
+  margin: 0.85rem 0;
+}
+
+.admin-check-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+}
+
+.admin-variant-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.65rem;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.admin-editor-preview {
+  display: block;
+  max-width: 12rem;
+  max-height: 12rem;
+  object-fit: contain;
+  margin-top: 0.75rem;
+}
+
+.admin-file-label {
+  margin-top: 0.75rem;
+}
+
 .admin-nav--top {
   display: flex;
   flex-wrap: wrap;

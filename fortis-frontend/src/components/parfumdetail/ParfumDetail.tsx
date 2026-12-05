@@ -3,8 +3,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { PurchaseBlock } from "@/components/commerce/PurchaseBlock";
-import { getParfumBySlug } from "@/data/parfumi";
-import { getParfumPriceEur } from "@/lib/parfum-prices";
+import type { SellableProduct } from "@/lib/commerce/catalog";
 
 export type ParfumDetailTab = "opis" | "notes" | "ingredients";
 
@@ -18,6 +17,7 @@ export interface ParfumDetailProps {
   description: string;
   notes?: string;
   ingredients?: string;
+  sellableProduct?: SellableProduct | null;
 }
 
 /** Approximate preview depth (~7–8 lines of body copy, including paragraph spacing). */
@@ -203,9 +203,10 @@ export function ParfumDetail({
   description,
   notes = "",
   ingredients = "",
+  sellableProduct = null,
 }: ParfumDetailProps) {
   const [activeTab, setActiveTab] = useState<ParfumDetailTab>("opis");
-  const isSellable = getParfumPriceEur(slug) != null;
+  const isSellable = Boolean(sellableProduct?.isSellable);
   const tabIds = useId();
 
   const tabs: { id: ParfumDetailTab; label: string }[] = [
@@ -253,7 +254,9 @@ export function ParfumDetail({
                   ) : null}
                 </p>
               )}
-              {isSellable ? <PurchaseBlock slug={slug} /> : null}
+              {isSellable ? (
+                <PurchaseBlock slug={slug} initialProduct={sellableProduct} />
+              ) : null}
             </header>
 
             <div className="parfum-detail-disclosure">
@@ -340,10 +343,3 @@ export function ParfumDetail({
   );
 }
 
-const DEMO_SLUG = "kinetic-aura";
-
-export function ParfumDetailDemo() {
-  const parfum = getParfumBySlug(DEMO_SLUG);
-  if (!parfum) return null;
-  return <ParfumDetail slug={DEMO_SLUG} {...parfum} />;
-}

@@ -1,18 +1,43 @@
 "use client";
 
-import { useEffect, useId, useState, useTransition } from "react";
+import { useEffect, useId, useMemo, useState, useTransition } from "react";
 import { QuantityStepper } from "@/components/cart/QuantityStepper";
 import { useCart } from "@/components/cart/CartProvider";
-import { getSellableProduct } from "@/lib/commerce/catalog";
+import { usePublishedCatalog } from "@/components/catalog/CatalogProvider";
 import { formatEurFromCents } from "@/lib/commerce/money";
 import { CART_MAX_LINE_QTY } from "@/lib/cart/types";
+import type { SellableProduct } from "@/lib/commerce/catalog";
 
 type PurchaseBlockProps = {
   slug: string;
+  /** Server-provided sellable product (authoritative). */
+  initialProduct?: SellableProduct | null;
 };
 
-export function PurchaseBlock({ slug }: PurchaseBlockProps) {
-  const product = getSellableProduct(slug);
+export function PurchaseBlock({ slug, initialProduct = null }: PurchaseBlockProps) {
+  const { products, ready: catalogReady } = usePublishedCatalog();
+  const product = useMemo<SellableProduct | null>(() => {
+    if (initialProduct) return initialProduct;
+    const card = products.find((p) => p.slug === slug);
+    if (!card || !card.variants.length) return null;
+    return {
+      slug: card.slug,
+      name: card.name,
+      brand: card.brand,
+      imageSrc: card.imageSrc,
+      concentration: card.metaConcentration,
+      variants: card.variants.map((v) => ({
+        id: v.id,
+        slug: card.slug,
+        volumeLabel: v.volumeLabel,
+        volumeKey: v.volumeLabel.replace(/\s+/g, "").toLowerCase(),
+        unitCents: v.unitCents,
+        currency: "eur" as const,
+      })),
+      isSellable: true,
+    };
+  }, [initialProduct, products, slug]);
+
   const { addItem, openCart, stockByVariant } = useCart();
   const [localStock, setLocalStock] = useState<Record<string, number | null>>({});
   const [stockReady, setStockReady] = useState(false);
@@ -27,13 +52,12 @@ export function PurchaseBlock({ slug }: PurchaseBlockProps) {
   const variantGroupId = useId();
 
   useEffect(() => {
-    const next = getSellableProduct(slug);
-    setSelectedVariantId(next?.variants[0]?.id ?? "");
+    setSelectedVariantId(product?.variants[0]?.id ?? "");
     setQuantity(1);
     setStatus("idle");
     setMessage(null);
     setStockReady(false);
-  }, [slug]);
+  }, [slug, product?.variants]);
 
   useEffect(() => {
     if (!product?.isSellable) return;
@@ -44,7 +68,6 @@ export function PurchaseBlock({ slug }: PurchaseBlockProps) {
       .then((data) => {
         if (cancelled || !data?.stock) {
           if (!cancelled) {
-            // Fail closed: unreadable stock → not purchasable
             const zero: Record<string, number | null> = {};
             for (const id of ids) zero[id] = 0;
             setLocalStock(zero);
@@ -67,6 +90,14 @@ export function PurchaseBlock({ slug }: PurchaseBlockProps) {
       cancelled = true;
     };
   }, [product]);
+
+  if (!catalogReady && !initialProduct) {
+    return (
+      <div className="purchase-block purchase-block--unavailable">
+        <p className="purchase-block-note">Nalagam možnosti nakupa…</p>
+      </div>
+    );
+  }
 
   if (!product || !product.isSellable) {
     return (

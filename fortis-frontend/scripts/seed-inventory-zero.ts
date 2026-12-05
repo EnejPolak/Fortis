@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
-import { listSellableProducts } from "../src/lib/commerce/catalog";
+import { listCodeSellableVariants } from "../src/lib/catalog/seed-from-code";
 
 function loadEnv(file: string) {
   const env: Record<string, string> = {};
@@ -33,12 +33,10 @@ function loadEnv(file: string) {
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const env = { ...loadEnv(path.join(root, ".env.local")), ...process.env };
 
-const variants = listSellableProducts().flatMap((p) =>
-  p.variants.map((v) => ({
-    variant_id: v.id,
-    slug: v.slug,
-  }))
-);
+const variants = listCodeSellableVariants().map((v) => ({
+  variant_id: v.variantId,
+  slug: v.slug,
+}));
 
 console.log(`Catalogue sellable variants: ${variants.length}`);
 

@@ -2,87 +2,133 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ParfumJsonLd } from "@/components/seo/ParfumJsonLd";
 import { ParfumDetail } from "@/components/parfumdetail/ParfumDetail";
-import { getParfumBySlug, KOLEKCIJA_ITEMS } from "@/data/parfumi";
+import {
+  catalogHasRows,
+  getProductBySlug,
+  listPublishedProducts,
+  CatalogUnavailableError,
+} from "@/lib/catalog/db";
+import { getSellableProductAsync } from "@/lib/commerce/catalog";
 import { toMetaDescription } from "@/lib/seo";
+import { centsToEur } from "@/lib/commerce/money";
 
 type Props = { params: Promise<{ slug: string }> };
 
 const PARFUM_DESC_FALLBACK =
   "Podrobnosti parfuma v Fortis Niche Atelier, nišna parfumerija v Ljubljani.";
 
-export function generateStaticParams() {
-  return KOLEKCIJA_ITEMS.map((item) => ({ slug: item.slug }));
+export async function generateStaticParams() {
+  try {
+    if (!(await catalogHasRows())) return [];
+    const products = await listPublishedProducts();
+    return products.map((p) => ({ slug: p.slug }));
+  } catch {
+    return [];
+  }
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const parfum = getParfumBySlug(slug);
-  if (!parfum) {
-    return { title: "Ni najdeno", robots: { index: false, follow: false } };
+  try {
+    const product = await getProductBySlug(slug);
+    if (!product) {
+      return { title: "Ni najdeno", robots: { index: false, follow: false } };
+    }
+
+    const description = toMetaDescription(
+      product.description,
+      PARFUM_DESC_FALLBACK
+    );
+    const ogTitle = `${product.name} · ${product.brandName}`;
+
+    return {
+      title: product.name,
+      description,
+      openGraph: {
+        type: "website",
+        locale: "sl_SI",
+        url: `/parfum/${slug}`,
+        title: ogTitle,
+        description,
+        images: [
+          {
+            url: product.imageSrc,
+            alt: `${product.name} – ${product.brandName}`,
+          },
+        ],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: ogTitle,
+        description,
+        images: [product.imageSrc],
+      },
+      alternates: {
+        canonical: `/parfum/${slug}`,
+      },
+    };
+  } catch (err) {
+    if (err instanceof CatalogUnavailableError) {
+      return { title: "Katalog ni na voljo", robots: { index: false, follow: false } };
+    }
+    throw err;
   }
-
-  const item = KOLEKCIJA_ITEMS.find((i) => i.slug === slug);
-  const brand = item?.brand ?? "Fortis Niche Atelier";
-  const description = toMetaDescription(parfum.description, PARFUM_DESC_FALLBACK);
-  const ogTitle = `${parfum.name} · ${brand}`;
-
-  return {
-    title: parfum.name,
-    description,
-    openGraph: {
-      type: "website",
-      locale: "sl_SI",
-      url: `/parfum/${slug}`,
-      title: ogTitle,
-      description,
-      images: [
-        {
-          url: parfum.imageSrc,
-          alt: `${parfum.name} – ${brand}`,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: ogTitle,
-      description,
-      images: [parfum.imageSrc],
-    },
-    alternates: {
-      canonical: `/parfum/${slug}`,
-    },
-  };
 }
 
 export default async function ParfumPage({ params }: Props) {
   const { slug } = await params;
-  const parfum = getParfumBySlug(slug);
-  if (!parfum) notFound();
+  let product;
+  try {
+    product = await getProductBySlug(slug);
+  } catch (err) {
+    if (err instanceof CatalogUnavailableError) {
+      return (
+        <main className="shop-page">
+          <p className="shop-banner shop-banner--error">{err.message}</p>
+        </main>
+      );
+    }
+    throw err;
+  }
+  if (!product) notFound();
 
-  const item = KOLEKCIJA_ITEMS.find((i) => i.slug === slug);
-  const brand = item?.brand ?? "Fortis Niche Atelier";
+  const sellable = await getSellableProductAsync(slug);
+  const notes =
+    product.notesTop || product.notesHeart || product.notesBase
+      ? [
+          product.notesTop ? `Top notes:\n${product.notesTop}` : "",
+          product.notesHeart ? `Heart notes:\n${product.notesHeart}` : "",
+          product.notesBase ? `Base notes:\n${product.notesBase}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n\n")
+      : product.notes;
 
   return (
     <>
       <ParfumJsonLd
         slug={slug}
-        name={parfum.name}
-        description={parfum.description}
-        imageSrc={parfum.imageSrc}
-        brand={brand}
-        metaLine1={parfum.metaLine1}
-        metaLine2={parfum.metaLine2}
+        name={product.name}
+        description={product.description}
+        imageSrc={product.imageSrc}
+        brand={product.brandName}
+        metaLine1={product.metaVolume}
+        metaLine2={product.metaConcentration}
+        priceEur={
+          product.priceCentsMin != null ? centsToEur(product.priceCentsMin) : null
+        }
       />
       <ParfumDetail
         slug={slug}
-        imageSrc={parfum.imageSrc}
-        name={parfum.name}
-        brand={brand}
-        metaLine1={parfum.metaLine1}
-        metaLine2={parfum.metaLine2}
-        description={parfum.description}
-        notes={parfum.notes}
-        ingredients={parfum.ingredients}
+        imageSrc={product.imageSrc}
+        name={product.name}
+        brand={product.brandName}
+        metaLine1={product.metaVolume}
+        metaLine2={product.metaConcentration}
+        description={product.description}
+        notes={notes}
+        ingredients={product.ingredients}
+        sellableProduct={sellable}
       />
     </>
   );

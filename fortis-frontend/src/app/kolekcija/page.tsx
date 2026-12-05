@@ -6,17 +6,18 @@ import { KolekcijaBrandHeader } from "@/components/kolekcija/KolekcijaBrandHeade
 import { KolekcijaCollectionTransition } from "@/components/kolekcija/KolekcijaCollectionTransition";
 import { useKolekcijaFilterUrl } from "@/components/kolekcija/useKolekcijaFilterUrl";
 import { NewsletterSignup } from "@/components/newsletter/NewsletterSignup";
+import { usePublishedCatalog } from "@/components/catalog/CatalogProvider";
 import { groupKolekcijaItemsByBrand } from "@/data/kolekcija-brands";
 import {
   filterKolekcijaItems,
   getBrandFilterOptions,
 } from "@/lib/kolekcija-filter";
+import { formatEurFromCents } from "@/lib/commerce/money";
+import type { KolekcijaItem } from "@/data/parfumi";
+import type { ScentFamilySlug } from "@/data/scent-families";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense, useEffect, useMemo } from "react";
-import { KOLEKCIJA_ITEMS } from "@/data/parfumi";
-import { formatParfumPrice, getParfumPriceEur } from "@/lib/parfum-prices";
-import type { KolekcijaItem } from "@/data/parfumi";
 
 const ROW_SIZE = 3;
 
@@ -28,15 +29,63 @@ function chunkRows(items: KolekcijaItem[]) {
 
 function KolekcijaPageContent() {
   const { filters, setFilters } = useKolekcijaFilterUrl();
+  const { products, ready, error, refresh } = usePublishedCatalog();
 
-  const brandOptions = useMemo(() => getBrandFilterOptions(KOLEKCIJA_ITEMS), []);
-
-  const filteredItems = useMemo(
-    () => filterKolekcijaItems(KOLEKCIJA_ITEMS, filters),
-    [filters]
+  const items: KolekcijaItem[] = useMemo(
+    () =>
+      products.map((p) => ({
+        slug: p.slug,
+        imageSrc: p.imageSrc,
+        alt: p.alt,
+        brand: p.brand,
+        name: p.name,
+        imageClassName: p.imageClassName ?? undefined,
+        families: p.families as ScentFamilySlug[],
+      })),
+    [products]
   );
 
-  const brandGroups = useMemo(() => groupKolekcijaItemsByBrand(filteredItems), [filteredItems]);
+  const priceBySlug = useMemo(() => {
+    const map = new Map<string, number | null>();
+    for (const p of products) map.set(p.slug, p.priceCentsMin);
+    return map;
+  }, [products]);
+
+  const brandMetaByName = useMemo(() => {
+    const map = new Map<
+      string,
+      { displayName: string; logo?: string; tagline?: string }
+    >();
+    for (const p of products) {
+      if (!map.has(p.brand)) {
+        map.set(p.brand, {
+          displayName: p.brandDisplayName || p.brand.toUpperCase(),
+          logo: p.brandLogoPath ?? undefined,
+        });
+      }
+    }
+    return map;
+  }, [products]);
+
+  const brandOptions = useMemo(() => {
+    const displayNameByBrand = new Map(
+      [...brandMetaByName.entries()].map(([brand, meta]) => [
+        brand,
+        meta.displayName,
+      ])
+    );
+    return getBrandFilterOptions(items, displayNameByBrand);
+  }, [items, brandMetaByName]);
+
+  const filteredItems = useMemo(
+    () => filterKolekcijaItems(items, filters),
+    [filters, items]
+  );
+
+  const brandGroups = useMemo(
+    () => groupKolekcijaItemsByBrand(filteredItems, brandMetaByName),
+    [filteredItems, brandMetaByName]
+  );
 
   const prioritySlugs = useMemo(() => {
     const firstGroup = brandGroups[0];
@@ -59,6 +108,35 @@ function KolekcijaPageContent() {
     const t = setTimeout(scrollToEl, 100);
     return () => clearTimeout(t);
   }, [filterKey]);
+
+  if (!ready) {
+    return (
+      <div className="site-content">
+        <main className="kolekcija-page">
+          <p className="kolekcija-filter-empty-text">Nalagam kolekcijo…</p>
+        </main>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="site-content">
+        <main className="kolekcija-page">
+          <div className="kolekcija-filter-empty">
+            <p className="kolekcija-filter-empty-text">{error}</p>
+            <button
+              type="button"
+              className="kolekcija-filter-empty-reset"
+              onClick={() => refresh()}
+            >
+              Poskusi znova
+            </button>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -102,43 +180,47 @@ function KolekcijaPageContent() {
                   <div className="kolekcija-brand-products">
                     {rows.map((rowItems, rowIndex) => (
                       <div key={`${group.brand}-${rowIndex}`} className="kolekcija-row">
-                        {rowItems.map((item) => (
-                          <Link
-                            key={item.slug}
-                            id={item.slug}
-                            href={`/parfum/${item.slug}`}
-                            className="kolekcija-item-wrap"
-                          >
-                            <span className="kolekcija-image-wrap">
-                              {item.imageSrc.includes("%23") ? (
-                                <img
-                                  src={item.imageSrc}
-                                  alt={item.alt}
-                                  width={437}
-                                  height={437}
-                                  className={item.imageClassName ?? "kolekcija-image"}
-                                />
-                              ) : (
-                                <Image
-                                  src={item.imageSrc}
-                                  alt={item.alt}
-                                  width={437}
-                                  height={437}
-                                  className={item.imageClassName ?? "kolekcija-image"}
-                                  priority={prioritySlugs.has(item.slug)}
-                                />
-                              )}
-                            </span>
-                            <span className="kolekcija-card-info">
-                              <span className="kolekcija-card-name">{item.name}</span>
-                              {getParfumPriceEur(item.slug) != null ? (
-                                <span className="kolekcija-card-price">
-                                  {formatParfumPrice(getParfumPriceEur(item.slug)!)}
-                                </span>
-                              ) : null}
-                            </span>
-                          </Link>
-                        ))}
+                        {rowItems.map((item) => {
+                          const priceCents = priceBySlug.get(item.slug);
+                          return (
+                            <Link
+                              key={item.slug}
+                              id={item.slug}
+                              href={`/parfum/${item.slug}`}
+                              className="kolekcija-item-wrap"
+                            >
+                              <span className="kolekcija-image-wrap">
+                                {item.imageSrc.includes("%23") ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={item.imageSrc}
+                                    alt={item.alt}
+                                    width={437}
+                                    height={437}
+                                    className={item.imageClassName ?? "kolekcija-image"}
+                                  />
+                                ) : (
+                                  <Image
+                                    src={item.imageSrc}
+                                    alt={item.alt}
+                                    width={437}
+                                    height={437}
+                                    className={item.imageClassName ?? "kolekcija-image"}
+                                    priority={prioritySlugs.has(item.slug)}
+                                  />
+                                )}
+                              </span>
+                              <span className="kolekcija-card-info">
+                                <span className="kolekcija-card-name">{item.name}</span>
+                                {priceCents != null ? (
+                                  <span className="kolekcija-card-price">
+                                    {formatEurFromCents(priceCents)}
+                                  </span>
+                                ) : null}
+                              </span>
+                            </Link>
+                          );
+                        })}
                       </div>
                     ))}
                   </div>

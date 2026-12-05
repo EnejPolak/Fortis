@@ -14,8 +14,16 @@
 | `/admin/` | Pregled — real counts from DB (0 / empty OK) |
 | `/admin/narocila` | Orders + filters; detail with **read-only payment** |
 | `/admin/zaloga` | Stock / SKU / price override + reservations display |
-| `/admin/izdelki` | Catalogue variants + activate/deactivate |
+| `/admin/izdelki` | DB catalog list + editor (draft/published/archived, variants, images, Izbor Fortis) |
+| `/admin/znamke` | Brand management |
 | `/admin/nastavitve` | Fulfillment config, integrations, **Namesti aplikacijo** |
+
+### Catalog ops
+
+```bash
+ONLY=007 npm run db:migrate
+npm run db:seed-catalog   # idempotent; skips admin-revised rows
+```
 
 ## Admin-only PWA
 

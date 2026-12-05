@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { formatEurFromCents } from "@/lib/commerce/money";
-import { listSellableProducts } from "@/lib/commerce/catalog";
+import { listSellableProductsAsync } from "@/lib/commerce/catalog";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 
 const PAYMENT: Record<string, string> = {
@@ -18,9 +18,16 @@ const FULFILLMENT: Record<string, string> = {
   cancelled: "Preklicano",
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminHomePage() {
   const supabase = getServiceSupabase();
-  const catalogueCount = listSellableProducts().length;
+  let catalogueCount = 0;
+  try {
+    catalogueCount = (await listSellableProductsAsync()).length;
+  } catch {
+    catalogueCount = 0;
+  }
 
   let pending = 0;
   let paidUnfulfilled = 0;

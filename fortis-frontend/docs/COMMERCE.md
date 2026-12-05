@@ -7,8 +7,8 @@
 - Stripe Checkout + signed webhooks
 - Resend for transactional email (outbox + retry)
 
-Catalogue copy (names, notes, Slovenian UI) stays in `src/data/parfumi.ts`.
-Authoritative sellable stock and optional price overrides live in `product_inventory`.
+Catalogue copy and base prices live in Postgres (`brands`, `products`, `product_variants`) after `007` + `npm run db:seed-catalog`. There is no runtime `parfum-prices.ts` — prices are edited in admin or via `scripts/data/variant-prices.json` + `npm run db:sync-prices`.
+Authoritative sellable stock lives in `product_inventory` (`unit_cents` override optional; null = use catalogue variant price).
 
 ## Migrations
 

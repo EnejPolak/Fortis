@@ -1,12 +1,14 @@
-import { listSellableProducts } from "@/lib/commerce/catalog";
+import { listSellableProductsAsync } from "@/lib/commerce/catalog";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 import {
   AdminInventoryTable,
   type AdminInventoryRow,
 } from "@/components/admin/AdminInventoryTable";
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminStockPage() {
-  const products = listSellableProducts();
+  const products = await listSellableProductsAsync();
   const supabase = getServiceSupabase();
 
   const inventory = new Map<

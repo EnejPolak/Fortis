@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getVariantById } from "@/lib/commerce/catalog";
+import { getVariantByIdAsync } from "@/lib/commerce/catalog";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 import { CART_MAX_LINE_QTY } from "@/lib/cart/types";
 
@@ -18,9 +18,16 @@ export async function GET(request: Request) {
     .filter(Boolean)
     .slice(0, 50);
 
+  const known = new Map<string, boolean>();
+  await Promise.all(
+    ids.map(async (id) => {
+      known.set(id, Boolean(await getVariantByIdAsync(id)));
+    })
+  );
+
   const stock: Record<string, number | null> = {};
   for (const id of ids) {
-    stock[id] = getVariantById(id) ? null : 0;
+    stock[id] = known.get(id) ? null : 0;
   }
 
   try {
@@ -43,9 +50,8 @@ export async function GET(request: Request) {
       return NextResponse.json({ stock, mode: "untracked" });
     }
 
-    // Default missing rows to 0 once inventory table is reachable
     for (const id of ids) {
-      if (getVariantById(id)) stock[id] = 0;
+      if (known.get(id)) stock[id] = 0;
     }
 
     for (const row of data ?? []) {

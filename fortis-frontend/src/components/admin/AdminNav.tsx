@@ -9,10 +9,11 @@ const LINKS: Array<{
   short: string;
   exact?: boolean;
 }> = [
-  { href: "/admin/", label: "Pregled", short: "Pregled", exact: true },
+  { href: "/admin", label: "Pregled", short: "Pregled", exact: true },
   { href: "/admin/narocila", label: "Naročila", short: "Naročila" },
   { href: "/admin/zaloga", label: "Zaloga", short: "Zaloga" },
   { href: "/admin/izdelki", label: "Izdelki", short: "Izdelki" },
+  { href: "/admin/znamke", label: "Znamke", short: "Znamke" },
   { href: "/admin/nastavitve", label: "Nastavitve", short: "Več" },
 ];
 

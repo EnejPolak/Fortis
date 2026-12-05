@@ -159,10 +159,14 @@ export function cartSubtotalCents(lines: HydratedCartLine[]): number {
   return lines.reduce((sum, l) => sum + l.lineCents, 0);
 }
 
-export function parseStoredCart(raw: unknown): CartState | null {
+export function parseStoredCart(
+  raw: unknown,
+  opts?: { requireKnownVariant?: boolean }
+): CartState | null {
   if (!raw || typeof raw !== "object") return null;
   const obj = raw as { lines?: unknown; updatedAt?: unknown };
   if (!Array.isArray(obj.lines)) return null;
+  const requireKnown = opts?.requireKnownVariant !== false;
 
   const lines: CartLine[] = [];
   for (const entry of obj.lines) {
@@ -171,7 +175,7 @@ export function parseStoredCart(raw: unknown): CartState | null {
     if (typeof e.variantId !== "string" || typeof e.slug !== "string") continue;
     const quantity = Number(e.quantity);
     if (!Number.isFinite(quantity) || quantity < 1) continue;
-    if (!getVariantById(e.variantId)) continue;
+    if (requireKnown && !getVariantById(e.variantId)) continue;
     lines.push({
       variantId: e.variantId,
       slug: e.slug,

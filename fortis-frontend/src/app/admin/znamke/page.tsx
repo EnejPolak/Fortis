@@ -1,0 +1,19 @@
+import { AdminBrandManager } from "@/components/admin/AdminBrandManager";
+import { listBrands, CatalogUnavailableError } from "@/lib/catalog/db";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminBrandsPage() {
+  try {
+    const brands = await listBrands();
+    return <AdminBrandManager initialBrands={brands} />;
+  } catch (err) {
+    return (
+      <p className="shop-banner shop-banner--error">
+        {err instanceof CatalogUnavailableError
+          ? err.message
+          : "Znamke niso na voljo."}
+      </p>
+    );
+  }
+}

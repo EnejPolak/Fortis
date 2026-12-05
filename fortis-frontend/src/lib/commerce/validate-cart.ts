@@ -1,4 +1,4 @@
-import { getSellableProduct, getVariantById } from "@/lib/commerce/catalog";
+import { getVariantByIdFromDb } from "@/lib/catalog/db";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 import { CART_MAX_LINE_QTY } from "@/lib/cart/types";
 
@@ -35,7 +35,8 @@ type InventoryRow = {
 /**
  * Server-side cart validation for checkout.
  * Requires an active product_inventory row — missing stock never becomes unlimited.
- * Unit price: inventory.unit_cents if set, otherwise catalogue file price.
+ * Unit price: inventory.unit_cents if set, otherwise catalogue variant cents (DB).
+ * Unpublished products / inactive variants cannot be purchased.
  */
 export async function validateCartLines(
   input: CartInputLine[]
@@ -87,13 +88,17 @@ export async function validateCartLines(
   const fieldErrors: Record<string, string> = {};
 
   for (const [variantId, quantity] of merged) {
-    const variant = getVariantById(variantId);
-    const product = variant ? getSellableProduct(variant.slug) : null;
-    if (!variant || !product) {
+    const hit = await getVariantByIdFromDb(variantId);
+    if (
+      !hit ||
+      hit.product.publicationStatus !== "published" ||
+      !hit.variant.isActive
+    ) {
       fieldErrors[variantId] = "Izdelek ni več na voljo.";
       continue;
     }
 
+    const { product, variant } = hit;
     const inv = stockMap.get(variantId);
     if (!inv || !inv.is_active) {
       fieldErrors[variantId] =
@@ -126,7 +131,7 @@ export async function validateCartLines(
       variantId,
       slug: variant.slug,
       productName: product.name,
-      brand: product.brand,
+      brand: product.brandName,
       volumeLabel: variant.volumeLabel,
       imageSrc: product.imageSrc,
       sku: inv.sku,
