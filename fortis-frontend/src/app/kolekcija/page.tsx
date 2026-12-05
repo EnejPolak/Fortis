@@ -8,6 +8,8 @@ import { useKolekcijaFilterUrl } from "@/components/kolekcija/useKolekcijaFilter
 import { NewsletterSignup } from "@/components/newsletter/NewsletterSignup";
 import { CatalogImage } from "@/components/catalog/CatalogImage";
 import { usePublishedCatalog } from "@/components/catalog/CatalogProvider";
+import { StorefrontProductCard } from "@/components/commerce/StorefrontProductCard";
+import { useBatchVariantStock } from "@/components/commerce/useBatchVariantStock";
 import { groupKolekcijaItemsByBrand } from "@/data/kolekcija-brands";
 import {
   filterKolekcijaItems,
@@ -16,7 +18,6 @@ import {
 import { formatEurFromCents } from "@/lib/commerce/money";
 import type { KolekcijaItem } from "@/data/parfumi";
 import type { ScentFamilySlug } from "@/data/scent-families";
-import Link from "next/link";
 import { Suspense, useEffect, useMemo } from "react";
 
 const ROW_SIZE = 3;
@@ -46,9 +47,8 @@ function KolekcijaPageContent() {
     [products]
   );
 
-  const priceBySlug = useMemo(() => {
-    const map = new Map<string, number | null>();
-    for (const p of products) map.set(p.slug, p.priceCentsMin);
+  const productBySlug = useMemo(() => {
+    const map = new Map(products.map((p) => [p.slug, p]));
     return map;
   }, [products]);
 
@@ -93,6 +93,19 @@ function KolekcijaPageContent() {
     if (!firstGroup) return new Set<string>();
     return new Set(firstGroup.items.slice(0, ROW_SIZE).map((item) => item.slug));
   }, [brandGroups]);
+
+  const filteredVariantIds = useMemo(() => {
+    const ids: string[] = [];
+    for (const item of filteredItems) {
+      const product = productBySlug.get(item.slug);
+      if (!product) continue;
+      for (const variant of product.variants) ids.push(variant.id);
+    }
+    return ids;
+  }, [filteredItems, productBySlug]);
+
+  const { stock, status: stockStatus, retry: retryStock } =
+    useBatchVariantStock(filteredVariantIds);
 
   const filterKey = `${filters.brands.join(",")}|${filters.families.join(",")}`;
 
@@ -184,15 +197,32 @@ function KolekcijaPageContent() {
                     {rows.map((rowItems, rowIndex) => (
                       <div key={`${group.brand}-${rowIndex}`} className="kolekcija-row">
                         {rowItems.map((item) => {
-                          const priceCents = priceBySlug.get(item.slug);
+                          const product = productBySlug.get(item.slug);
+                          const min = product?.priceCentsMin ?? null;
+                          const max = product?.priceCentsMax ?? null;
+                          const priceLabel =
+                            min != null && max != null
+                              ? min === max
+                                ? formatEurFromCents(min)
+                                : `Od ${formatEurFromCents(min)}`
+                              : min != null
+                                ? formatEurFromCents(min)
+                                : null;
+
                           return (
-                            <Link
+                            <StorefrontProductCard
                               key={item.slug}
                               id={item.slug}
-                              href={`/parfum/${item.slug}`}
-                              className="kolekcija-item-wrap"
-                            >
-                              <span className="kolekcija-image-wrap">
+                              appearance="kolekcija"
+                              slug={item.slug}
+                              name={item.name}
+                              brand={item.brand}
+                              priceLabel={priceLabel}
+                              variants={product?.variants ?? []}
+                              stockByVariant={stock}
+                              stockStatus={stockStatus}
+                              onRetryStock={retryStock}
+                              image={
                                 <CatalogImage
                                   src={item.imageSrc}
                                   alt={item.alt}
@@ -203,16 +233,8 @@ function KolekcijaPageContent() {
                                   }
                                   priority={prioritySlugs.has(item.slug)}
                                 />
-                              </span>
-                              <span className="kolekcija-card-info">
-                                <span className="kolekcija-card-name">{item.name}</span>
-                                {priceCents != null ? (
-                                  <span className="kolekcija-card-price">
-                                    {formatEurFromCents(priceCents)}
-                                  </span>
-                                ) : null}
-                              </span>
-                            </Link>
+                              }
+                            />
                           );
                         })}
                       </div>

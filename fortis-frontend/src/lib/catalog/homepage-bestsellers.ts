@@ -12,6 +12,9 @@ export type HomepageBestsellerCard = {
   volumeLabel: string | null;
   priceLabel: string | null;
   soldOut: boolean;
+  variants: Array<{ id: string; volumeLabel: string; unitCents: number }>;
+  /** Authoritative available units per variant id (0 when missing/inactive). */
+  stock: Record<string, number>;
 };
 
 function activeVariants(product: CatalogProduct) {
@@ -76,14 +79,28 @@ export async function getHomepageBestsellerCards(): Promise<
     const active = activeVariants(product);
     const priced: number[] = [];
     let anyInStock = false;
+    const stock: Record<string, number> = {};
+    const variants: Array<{
+      id: string;
+      volumeLabel: string;
+      unitCents: number;
+    }> = [];
 
     for (const variant of active) {
       const inv = inventory.get(variant.id);
       const cents = effectiveUnitCents(variant.unitCents, inv?.unitCents);
-      if (cents > 0) priced.push(cents);
-      if (inv?.isActive !== false && (inv?.stock ?? 0) > 0) {
-        anyInStock = true;
+      if (cents > 0) {
+        priced.push(cents);
+        variants.push({
+          id: variant.id,
+          volumeLabel: variant.volumeLabel,
+          unitCents: cents,
+        });
       }
+      const qty =
+        inv?.isActive === false ? 0 : Math.max(0, inv?.stock ?? 0);
+      stock[variant.id] = qty;
+      if (qty > 0) anyInStock = true;
     }
 
     // No inventory rows → treat as sold out (cannot purchase without stock).
@@ -105,6 +122,8 @@ export async function getHomepageBestsellerCards(): Promise<
           ? formatStorefrontPriceLabel(min, max)
           : null,
       soldOut,
+      variants,
+      stock,
     };
   });
 }

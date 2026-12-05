@@ -46,7 +46,13 @@ type CartContextValue = {
   addSuccessVersion: number;
   openCart: () => void;
   closeCart: () => void;
-  addItem: (variantId: string, quantity?: number) => { error?: string };
+  /** Merge storefront-safe stock into the cart map (batch card lookups). */
+  mergeStock: (stock: Record<string, number | null>) => void;
+  addItem: (
+    variantId: string,
+    quantity?: number,
+    options?: { stock?: number | null }
+  ) => { error?: string };
   updateQuantity: (variantId: string, quantity: number) => { error?: string };
   removeItem: (variantId: string) => void;
   clearCart: () => void;
@@ -184,11 +190,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
     queueMicrotask(() => closeTriggerRef.current?.focus?.());
   }, []);
 
+  const mergeStock = useCallback((stock: Record<string, number | null>) => {
+    setStockByVariant((prev) => ({ ...prev, ...stock }));
+  }, []);
+
   const addItem = useCallback(
-    (variantId: string, quantity = 1) => {
+    (variantId: string, quantity = 1, options?: { stock?: number | null }) => {
       let error: string | undefined;
+      const stock =
+        options && "stock" in options
+          ? options.stock
+          : stockByVariant[variantId];
+      if (options && "stock" in options) {
+        setStockByVariant((prev) => ({ ...prev, [variantId]: options.stock ?? null }));
+      }
       setState((prev) => {
-        const result = addLine(prev, variantId, quantity, stockByVariant[variantId]);
+        const result = addLine(prev, variantId, quantity, stock);
         error = result.error;
         if (!error) {
           setAnnounce("Izdelek dodan v košarico.");
@@ -281,6 +298,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     addSuccessVersion,
     openCart,
     closeCart,
+    mergeStock,
     addItem,
     updateQuantity,
     removeItem,

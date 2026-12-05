@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:cart": "npx tsx src/lib/cart/cart-logic.test.ts",
-    "test:commerce": "npx tsx src/lib/commerce/commerce.test.ts && npm run test:cart",
+    "test:commerce": "npx tsx src/lib/commerce/commerce.test.ts && npx tsx src/lib/commerce/product-card-availability.test.ts && npm run test:cart",
     "typecheck": "tsc --noEmit",
     "db:migrate": "node scripts/run-migrations.mjs",
     "db:seed-inventory": "npx tsx scripts/seed-inventory-zero.ts",

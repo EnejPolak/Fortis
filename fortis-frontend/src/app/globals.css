@@ -608,16 +608,21 @@ html:has(body.hero-reveal-lock-ui) {
   align-items: stretch;
   min-width: 0;
   height: 100%;
+  color: inherit;
+}
+
+.home-bestsellers-media-link {
+  display: block;
   text-decoration: none;
   color: inherit;
   transition: opacity 0.2s ease;
 }
 
-.home-bestsellers-card:hover {
+.home-bestsellers-media-link:hover {
   opacity: 0.92;
 }
 
-.home-bestsellers-card:focus-visible {
+.home-bestsellers-media-link:focus-visible {
   outline: 1px solid var(--focus-ring, #a3a078);
   outline-offset: 4px;
 }
@@ -658,6 +663,27 @@ html:has(body.hero-reveal-lock-ui) {
   padding: 0 0.25rem;
   text-align: center;
   min-width: 0;
+  flex: 1;
+}
+
+.home-bestsellers-text-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+  width: 100%;
+}
+
+.home-bestsellers-text-link:hover .home-bestsellers-name {
+  opacity: 0.92;
+}
+
+.home-bestsellers-text-link:focus-visible {
+  outline: 1px solid var(--focus-ring, #a3a078);
+  outline-offset: 4px;
 }
 
 .home-bestsellers-brand {
@@ -693,13 +719,6 @@ html:has(body.hero-reveal-lock-ui) {
   color: rgba(243, 243, 237, 0.92);
 }
 
-.home-bestsellers-soldout {
-  margin-top: 0.25rem;
-  font-family: var(--font-inter), sans-serif;
-  font-size: 0.8125rem;
-  color: #c9a0a0;
-}
-
 .home-bestsellers-cta-wrap {
   margin: clamp(1.75rem, 4vw, 2.5rem) 0 0;
   text-align: center;
@@ -723,7 +742,7 @@ html:has(body.hero-reveal-lock-ui) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-bestsellers-card {
+  .home-bestsellers-media-link {
     transition: none;
   }
 }
@@ -1645,17 +1664,23 @@ html:has(body.hero-reveal-lock-ui) {
   justify-content: flex-start;
   width: 100%;
   max-width: 437px;
-  text-decoration: none;
   color: inherit;
   scroll-margin-top: 5.5rem;
+}
+
+.kolekcija-image-link {
+  display: block;
+  width: 100%;
+  text-decoration: none;
+  color: inherit;
   transition: opacity 0.2s ease;
 }
 
-.kolekcija-item-wrap:hover {
+.kolekcija-image-link:hover {
   opacity: 0.92;
 }
 
-.kolekcija-item-wrap:focus-visible {
+.kolekcija-image-link:focus-visible {
   outline: 1px solid var(--focus-ring);
   outline-offset: 6px;
 }
@@ -1671,6 +1696,23 @@ html:has(body.hero-reveal-lock-ui) {
   padding: 0 0.35rem 0;
   width: 100%;
   box-sizing: border-box;
+  flex: 1;
+}
+
+.kolekcija-card-name-link {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  width: 100%;
+}
+
+.kolekcija-card-name-link:hover .kolekcija-card-name {
+  opacity: 0.92;
+}
+
+.kolekcija-card-name-link:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 4px;
 }
 
 .kolekcija-card-name {
@@ -1692,6 +1734,249 @@ html:has(body.hero-reveal-lock-ui) {
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.92);
+}
+
+/* Shared storefront card stock / quick-add actions */
+.product-card-actions {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.product-card-actions-note {
+  margin: 0;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: rgba(243, 243, 237, 0.62);
+}
+
+.product-card-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem 1rem;
+}
+
+.product-card-soldout {
+  margin: 0.125rem 0 0;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: rgba(181, 181, 170, 0.92);
+}
+
+.product-card-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: 0.55rem 1.15rem;
+  margin: 0;
+  border: 1px solid rgba(243, 243, 237, 0.28);
+  border-radius: 0;
+  background: transparent;
+  color: #f3f3ed;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+}
+
+.product-card-add--success {
+  border-color: rgba(243, 243, 237, 0.55);
+}
+
+.product-card-check {
+  flex-shrink: 0;
+  display: block;
+}
+
+.product-card-add:hover:not(:disabled) {
+  border-color: var(--action-primary-bg);
+  color: #fff;
+  background: rgba(163, 160, 120, 0.12);
+}
+
+.product-card-add:focus-visible {
+  outline: 1px solid var(--action-primary-bg);
+  outline-offset: 3px;
+}
+
+.product-card-add:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.product-card-add--confirm {
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
+.product-card-notify {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  margin: 0.25rem 0 0;
+  padding: 0.35rem 0.25rem;
+  border: 0;
+  background: transparent;
+  color: #a3a078;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.product-card-notify:hover {
+  color: #b2af88;
+}
+
+.product-card-notify:focus-visible {
+  outline: 1px solid var(--action-primary-bg);
+  outline-offset: 3px;
+}
+
+.product-card-bell {
+  flex-shrink: 0;
+}
+
+.product-card-linkish {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.15rem;
+  border: 0;
+  background: transparent;
+  color: #a3a078;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.8125rem;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.product-card-linkish:hover {
+  color: #b2af88;
+}
+
+.product-card-feedback {
+  margin: 0;
+  min-height: 0;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: transparent;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+}
+
+.product-card-feedback--error {
+  position: static;
+  clip: auto;
+  clip-path: none;
+  height: auto;
+  width: auto;
+  overflow: visible;
+  white-space: normal;
+  min-height: 1.15em;
+  color: #d4b4b4;
+}
+
+.product-card-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: 100%;
+  max-width: 16rem;
+  margin-top: 0.15rem;
+}
+
+.product-card-picker-option {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "volume price"
+    "stock stock";
+  gap: 0.15rem 0.75rem;
+  align-items: baseline;
+  width: 100%;
+  margin: 0;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid rgba(243, 243, 237, 0.18);
+  background: transparent;
+  color: #f3f3ed;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.product-card-picker-option {
+  cursor: pointer;
+}
+
+.product-card-picker-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.product-card-picker-option--selected {
+  border-color: var(--action-primary-bg);
+  background: rgba(163, 160, 120, 0.1);
+}
+
+.product-card-picker-option--unavailable {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.product-card-picker-volume {
+  grid-area: volume;
+}
+
+.product-card-picker-price {
+  grid-area: price;
+  font-family: "JMH Typewriter", "Courier New", monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(243, 243, 237, 0.82);
+}
+
+.product-card-picker-stock {
+  grid-area: stock;
+  font-size: 0.7rem;
+  color: rgba(181, 181, 170, 0.95);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kolekcija-image-link,
+  .product-card-add {
+    transition: none;
+  }
 }
 
 
@@ -2305,6 +2590,7 @@ html:has(body.hero-reveal-lock-ui) {
   height: 100%;
   border-radius: 150px;
   overflow: hidden;
+  pointer-events: none;
 }
 
 .card-img img {
@@ -2319,6 +2605,12 @@ html:has(body.hero-reveal-lock-ui) {
   align-items: flex-end;
   justify-content: center;
   z-index: 1;
+  pointer-events: none;
+}
+
+.card-content .card-description,
+.card-content .brand-card-cta {
+  pointer-events: auto;
 }
 
 .card-content .card-title {
