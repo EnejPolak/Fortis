@@ -2,6 +2,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ATELIER_ADDRESS_LINE } from "@/lib/commerce/atelier";
 import { formatEurFromCents } from "@/lib/commerce/money";
 import {
+  buildMerchantOrderPaidEmailHtml,
+  buildMerchantOrderPaidEmailText,
+  getMerchantOrderEmail,
+  merchantOrderPaidSubject,
+  type MerchantOrderEmailContext,
+} from "@/lib/commerce/merchant-order-email";
+import {
   buildOrderPaidEmailHtml,
   buildOrderPaidEmailText,
   orderPaidSubject,
@@ -11,6 +18,7 @@ import { escapeHtml } from "@/lib/commerce/stock-alerts";
 
 export type EmailTemplate =
   | "order_paid"
+  | "merchant_order_paid"
   | "ready_for_pickup"
   | "shipped"
   | "back_in_stock"
@@ -57,6 +65,8 @@ function buildSubject(template: EmailTemplate, orderNumber: string): string {
   switch (template) {
     case "order_paid":
       return orderPaidSubject(orderNumber);
+    case "merchant_order_paid":
+      return merchantOrderPaidSubject(orderNumber);
     case "ready_for_pickup":
       return `Naročilo ${orderNumber} je pripravljeno za prevzem`;
     case "shipped":
@@ -68,7 +78,13 @@ function buildSubject(template: EmailTemplate, orderNumber: string): string {
 }
 
 function buildLegacyOrderHtml(
-  template: Exclude<EmailTemplate, "order_paid" | "back_in_stock" | "stock_alert_confirm">,
+  template: Exclude<
+    EmailTemplate,
+    | "order_paid"
+    | "merchant_order_paid"
+    | "back_in_stock"
+    | "stock_alert_confirm"
+  >,
   ctx: OrderEmailContext
 ): string {
   const lines = ctx.items
@@ -103,12 +119,18 @@ function buildLegacyOrderHtml(
 
 function buildOrderEmailContent(
   template: EmailTemplate,
-  ctx: OrderEmailContext
+  ctx: OrderEmailContext | MerchantOrderEmailContext
 ): { html: string; text?: string } {
   if (template === "order_paid") {
     return {
       html: buildOrderPaidEmailHtml(ctx),
       text: buildOrderPaidEmailText(ctx),
+    };
+  }
+  if (template === "merchant_order_paid") {
+    return {
+      html: buildMerchantOrderPaidEmailHtml(ctx),
+      text: buildMerchantOrderPaidEmailText(ctx),
     };
   }
   if (template === "ready_for_pickup" || template === "shipped") {
@@ -169,6 +191,60 @@ export async function enqueueOrderEmail(
       return { enqueued: false, reason: "duplicate" };
     }
     console.error("email_outbox insert", error.message);
+    return { enqueued: false, reason: error.message };
+  }
+
+  return { enqueued: true };
+}
+
+/**
+ * Merchant paid-order alert. Dedupes as merchant_order_paid:{orderId}.
+ * Respects EMAIL_TEST_RECIPIENT; logs intended merchant recipient without secrets.
+ */
+export async function enqueueMerchantOrderEmail(
+  supabase: SupabaseClient,
+  ctx: MerchantOrderEmailContext
+): Promise<{ enqueued: boolean; reason?: string }> {
+  const merchantTo = getMerchantOrderEmail();
+  if (!merchantTo) {
+    return { enqueued: false, reason: "MERCHANT_ORDER_EMAIL_missing" };
+  }
+
+  const delivery = resolveDeliveryEmail(merchantTo);
+  if (delivery.subjectPrefix) {
+    console.info(
+      "merchant_order_email redirected",
+      `intended=${merchantTo}`,
+      `order=${ctx.orderNumber}`
+    );
+  }
+
+  const subject =
+    delivery.subjectPrefix + merchantOrderPaidSubject(ctx.orderNumber);
+  const content = buildOrderEmailContent("merchant_order_paid", ctx);
+  const dedupeKey = `merchant_order_paid:${ctx.orderId}`;
+
+  const { error } = await supabase.from("email_outbox").insert({
+    dedupe_key: dedupeKey,
+    template: "merchant_order_paid",
+    to_email: delivery.to,
+    subject,
+    payload: {
+      ...ctx,
+      intended_email: merchantTo,
+      html: content.html,
+      text: content.text,
+      attachments: [],
+    },
+    order_id: ctx.orderId,
+    status: "pending",
+  });
+
+  if (error) {
+    if (error.code === "23505") {
+      return { enqueued: false, reason: "duplicate" };
+    }
+    console.error("email_outbox insert merchant", error.message);
     return { enqueued: false, reason: error.message };
   }
 

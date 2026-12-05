@@ -67,13 +67,24 @@ Repeated submits reuse an open Elements session when the cart and total are unch
 ## Email (Resend)
 
 1. Set `RESEND_API_KEY` and `EMAIL_FROM` (verified domain).
-2. Messages are written to `email_outbox` (deduped by `dedupe_key`, e.g. `order_paid:{orderId}`).
+2. Messages are written to `email_outbox` (deduped by `dedupe_key`, e.g. `order_paid:{orderId}`, `merchant_order_paid:{orderId}`).
 3. Paid-order confirmation HTML is rendered from immutable `order_items` snapshots after the webhook marks the order paid. It is an order confirmation, not a legal invoice — no PDF attachment yet.
-4. Cron `/api/cron/commerce` retries failed/pending rows.
-5. Missing credentials → row stays `pending` (recoverable; not falsely marked sent).
-6. Set `EMAIL_TEST_RECIPIENT` in development — all mail is redirected there.
+4. Merchant alerts use `MERCHANT_ORDER_EMAIL` (same outbox + Resend). `EMAIL_TEST_RECIPIENT` redirects merchant mail too and prefixes the subject with the intended recipient.
+5. Cron `/api/cron/commerce` retries failed/pending rows.
+6. Missing credentials → row stays `pending` (recoverable; not falsely marked sent).
 7. Optional: `NEXT_PUBLIC_FORTIS_LOGO_URL` (public HTTPS) for the email logo; otherwise the renderer uses the public Supabase `catalog/brand/fortis-niche-logo.png` object when `NEXT_PUBLIC_SUPABASE_URL` is set, or a text wordmark.
 8. Local HTML preview (no send): `npx tsx scripts/preview-order-email.ts` → `tmp/order-email-previews/`.
+
+## Admin Web Push (paid orders)
+
+1. Migrate: `ONLY=009 npm run db:migrate`
+2. Generate VAPID once: `npm run vapid:generate` → set `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`
+3. In `/admin/nastavitve` → **Omogoči obvestila** (permission only after click). iOS requires Add to Home Screen first.
+4. Jobs live in `push_outbox` with dedupe `order_paid:{orderId}:{subscriptionId}`. Webhook enqueues only; cron/worker sends.
+5. Local drain: `curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/commerce`
+6. Delivery is at-least-once best-effort (provider + OS). Tags reduce duplicate banners; exactly-once is not claimed.
+7. Logout disables the device subscription server-side and unsubscribes in the browser.
+8. Test action sends only to the requesting admin’s device (no order, no merchant email).
 
 ## Back-in-stock alerts
 

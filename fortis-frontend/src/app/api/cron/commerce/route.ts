@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { processPushOutbox } from "@/lib/commerce/admin-push";
 import { processEmailOutbox } from "@/lib/commerce/email";
 import { releaseStaleReservations } from "@/lib/commerce/inventory";
 import {
@@ -13,9 +14,11 @@ export const runtime = "nodejs";
  * Scheduled reconciliation:
  * - stale inventory reservations (may restock variants → stock alert jobs)
  * - stock alert job queue + reconcile scan
- * - email outbox retries (incl. back-in-stock)
+ * - email outbox retries (incl. back-in-stock + merchant order alerts)
+ * - admin push outbox retries
  *
  * Protect with CRON_SECRET (Authorization: Bearer … or ?secret=).
+ * Local: curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/commerce
  */
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET?.trim();
@@ -44,6 +47,7 @@ export async function GET(request: Request) {
   const reconcile = await reconcileStockAlerts(supabase, 50);
   const stockAlerts = await processStockAlertJobs(supabase, 20);
   const email = await processEmailOutbox(supabase, 30);
+  const push = await processPushOutbox(supabase, 40);
 
   return NextResponse.json({
     ok: true,
@@ -51,6 +55,7 @@ export async function GET(request: Request) {
     stockAlertReconcile: reconcile,
     stockAlertJobs: stockAlerts,
     email,
+    push,
   });
 }
 

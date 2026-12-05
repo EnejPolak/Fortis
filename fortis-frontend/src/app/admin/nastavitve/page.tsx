@@ -1,9 +1,12 @@
 import { ATELIER_ADDRESS_LINE } from "@/lib/commerce/atelier";
+import { isWebPushConfigured } from "@/lib/commerce/admin-push";
+import { getMerchantOrderEmail } from "@/lib/commerce/merchant-order-email";
 import { getFulfillmentOptions } from "@/lib/commerce/shipping";
 import { isResendConfigured } from "@/lib/commerce/email";
 import { isStripeConfigured, isStripeTestMode } from "@/stripe";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 import { AdminConfigForm } from "@/components/admin/AdminConfigForm";
+import { AdminOrderNotificationsPanel } from "@/components/admin/AdminOrderNotificationsPanel";
 import { AdminInstallPanel } from "@/components/admin/AdminPwaRegister";
 
 export default async function AdminSettingsPage() {
@@ -69,14 +72,27 @@ export default async function AdminSettingsPage() {
               <strong>{isResendConfigured() ? "Da" : "Ne"}</strong>
             </div>
             <div className="admin-status-card">
+              <span>Merchant e-pošta</span>
+              <strong>{getMerchantOrderEmail() ? "Da" : "Ne"}</strong>
+            </div>
+            <div className="admin-status-card">
+              <span>Web Push</span>
+              <strong>{isWebPushConfigured() ? "Da" : "Ne"}</strong>
+            </div>
+            <div className="admin-status-card">
               <span>Supabase</span>
               <strong>{supabase ? "Da" : "Ne"}</strong>
             </div>
           </div>
           <p className="admin-helper">
-            Stripe Checkout in podpisani webhooki so še v pripravi. Plačilni
-            status v naročilih ostane samo za branje.
+            Plačana naročila sprožijo obvestila šele po preverjenem webhooku.
+            Merchant e-pošta gre na MERCHANT_ORDER_EMAIL (z EMAIL_TEST_RECIPIENT
+            preusmeritvijo v testu).
           </p>
+        </section>
+
+        <section className="admin-section">
+          <AdminOrderNotificationsPanel />
         </section>
 
         <section className="admin-section">

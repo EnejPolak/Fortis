@@ -19,6 +19,7 @@
     "test:inventory-flow": "npx tsx scripts/test-inventory-flow.ts",
     "test:stock-alerts": "npx tsx scripts/test-stock-alerts.ts",
     "test:webhook-auth": "npx tsx scripts/test-webhook-and-auth.ts",
+    "vapid:generate": "node scripts/generate-vapid-keys.mjs",
     "upscale": "node scripts/upscale-almost-human.cjs"
   },
   "dependencies": {
@@ -40,6 +41,7 @@
     "react-dom": "19.2.3",
     "stripe": "^23.2.0",
     "tailwind-merge": "^3.4.0",
+    "web-push": "^4.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -48,6 +50,7 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
     "eslint": "^9",
     "eslint-config-next": "16.1.0",
     "sharp": "^0.34.5",

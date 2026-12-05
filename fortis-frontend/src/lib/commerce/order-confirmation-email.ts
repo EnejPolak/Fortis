@@ -188,7 +188,7 @@ function productRowHtml(item: OrderEmailLine): string {
               <div style="color:${COLORS.muted};margin:0 0 4px;">${volume}</div>
               <div style="color:${COLORS.muted};">Količina: ${qty} · ${unit}</div>
             </td>
-            <td width="88" valign="top" align="right" style="font-family:Inter,Helvetica,Arial,sans-serif;color:${COLORS.text};font-size:14px;white-space:nowrap;">
+            <td width="88" valign="top" align="right" style="font-family:Inter,Helvetica,Arial,sans-serif;color:${COLORS.text};font-size:14px;">
               ${line}
             </td>
           </tr>
@@ -292,7 +292,7 @@ function totalsBlockHtml(ctx: OrderEmailContext): string {
           <td style="padding:6px 0;font-family:Inter,Helvetica,Arial,sans-serif;font-size:14px;color:${color};font-weight:${weight};">
             ${escapeHtml(row.label)}
           </td>
-          <td align="right" style="padding:6px 0;font-family:Inter,Helvetica,Arial,sans-serif;font-size:14px;color:${COLORS.text};font-weight:${weight};white-space:nowrap;">
+          <td align="right" style="padding:6px 0;font-family:Inter,Helvetica,Arial,sans-serif;font-size:14px;color:${COLORS.text};font-weight:${weight};">
             ${escapeHtml(row.value)}
           </td>
         </tr>`;
@@ -360,20 +360,22 @@ export function buildOrderPaidEmailHtml(ctx: OrderEmailContext): string {
   const productRows = ctx.items.map(productRowHtml).join("");
 
   return `<!DOCTYPE html>
-<html lang="sl">
+<html lang="sl" style="margin:0;padding:0;height:auto !important;">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="x-apple-disable-message-reformatting" />
   <title>${escapeHtml(orderPaidSubject(ctx.orderNumber))}</title>
 </head>
-<body style="margin:0;padding:0;background:${COLORS.bg};">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">
+<body style="margin:0;padding:0;width:100% !important;height:auto !important;background:${COLORS.bg};-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
+  <!-- Preheader clipped via max-height/font-size only (no overflow styles — Apple Mail nested-scroll quirk). -->
+  <div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;color:transparent;mso-hide:all;">
     ${preheader}
   </div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${COLORS.bg};">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;background:${COLORS.bg};">
     <tr>
       <td align="center" style="padding:32px 16px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px;width:100%;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;border-collapse:collapse;">
           <tr>
             <td align="center" style="padding:0 0 28px;">
               ${logoBlockHtml()}

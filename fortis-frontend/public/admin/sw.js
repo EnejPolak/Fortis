@@ -153,3 +153,86 @@ async function cacheFirstAllowlist(request) {
     return offline || new Response("Offline", { status: 503 });
   }
 }
+
+function isSafeAdminPath(path) {
+  if (typeof path !== "string") return false;
+  if (!path.startsWith("/admin/")) return false;
+  if (path.includes("://") || path.includes("\\") || path.includes("..")) {
+    return false;
+  }
+  return /^\/admin\/[a-z0-9/_-]+$/i.test(path);
+}
+
+self.addEventListener("push", (event) => {
+  let data = {
+    title: "Novo plačano naročilo",
+    body: "Odprite skrbništvo za podrobnosti.",
+    url: "/admin/narocila",
+    tag: "fortis-order",
+    icon: "/admin/icons/icon-192.png",
+    badge: "/admin/icons/icon-192.png",
+  };
+  try {
+    if (event.data) {
+      const parsed = event.data.json();
+      data = { ...data, ...parsed };
+    }
+  } catch {
+    // keep defaults
+  }
+
+  const target = isSafeAdminPath(data.url) ? data.url : "/admin/narocila";
+
+  event.waitUntil(
+    self.registration.showNotification(String(data.title || "Fortis"), {
+      body: String(data.body || ""),
+      icon: data.icon || "/admin/icons/icon-192.png",
+      badge: data.badge || "/admin/icons/icon-192.png",
+      tag: String(data.tag || "fortis-order"),
+      renotify: true,
+      data: { url: target },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const raw =
+    event.notification &&
+    event.notification.data &&
+    event.notification.data.url
+      ? event.notification.data.url
+      : "/admin/narocila";
+  const path = isSafeAdminPath(raw) ? raw : "/admin/narocila";
+
+  event.waitUntil(
+    (async () => {
+      const allClients = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true,
+      });
+      for (const client of allClients) {
+        try {
+          const clientUrl = new URL(client.url);
+          if (
+            clientUrl.origin === self.location.origin &&
+            clientUrl.pathname.startsWith("/admin") &&
+            "focus" in client
+          ) {
+            await client.focus();
+            if ("navigate" in client) {
+              await client.navigate(path);
+            }
+            return;
+          }
+        } catch {
+          // continue
+        }
+      }
+      if (self.clients.openWindow) {
+        // Admin layout requires auth; unsigned users are sent to login with next=.
+        await self.clients.openWindow(path);
+      }
+    })()
+  );
+});

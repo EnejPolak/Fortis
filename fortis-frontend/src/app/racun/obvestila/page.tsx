@@ -1,3 +1,4 @@
+import { AccountPageHeader } from "@/components/account/AccountPageHeader";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 import { getVariantByIdFromDb } from "@/lib/catalog/db";
@@ -8,10 +9,24 @@ import {
 
 export const dynamic = "force-dynamic";
 
+type AlertRow = {
+  id: string;
+  variant_id: string;
+  product_slug: string;
+  status: string;
+  created_at: string;
+  email: string;
+  user_id: string | null;
+};
+
 export default async function AccountStockAlertsPage() {
   const userClient = await createServerSupabase();
   if (!userClient) {
-    return <p className="shop-banner shop-banner--error">Račun ni na voljo.</p>;
+    return (
+      <p className="shop-banner shop-banner--error" role="alert">
+        Račun ni na voljo.
+      </p>
+    );
   }
 
   const {
@@ -19,20 +34,30 @@ export default async function AccountStockAlertsPage() {
   } = await userClient.auth.getUser();
   if (!user) return null;
 
+  const header = (
+    <AccountPageHeader
+      title="Obvestila o zalogi"
+      description="Obvestimo te, ko bo izbrani parfum spet na zalogi."
+    />
+  );
+
   const supabase = getServiceSupabase();
   if (!supabase) {
-    return <p className="shop-banner shop-banner--error">Storitev ni na voljo.</p>;
+    return (
+      <>
+        {header}
+        <StockAlertsList items={[]} loadError />
+      </>
+    );
   }
 
   const email = user.email?.toLowerCase() ?? null;
   const statuses = ["pending_confirmation", "active", "notified"] as const;
 
-  const [{ data: byUser }, { data: byEmail }] = await Promise.all([
+  const [userRes, emailRes] = await Promise.all([
     supabase
       .from("stock_alert_subscriptions")
-      .select(
-        "id, variant_id, product_slug, status, created_at, email, user_id"
-      )
+      .select("id, variant_id, product_slug, status, created_at, email, user_id")
       .eq("user_id", user.id)
       .in("status", [...statuses])
       .order("created_at", { ascending: false })
@@ -47,11 +72,23 @@ export default async function AccountStockAlertsPage() {
           .in("status", [...statuses])
           .order("created_at", { ascending: false })
           .limit(100)
-      : Promise.resolve({ data: [] as never[] }),
+      : Promise.resolve({ data: [] as AlertRow[], error: null }),
   ]);
 
-  const merged = new Map<string, NonNullable<typeof byUser>[number]>();
-  for (const row of [...(byUser ?? []), ...(byEmail ?? [])]) {
+  if (userRes.error || emailRes.error) {
+    return (
+      <>
+        {header}
+        <StockAlertsList items={[]} loadError />
+      </>
+    );
+  }
+
+  const merged = new Map<string, AlertRow>();
+  for (const row of [
+    ...((userRes.data ?? []) as AlertRow[]),
+    ...((emailRes.data ?? []) as AlertRow[]),
+  ]) {
     const owns =
       row.user_id === user.id || (email != null && row.email === email);
     if (!owns) continue;
@@ -60,7 +97,12 @@ export default async function AccountStockAlertsPage() {
 
   const items: AccountStockAlert[] = [];
   for (const row of merged.values()) {
-    const mapped = await getVariantByIdFromDb(row.variant_id);
+    let mapped: Awaited<ReturnType<typeof getVariantByIdFromDb>> = null;
+    try {
+      mapped = await getVariantByIdFromDb(row.variant_id);
+    } catch {
+      mapped = null;
+    }
     items.push({
       id: row.id,
       variantId: row.variant_id,
@@ -70,6 +112,7 @@ export default async function AccountStockAlertsPage() {
       volumeLabel: mapped?.variant.volumeLabel ?? "",
       status: row.status,
       createdAt: row.created_at,
+      imageSrc: mapped?.product.imageSrc ?? null,
     });
   }
 
@@ -78,5 +121,10 @@ export default async function AccountStockAlertsPage() {
       new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   );
 
-  return <StockAlertsList items={items} />;
+  return (
+    <>
+      {header}
+      <StockAlertsList items={items} />
+    </>
+  );
 }

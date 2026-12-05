@@ -1,24 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AccountPageHeader } from "@/components/account/AccountPageHeader";
+import { AccountThumb } from "@/components/account/AccountThumb";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { formatEurFromCents } from "@/lib/commerce/money";
+import {
+  customerOrderStatus,
+  isCustomerAccountVisiblePaymentStatus,
+} from "@/lib/commerce/customer-order-status";
 
 type Props = { params: Promise<{ orderNumber: string }> };
-
-const PAYMENT_LABEL: Record<string, string> = {
-  pending: "Plačilo v teku",
-  paid: "Plačano",
-  failed: "Plačilo ni uspelo",
-  cancelled: "Preklicano",
-};
-
-const FULFILLMENT_LABEL: Record<string, string> = {
-  unfulfilled: "V pripravi",
-  ready: "Pripravljeno za prevzem",
-  shipped: "Odposlano",
-  delivered: "Dostavljeno",
-  cancelled: "Preklicano",
-};
 
 export default async function OrderDetailPage({ params }: Props) {
   const { orderNumber } = await params;
@@ -39,7 +30,13 @@ export default async function OrderDetailPage({ params }: Props) {
 
   if (!order) notFound();
 
-  const { data: items } = await supabase
+  // Account detail only for verified successful payments (incl. later refunds).
+  // Unpaid / failed / cancelled checkouts stay out of /racun; checkout return is separate.
+  if (!isCustomerAccountVisiblePaymentStatus(order.payment_status)) {
+    notFound();
+  }
+
+  const { data: items, error: itemsError } = await supabase
     .from("order_items")
     .select("*")
     .eq("order_id", order.id);
@@ -52,53 +49,121 @@ export default async function OrderDetailPage({ params }: Props) {
     country?: string;
   } | null;
 
+  const status = customerOrderStatus({
+    paymentStatus: order.payment_status,
+    fulfillmentStatus: order.fulfillment_status,
+    fulfillment: order.fulfillment,
+  });
+
+  const isPaidPickupPreparing =
+    order.payment_status === "paid" &&
+    order.fulfillment === "pickup" &&
+    order.fulfillment_status === "unfulfilled";
+
+  const isReadyPickup =
+    order.payment_status === "paid" &&
+    order.fulfillment === "pickup" &&
+    order.fulfillment_status === "ready";
+
   return (
-    <div>
-      <p className="shop-lead">
+    <div className="account-order-detail">
+      <p className="account-back">
         <Link href="/racun/narocila" className="shop-secondary">
-          ← Nazaj na naročila
+          Moja naročila
         </Link>
       </p>
-      <h2 className="shop-section-title">{order.order_number}</h2>
-      <p className="order-list-meta">
-        {new Date(order.created_at).toLocaleString("sl-SI")}
-      </p>
-      <p className="order-list-meta">
-        Plačilo: {PAYMENT_LABEL[order.payment_status] ?? order.payment_status}
-        <br />
-        Dostava/prevzem:{" "}
-        {FULFILLMENT_LABEL[order.fulfillment_status] ?? order.fulfillment_status}
+
+      <AccountPageHeader
+        title={order.order_number}
+        description={new Date(order.created_at).toLocaleDateString("sl-SI", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        })}
+      />
+
+      <p className="account-order-detail-status">
+        <span className={`account-status account-status--${status.tone}`}>
+          {status.label}
+        </span>
       </p>
 
-      <section className="shop-section">
-        <h3 className="shop-section-title">Izdelki</h3>
-        {(items ?? []).map((item) => (
-          <div key={item.id} className="shop-summary-line">
-            <span>
-              {item.brand} — {item.product_name}
-              <br />
-              {item.volume_label} × {item.quantity}
-            </span>
-            <span>{formatEurFromCents(item.line_cents)}</span>
+      {isPaidPickupPreparing ? (
+        <p className="account-guidance" role="status">
+          Ko bo naročilo pripravljeno za prevzem, te obvestimo po e-pošti.
+        </p>
+      ) : null}
+      {isReadyPickup ? (
+        <p className="account-guidance" role="status">
+          Naročilo je pripravljeno za prevzem v ateljeju.
+        </p>
+      ) : null}
+      {order.payment_status === "pending" ? (
+        <p className="account-guidance" role="status">
+          Naročilo čaka na dokončano plačilo. Priprava se začne po uspešnem
+          plačilu.
+        </p>
+      ) : null}
+
+      <section className="account-section" aria-labelledby="order-items-heading">
+        <h2 id="order-items-heading" className="account-section-title">
+          Izdelki
+        </h2>
+        {itemsError ? (
+          <p className="shop-banner shop-banner--error" role="alert">
+            Postavk ni bilo mogoče naložiti.
+          </p>
+        ) : (
+          <ul className="account-line-list">
+            {(items ?? []).map((item) => (
+              <li key={item.id} className="account-line-row">
+                <AccountThumb
+                  src={item.image_src}
+                  alt={item.product_name}
+                  size="md"
+                />
+                <div className="account-line-copy">
+                  {item.brand ? (
+                    <p className="account-line-brand">{item.brand}</p>
+                  ) : null}
+                  <p className="account-line-name">{item.product_name}</p>
+                  <p className="account-line-meta">
+                    {item.volume_label}
+                    {" · "}
+                    {item.quantity}× {formatEurFromCents(item.unit_cents)}
+                  </p>
+                </div>
+                <p className="account-line-price">
+                  {formatEurFromCents(item.line_cents)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div className="account-totals">
+          <div className="account-total-row">
+            <span>Vmesna vsota</span>
+            <span>{formatEurFromCents(order.subtotal_cents)}</span>
           </div>
-        ))}
-        <div className="shop-summary-line">
-          <span>Vmesna vsota</span>
-          <span>{formatEurFromCents(order.subtotal_cents)}</span>
-        </div>
-        <div className="shop-summary-line">
-          <span>{order.fulfillment === "pickup" ? "Prevzem" : "Dostava"}</span>
-          <span>{formatEurFromCents(order.shipping_cents)}</span>
-        </div>
-        <div className="shop-summary-total">
-          <span>Skupaj</span>
-          <span>{formatEurFromCents(order.total_cents)}</span>
+          <div className="account-total-row">
+            <span>
+              {order.fulfillment === "pickup" ? "Prevzem" : "Dostava"}
+            </span>
+            <span>{formatEurFromCents(order.shipping_cents)}</span>
+          </div>
+          <div className="account-total-row account-total-row--grand">
+            <span>Skupaj</span>
+            <span>{formatEurFromCents(order.total_cents)}</span>
+          </div>
         </div>
       </section>
 
-      <section className="shop-section">
-        <h3 className="shop-section-title">Podatki</h3>
-        <p className="shop-lead" style={{ marginBottom: 0 }}>
+      <section className="account-section" aria-labelledby="order-fulfill-heading">
+        <h2 id="order-fulfill-heading" className="account-section-title">
+          {order.fulfillment === "pickup" ? "Prevzem" : "Dostava"}
+        </h2>
+        <p className="account-body">
           {order.full_name}
           <br />
           {order.email}
@@ -110,14 +175,20 @@ export default async function OrderDetailPage({ params }: Props) {
           ) : null}
         </p>
         {address ? (
-          <p className="shop-lead">
+          <p className="account-body">
             {address.line1}
             {address.line2 ? `, ${address.line2}` : ""}
             <br />
             {address.postalCode} {address.city}
+            {address.country ? (
+              <>
+                <br />
+                {address.country}
+              </>
+            ) : null}
           </p>
         ) : (
-          <p className="shop-lead">Osebni prevzem v ateljeju.</p>
+          <p className="account-body">Osebni prevzem v ateljeju.</p>
         )}
         {order.tracking_url ? (
           <p>
@@ -131,13 +202,14 @@ export default async function OrderDetailPage({ params }: Props) {
             </a>
           </p>
         ) : null}
-        <p className="purchase-feedback-msg purchase-feedback-msg--muted">
-          Podpora:{" "}
-          <a href="/contact" className="shop-secondary">
-            Kontakt
-          </a>
-        </p>
       </section>
+
+      <p className="account-support">
+        Podpora:{" "}
+        <Link href="/contact" className="shop-secondary">
+          Kontakt
+        </Link>
+      </p>
     </div>
   );
 }

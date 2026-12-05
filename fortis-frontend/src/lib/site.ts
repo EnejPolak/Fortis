@@ -8,9 +8,12 @@
  */
 export function getSiteUrl(): string {
   const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (explicit) return explicit.replace(/\/$/, "");
+  // Node sets process.env.X = undefined to the string "undefined".
+  if (explicit && explicit !== "undefined") return explicit.replace(/\/$/, "");
   const vercel = process.env.VERCEL_URL?.trim();
-  if (vercel) return `https://${vercel.replace(/^https?:\/\//, "")}`.replace(/\/$/, "");
+  if (vercel && vercel !== "undefined") {
+    return `https://${vercel.replace(/^https?:\/\//, "")}`.replace(/\/$/, "");
+  }
   return "http://localhost:3000";
 }
 

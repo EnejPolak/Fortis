@@ -1,7 +1,15 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
-import { enqueueOrderEmail, processEmailOutbox } from "@/lib/commerce/email";
+import {
+  enqueueOrderPaidPushJobs,
+  processPushOutbox,
+} from "@/lib/commerce/admin-push";
 import { paymentStatusAfterTerminalEvent } from "@/lib/commerce/checkout-payment";
+import {
+  enqueueMerchantOrderEmail,
+  enqueueOrderEmail,
+  processEmailOutbox,
+} from "@/lib/commerce/email";
 import {
   commitReservations,
   releaseReservations,
@@ -18,7 +26,7 @@ async function loadOrderEmailContext(orderId: string) {
   const { data: order } = await supabase
     .from("orders")
     .select(
-      "id, order_number, email, full_name, fulfillment, subtotal_cents, shipping_cents, tax_cents, total_cents, tracking_url, shipping_address, user_id, paid_at, created_at"
+      "id, order_number, email, full_name, phone, notes, fulfillment, subtotal_cents, shipping_cents, tax_cents, total_cents, tracking_url, shipping_address, user_id, paid_at, created_at"
     )
     .eq("id", orderId)
     .maybeSingle();
@@ -37,6 +45,8 @@ async function loadOrderEmailContext(orderId: string) {
     orderNumber: order.order_number,
     email: order.email,
     fullName: order.full_name,
+    phone: order.phone,
+    notes: order.notes,
     fulfillment: order.fulfillment,
     subtotalCents: order.subtotal_cents,
     shippingCents: order.shipping_cents,
@@ -129,9 +139,19 @@ async function markPaid(
   if (updated) {
     const ctx = await loadOrderEmailContext(orderId);
     if (ctx) {
-      await enqueueOrderEmail(supabase, "order_paid", ctx);
-      // Best-effort immediate send; failures stay in outbox
-      await processEmailOutbox(supabase, 5).catch(() => undefined);
+      // Persist customer + merchant + push jobs; never throw into payment path.
+      await enqueueOrderEmail(supabase, "order_paid", ctx).catch((error) => {
+        console.error("enqueue order_paid", error);
+      });
+      await enqueueMerchantOrderEmail(supabase, ctx).catch((error) => {
+        console.error("enqueue merchant_order_paid", error);
+      });
+      await enqueueOrderPaidPushJobs(supabase, ctx).catch((error) => {
+        console.error("enqueue order_paid push", error);
+      });
+      // Best-effort drain; cron retries remaining rows.
+      await processEmailOutbox(supabase, 8).catch(() => undefined);
+      await processPushOutbox(supabase, 20).catch(() => undefined);
     }
   }
 

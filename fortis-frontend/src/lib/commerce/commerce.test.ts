@@ -32,6 +32,19 @@ import {
   resolveOrderImageUrl,
 } from "@/lib/commerce/order-confirmation-email";
 import { COMPANY } from "@/lib/commerce/company";
+import {
+  buildMerchantOrderPaidEmailHtml,
+  merchantOrderPaidSubject,
+} from "@/lib/commerce/merchant-order-email";
+import {
+  isSafeAdminTargetPath,
+  parsePushSubscription,
+} from "@/lib/commerce/admin-push";
+import {
+  CUSTOMER_ACCOUNT_PAYMENT_STATUSES,
+  customerOrderStatus,
+  isCustomerAccountVisiblePaymentStatus,
+} from "@/lib/commerce/customer-order-status";
 
 /** Pure-logic suite — no Stripe/Supabase credentials required. */
 
@@ -127,8 +140,43 @@ function testEmailDedupeKey() {
   const a = `order_paid:order-1`;
   const b = `order_paid:order-1`;
   const c = `ready_for_pickup:order-1`;
+  const merchant = `merchant_order_paid:order-1`;
+  const pushA = `order_paid:order-1:sub-1`;
+  const pushB = `order_paid:order-1:sub-2`;
   assert.equal(a, b);
   assert.notEqual(a, c);
+  assert.notEqual(a, merchant);
+  assert.notEqual(pushA, pushB);
+}
+
+function testMerchantAndPushHelpers() {
+  assert.equal(
+    merchantOrderPaidSubject("FT-1"),
+    "Novo plačano naročilo #FT-1 | Fortis"
+  );
+  const html = buildMerchantOrderPaidEmailHtml(orderEmailFixtures()["one-product"]);
+  assert.match(html, /Novo naročilo/);
+  assert.match(html, /Odpri naročilo/);
+  assert.doesNotMatch(html, /style="[^"]*overflow\s*:/i);
+  assert.doesNotMatch(html, /davčni račun|invoice/i);
+  assert.match(html, /ni davčni dokument/);
+
+  assert.equal(isSafeAdminTargetPath("/admin/narocila/FT-1"), true);
+  assert.equal(isSafeAdminTargetPath("/admin/nastavitve"), true);
+  assert.equal(isSafeAdminTargetPath("https://evil.example/admin"), false);
+  assert.equal(isSafeAdminTargetPath("/racun/narocila/FT-1"), false);
+
+  const bad = parsePushSubscription({
+    endpoint: "http://example.com/push",
+    keys: { p256dh: "x", auth: "y" },
+  });
+  assert.equal(bad.ok, false);
+
+  const good = parsePushSubscription({
+    endpoint: "https://fcm.googleapis.com/fcm/send/abc",
+    keys: { p256dh: "p256", auth: "auth" },
+  });
+  assert.equal(good.ok, true);
 }
 
 /**
@@ -318,7 +366,8 @@ function testOrderPaidEmailRenderer() {
     /https:\/\/fortis\.example\/racun\/narocila\/FT-20260328-A1B2/
   );
   assert.match(account, /Poglej naročilo/);
-  process.env.NEXT_PUBLIC_SITE_URL = prevSite;
+  if (prevSite === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
+  else process.env.NEXT_PUBLIC_SITE_URL = prevSite;
 
   assert.equal(publicHttpsUrl("http://example.com/x.png"), null);
   assert.equal(publicHttpsUrl("https://localhost/x.png"), null);
@@ -330,11 +379,19 @@ function testOrderPaidEmailRenderer() {
   const prevSite2 = process.env.NEXT_PUBLIC_SITE_URL;
   process.env.NEXT_PUBLIC_SITE_URL = "http://localhost:3000";
   assert.equal(resolveOrderImageUrl("/kolekcija/x.png"), null);
-  process.env.NEXT_PUBLIC_SITE_URL = prevSite2;
+  if (prevSite2 === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
+  else process.env.NEXT_PUBLIC_SITE_URL = prevSite2;
 
   const testOrder = buildOrderPaidEmailHtml(fixtures["test-order"]);
   assert.doesNotMatch(testOrder, /localhost/);
   assert.doesNotMatch(testOrder, /\/relative\/local-path\.png/);
+
+  // Nested-scroll guard: style attributes must not create scroll containers.
+  assert.doesNotMatch(html, /style="[^"]*overflow\s*:/i);
+  assert.doesNotMatch(html, /100vh/i);
+  assert.doesNotMatch(html, /style="[^"]*white-space\s*:\s*nowrap/i);
+  assert.match(html, /max-height:0/);
+  assert.match(html, /max-width:600px/);
 }
 
 function testRestockTransitionGate() {
@@ -347,6 +404,145 @@ function testRestockTransitionGate() {
   assert.equal(shouldEnqueue(2, 0), false);
 }
 
+function testCustomerOrderStatusMapper() {
+  // Cancelled unpaid must never look like fulfillment started.
+  assert.equal(
+    customerOrderStatus({
+      paymentStatus: "cancelled",
+      fulfillmentStatus: "unfulfilled",
+    }).label,
+    "Preklicano"
+  );
+  assert.notEqual(
+    customerOrderStatus({
+      paymentStatus: "cancelled",
+      fulfillmentStatus: "unfulfilled",
+    }).label,
+    "V pripravi"
+  );
+
+  // Failed payment is not "in preparation".
+  assert.equal(
+    customerOrderStatus({
+      paymentStatus: "failed",
+      fulfillmentStatus: "unfulfilled",
+    }).label,
+    "Plačilo ni uspelo"
+  );
+
+  // Awaiting payment — no fulfillment implication.
+  assert.equal(
+    customerOrderStatus({
+      paymentStatus: "pending",
+      fulfillmentStatus: "unfulfilled",
+    }).label,
+    "Čaka na plačilo"
+  );
+
+  // Paid orders surface real fulfillment.
+  assert.equal(
+    customerOrderStatus({
+      paymentStatus: "paid",
+      fulfillmentStatus: "unfulfilled",
+    }).label,
+    "V pripravi"
+  );
+  assert.equal(
+    customerOrderStatus({
+      paymentStatus: "paid",
+      fulfillmentStatus: "ready",
+    }).label,
+    "Pripravljeno za prevzem"
+  );
+  assert.equal(
+    customerOrderStatus({
+      paymentStatus: "paid",
+      fulfillmentStatus: "delivered",
+      fulfillment: "pickup",
+    }).label,
+    "Prevzeto"
+  );
+  assert.equal(
+    customerOrderStatus({
+      paymentStatus: "paid",
+      fulfillmentStatus: "delivered",
+      fulfillment: "delivery",
+    }).label,
+    "Dostavljeno"
+  );
+  assert.equal(
+    customerOrderStatus({
+      paymentStatus: "paid",
+      fulfillmentStatus: "shipped",
+    }).label,
+    "Odposlano"
+  );
+
+  // Refund keys only when backend data says so.
+  assert.equal(
+    customerOrderStatus({
+      paymentStatus: "refunded",
+      fulfillmentStatus: "delivered",
+    }).label,
+    "Povrnjeno"
+  );
+  assert.equal(
+    customerOrderStatus({
+      paymentStatus: "partially_refunded",
+      fulfillmentStatus: "delivered",
+    }).label,
+    "Delno povrnjeno"
+  );
+
+  // Unknown stays neutral — no invented progress.
+  assert.equal(
+    customerOrderStatus({
+      paymentStatus: "weird",
+      fulfillmentStatus: "unfulfilled",
+    }).tone,
+    "neutral"
+  );
+}
+
+function testCustomerAccountPaymentVisibility() {
+  // Visible: successful payment and post-payment refund states.
+  assert.equal(isCustomerAccountVisiblePaymentStatus("paid"), true);
+  assert.equal(isCustomerAccountVisiblePaymentStatus("refunded"), true);
+  assert.equal(
+    isCustomerAccountVisiblePaymentStatus("partially_refunded"),
+    true
+  );
+  assert.equal(isCustomerAccountVisiblePaymentStatus("PAID"), true);
+
+  // Hidden: unpaid / incomplete / failed checkouts.
+  assert.equal(isCustomerAccountVisiblePaymentStatus("pending"), false);
+  assert.equal(isCustomerAccountVisiblePaymentStatus("failed"), false);
+  assert.equal(isCustomerAccountVisiblePaymentStatus("cancelled"), false);
+  assert.equal(isCustomerAccountVisiblePaymentStatus("expired"), false);
+  assert.equal(isCustomerAccountVisiblePaymentStatus(null), false);
+  assert.equal(isCustomerAccountVisiblePaymentStatus(""), false);
+  assert.equal(isCustomerAccountVisiblePaymentStatus("processing"), false);
+
+  // Filter list matches helper — fulfillment must not gate visibility.
+  assert.deepEqual([...CUSTOMER_ACCOUNT_PAYMENT_STATUSES], [
+    "paid",
+    "refunded",
+    "partially_refunded",
+  ]);
+  assert.equal(
+    customerOrderStatus({
+      paymentStatus: "paid",
+      fulfillmentStatus: "cancelled",
+    }).label,
+    "Preklicano"
+  );
+  assert.equal(
+    isCustomerAccountVisiblePaymentStatus("paid"),
+    true,
+    "paid + cancelled fulfillment still listed"
+  );
+}
+
 async function run() {
   await testGuestTokenHashing();
   testCheckoutRejectsClientPrices();
@@ -356,10 +552,13 @@ async function run() {
   testStockAlertHtmlEscape();
   testOrderPaidEmailRenderer();
   testRestockTransitionGate();
+  testCustomerOrderStatusMapper();
+  testCustomerAccountPaymentVisibility();
   testFulfillmentTransitions();
   testRateLimit();
   testPaymentStatusRaceLogic();
   testEmailDedupeKey();
+  testMerchantAndPushHelpers();
   testClientPriceIgnored();
   // Cart catalogue-coupled cases (may require seeded DB variants)
   testStockClampPreventsOversellInCart();

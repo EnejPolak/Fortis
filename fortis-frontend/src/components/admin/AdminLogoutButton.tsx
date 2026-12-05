@@ -42,9 +42,29 @@ export function AdminLogoutButton({
     }
   }
 
+  async function detachPushSubscription() {
+    try {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
+      const reg = await navigator.serviceWorker.getRegistration("/admin/");
+      const existing = await reg?.pushManager.getSubscription();
+      const endpoint = existing?.endpoint ?? null;
+      if (existing) {
+        await existing.unsubscribe().catch(() => undefined);
+      }
+      await fetch("/api/admin/push/subscribe", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ endpoint }),
+      }).catch(() => undefined);
+    } catch {
+      // best-effort — logout must continue
+    }
+  }
+
   async function onLogout() {
     if (pending) return;
     setPending(true);
+    await detachPushSubscription();
     await clearAdminPrivateState();
     const supabase = createBrowserSupabase();
     await supabase.auth.signOut();

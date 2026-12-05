@@ -1,16 +1,37 @@
-import { Suspense } from "react";
-import { AuthForm } from "@/components/auth/AuthForm";
+import { AccountPageHeader } from "@/components/account/AccountPageHeader";
+import { AccountSecurityForm } from "@/components/account/AccountSecurityForm";
+import { createServerSupabase } from "@/lib/supabase/server";
 
-export default function SecurityPage() {
-  return (
-    <div>
-      <p className="shop-lead">
-        Za spremembo gesla uporabite obrazec spodaj (po povezavi iz e-pošte) ali
-        zahtevajte novo povezavo.
+export default async function SecurityPage() {
+  const supabase = await createServerSupabase();
+  if (!supabase) {
+    return (
+      <p className="shop-banner shop-banner--error" role="alert">
+        Račun ni na voljo.
       </p>
-      <Suspense fallback={<p className="shop-lead">Nalagam…</p>}>
-        <AuthForm mode="reset" />
-      </Suspense>
-    </div>
+    );
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+
+  const identities = user.identities ?? [];
+  const hasPasswordProvider = identities.some(
+    (identity) => identity.provider === "email"
+  );
+
+  return (
+    <>
+      <AccountPageHeader
+        title="Varnost"
+        description="Poskrbi za varen dostop do svojega računa."
+      />
+      <AccountSecurityForm
+        email={user.email ?? ""}
+        hasPasswordProvider={hasPasswordProvider}
+      />
+    </>
   );
 }
