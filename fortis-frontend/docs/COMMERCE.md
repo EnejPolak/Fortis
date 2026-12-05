@@ -103,7 +103,7 @@ Deploy checklist:
 1. `ONLY=008 npm run db:migrate`
 2. `CRON_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `NEXT_PUBLIC_SITE_URL`
 3. Keep `EMAIL_TEST_RECIPIENT` set until go-live
-4. Schedule `GET /api/cron/commerce` every 10–15 minutes
+4. Schedule `GET /api/cron/commerce` (Hobby: once daily in `vercel.json`; Pro: every 10–15 minutes)
 
 ## Cron
 
@@ -116,7 +116,7 @@ GET /api/cron/commerce
 
 Releases stale inventory reservations, reconciles/processes stock-alert jobs, and drains the email outbox.
 
-Vercel: configure a Cron Job hitting that path every 10–15 minutes.
+Vercel Hobby allows only one cron run per day (`0 4 * * *` in `vercel.json`). On Pro, you can tighten to every 10–15 minutes.
 
 ## Delivery
 

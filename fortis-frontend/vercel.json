@@ -3,7 +3,7 @@
   "crons": [
     {
       "path": "/api/cron/commerce",
-      "schedule": "*/15 * * * *"
+      "schedule": "0 4 * * *"
     }
   ]
 }
