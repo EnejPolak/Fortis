@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/commerce/admin";
 import { getVariantByIdAsync } from "@/lib/commerce/catalog";
+import { enqueueRestockJobIfNeeded } from "@/lib/commerce/stock-alerts";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 
 const bodySchema = z.object({
@@ -13,6 +14,7 @@ const bodySchema = z.object({
   sku: z.string().trim().max(64).nullable().optional(),
   unitCents: z.number().int().min(0).nullable().optional(),
   catalogueCents: z.number().int().min(0).optional(),
+  note: z.string().trim().min(1).max(500),
 });
 
 /**
@@ -40,8 +42,13 @@ export async function POST(request: Request) {
 
   const parsed = bodySchema.safeParse(json);
   if (!parsed.success) {
+    const noteIssue = parsed.error.issues.some((i) => i.path.includes("note"));
     return NextResponse.json(
-      { error: "Količina mora biti nenegativno celo število." },
+      {
+        error: noteIssue
+          ? "Razlog prilagoditve je obvezen."
+          : "Količina mora biti nenegativno celo število.",
+      },
       { status: 400 }
     );
   }
@@ -53,9 +60,12 @@ export async function POST(request: Request) {
 
   const { data: existing } = await supabase
     .from("product_inventory")
-    .select("variant_id, stock_quantity")
+    .select("variant_id, stock_quantity, is_active")
     .eq("variant_id", data.variantId)
     .maybeSingle();
+
+  const previousAvailable = existing?.stock_quantity ?? 0;
+  const wasActive = existing?.is_active !== false;
 
   if (existing) {
     // Atomic adjust + audit row; does not touch reservations
@@ -63,7 +73,7 @@ export async function POST(request: Request) {
       p_variant_id: data.variantId,
       p_new_quantity: data.stockQuantity,
       p_actor: admin.userId,
-      p_note: "admin UI available stock",
+      p_note: data.note.trim(),
     });
 
     if (rpcError) {
@@ -106,8 +116,35 @@ export async function POST(request: Request) {
       delta: data.stockQuantity,
       reason: "admin_adjust",
       actor_user_id: admin.userId,
-      note: "initial inventory",
+      note: data.note.trim(),
     });
+  }
+
+  // Restock path: 0 → >0 available units
+  await enqueueRestockJobIfNeeded(
+    supabase,
+    data.variantId,
+    previousAvailable,
+    data.stockQuantity
+  );
+
+  // Activation with stock already on shelf (was inactive / newly active)
+  if (
+    data.isActive &&
+    data.stockQuantity > 0 &&
+    (!wasActive || !existing) &&
+    previousAvailable > 0
+  ) {
+    const hour = new Date().toISOString().slice(0, 13);
+    const { enqueueStockAlertJob } = await import(
+      "@/lib/commerce/stock-alerts"
+    );
+    await enqueueStockAlertJob(
+      supabase,
+      data.variantId,
+      "restock",
+      `activate:${data.variantId}:${hour}`
+    );
   }
 
   const { data: reservedRows } = await supabase

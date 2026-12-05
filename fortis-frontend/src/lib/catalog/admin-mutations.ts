@@ -298,6 +298,22 @@ export async function upsertProduct(input: ProductUpsertInput) {
     }
   }
 
+  // Publication / activation can make waitlisted variants eligible — queue jobs.
+  if (input.publicationStatus === "published") {
+    const { enqueueStockAlertJob } = await import(
+      "@/lib/commerce/stock-alerts"
+    );
+    const day = new Date().toISOString().slice(0, 10);
+    for (const variantId of keepIds) {
+      await enqueueStockAlertJob(
+        supabase,
+        variantId,
+        "reconcile",
+        `publish:${variantId}:${day}`
+      );
+    }
+  }
+
   revalidateCatalogPaths(input.slug);
   const product = await getProductById(productId!);
   return { ok: true as const, product };

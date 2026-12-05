@@ -9,7 +9,7 @@ export default async function AdminBrandsPage() {
     return <AdminBrandManager initialBrands={brands} />;
   } catch (err) {
     return (
-      <p className="shop-banner shop-banner--error">
+      <p className="admin-banner admin-banner--error">
         {err instanceof CatalogUnavailableError
           ? err.message
           : "Znamke niso na voljo."}

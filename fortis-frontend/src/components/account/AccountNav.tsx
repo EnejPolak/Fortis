@@ -6,6 +6,7 @@ import { createBrowserSupabase } from "@/lib/supabase/client";
 
 const LINKS = [
   { href: "/racun/narocila", label: "Moja naročila" },
+  { href: "/racun/obvestila", label: "Obvestila o zalogi" },
   { href: "/racun/osebni-podatki", label: "Osebni podatki" },
   { href: "/racun/naslovi", label: "Naslovi" },
   { href: "/racun/varnost", label: "Varnost" },

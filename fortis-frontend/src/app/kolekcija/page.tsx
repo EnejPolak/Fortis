@@ -6,6 +6,7 @@ import { KolekcijaBrandHeader } from "@/components/kolekcija/KolekcijaBrandHeade
 import { KolekcijaCollectionTransition } from "@/components/kolekcija/KolekcijaCollectionTransition";
 import { useKolekcijaFilterUrl } from "@/components/kolekcija/useKolekcijaFilterUrl";
 import { NewsletterSignup } from "@/components/newsletter/NewsletterSignup";
+import { CatalogImage } from "@/components/catalog/CatalogImage";
 import { usePublishedCatalog } from "@/components/catalog/CatalogProvider";
 import { groupKolekcijaItemsByBrand } from "@/data/kolekcija-brands";
 import {
@@ -15,7 +16,6 @@ import {
 import { formatEurFromCents } from "@/lib/commerce/money";
 import type { KolekcijaItem } from "@/data/parfumi";
 import type { ScentFamilySlug } from "@/data/scent-families";
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense, useEffect, useMemo } from "react";
 
@@ -190,25 +190,16 @@ function KolekcijaPageContent() {
                               className="kolekcija-item-wrap"
                             >
                               <span className="kolekcija-image-wrap">
-                                {item.imageSrc.includes("%23") ? (
-                                  // eslint-disable-next-line @next/next/no-img-element
-                                  <img
-                                    src={item.imageSrc}
-                                    alt={item.alt}
-                                    width={437}
-                                    height={437}
-                                    className={item.imageClassName ?? "kolekcija-image"}
-                                  />
-                                ) : (
-                                  <Image
-                                    src={item.imageSrc}
-                                    alt={item.alt}
-                                    width={437}
-                                    height={437}
-                                    className={item.imageClassName ?? "kolekcija-image"}
-                                    priority={prioritySlugs.has(item.slug)}
-                                  />
-                                )}
+                                <CatalogImage
+                                  src={item.imageSrc}
+                                  alt={item.alt}
+                                  width={437}
+                                  height={437}
+                                  className={
+                                    item.imageClassName ?? "kolekcija-image"
+                                  }
+                                  priority={prioritySlugs.has(item.slug)}
+                                />
                               </span>
                               <span className="kolekcija-card-info">
                                 <span className="kolekcija-card-name">{item.name}</span>

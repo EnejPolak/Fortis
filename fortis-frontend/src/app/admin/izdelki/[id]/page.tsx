@@ -23,7 +23,7 @@ export default async function AdminEditProductPage({
     return <AdminProductEditor brands={brands} product={product} />;
   } catch (err) {
     if (err instanceof CatalogUnavailableError) {
-      return <p className="shop-banner shop-banner--error">{err.message}</p>;
+      return <p className="admin-banner admin-banner--error">{err.message}</p>;
     }
     throw err;
   }

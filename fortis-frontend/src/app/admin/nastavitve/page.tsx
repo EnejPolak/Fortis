@@ -21,67 +21,72 @@ export default async function AdminSettingsPage() {
   }
 
   const delivery = options.find((o) => o.id === "delivery");
+  const stripeLabel = isStripeConfigured()
+    ? isStripeTestMode()
+      ? "Test"
+      : "Live"
+    : "Ni nastavljen";
 
   return (
     <div>
-      <h1 className="shop-title">Nastavitve</h1>
-      <p className="shop-lead">
-        Prevzem in dostava. Dostava je omogočena le, ko je nastavljen
-        NEXT_PUBLIC_DELIVERY_CENTS (ali vrednost v store_config).
-      </p>
+      <div className="admin-page-header">
+        <div className="admin-page-header-text">
+          <h1 className="admin-title">Nastavitve</h1>
+          <p className="admin-lead">
+            Atelier, dostava, plačila in namestitev skrbniške aplikacije.
+          </p>
+        </div>
+      </div>
 
-      <section className="shop-section">
-        <h2 className="shop-section-title">Status integracij</h2>
-        <ul className="admin-stats">
-          <li>
-            <span>Stripe</span>
-            <strong>
-              {isStripeConfigured()
-                ? isStripeTestMode()
-                  ? "test"
-                  : "live"
-                : "ni"}
-            </strong>
-          </li>
-          <li>
-            <span>Resend e-pošta</span>
-            <strong>{isResendConfigured() ? "da" : "ne"}</strong>
-          </li>
-          <li>
-            <span>Supabase service</span>
-            <strong>{supabase ? "da" : "ne"}</strong>
-          </li>
-        </ul>
-        <p className="admin-outstanding" role="note">
-          Outstanding pred prodajo: polno preverjanje Stripe Checkout + podpisanih
-          webhookov (namerno odloženo). Admin deluje neodvisno od plačil.
-        </p>
-      </section>
+      <div className="admin-settings-stack">
+        <section className="admin-section">
+          <h2 className="admin-section-title">Atelier in prevzem</h2>
+          <p className="admin-lead" style={{ marginBottom: "0.5rem" }}>
+            {ATELIER_ADDRESS_LINE}
+          </p>
+          <p className="admin-muted">Strošek prevzema: 0 €</p>
+        </section>
 
-      <section className="shop-section">
-        <h2 className="shop-section-title">Namesti aplikacijo</h2>
-        <p className="shop-lead">
-          Samo skrbništvo (<code>/admin/</code>). Namestitev ne podeli dostopa —
-          prijava ostane obvezna. Javna trgovina uporablja ločen manifest.
-        </p>
-        <AdminInstallPanel />
-      </section>
+        <section className="admin-section">
+          <h2 className="admin-section-title">Dostava</h2>
+          <p className="admin-lead" style={{ marginBottom: "1rem" }}>
+            {delivery?.available
+              ? `Omogočena · ${(delivery.cents / 100).toFixed(2)} €`
+              : "Trenutno onemogočena."}
+          </p>
+          <AdminConfigForm initial={storeConfig} />
+        </section>
 
-      <section className="shop-section">
-        <h2 className="shop-section-title">Prevzem</h2>
-        <p className="shop-lead">{ATELIER_ADDRESS_LINE}</p>
-        <p className="shop-lead">Strošek: 0 € (konfigurirano)</p>
-      </section>
+        <section className="admin-section">
+          <h2 className="admin-section-title">Nastavitve plačil</h2>
+          <div className="admin-status-grid" style={{ marginBottom: "1rem" }}>
+            <div className="admin-status-card">
+              <span>Stripe</span>
+              <strong>{stripeLabel}</strong>
+            </div>
+            <div className="admin-status-card">
+              <span>E-pošta (Resend)</span>
+              <strong>{isResendConfigured() ? "Da" : "Ne"}</strong>
+            </div>
+            <div className="admin-status-card">
+              <span>Supabase</span>
+              <strong>{supabase ? "Da" : "Ne"}</strong>
+            </div>
+          </div>
+          <p className="admin-helper">
+            Stripe Checkout in podpisani webhooki so še v pripravi. Plačilni
+            status v naročilih ostane samo za branje.
+          </p>
+        </section>
 
-      <section className="shop-section">
-        <h2 className="shop-section-title">Dostava</h2>
-        <p className="shop-lead">
-          {delivery?.available
-            ? `Omogočena · ${(delivery.cents / 100).toFixed(2)} €`
-            : "Onemogočena — nastavite NEXT_PUBLIC_DELIVERY_CENTS ali store_config."}
-        </p>
-        <AdminConfigForm initial={storeConfig} />
-      </section>
+        <section className="admin-section">
+          <h2 className="admin-section-title">Admin PWA</h2>
+          <p className="admin-helper" style={{ marginBottom: "0.85rem" }}>
+            Namestitev velja samo za skrbništvo. Prijava ostane obvezna.
+          </p>
+          <AdminInstallPanel />
+        </section>
+      </div>
     </div>
   );
 }

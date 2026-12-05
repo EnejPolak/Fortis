@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useState, useTransition } from "react";
 import { QuantityStepper } from "@/components/cart/QuantityStepper";
 import { useCart } from "@/components/cart/CartProvider";
 import { usePublishedCatalog } from "@/components/catalog/CatalogProvider";
+import { BackInStockDialog } from "@/components/commerce/BackInStockDialog";
 import { formatEurFromCents } from "@/lib/commerce/money";
 import { CART_MAX_LINE_QTY } from "@/lib/cart/types";
 import type { SellableProduct } from "@/lib/commerce/catalog";
@@ -12,9 +13,18 @@ type PurchaseBlockProps = {
   slug: string;
   /** Server-provided sellable product (authoritative). */
   initialProduct?: SellableProduct | null;
+  /** Prefill from email deep link `?variant=`. */
+  initialVariantId?: string | null;
+  /** Server-fetched stock map — UI ready on first paint. */
+  initialStock?: Record<string, number> | null;
 };
 
-export function PurchaseBlock({ slug, initialProduct = null }: PurchaseBlockProps) {
+export function PurchaseBlock({
+  slug,
+  initialProduct = null,
+  initialVariantId = null,
+  initialStock = null,
+}: PurchaseBlockProps) {
   const { products, ready: catalogReady } = usePublishedCatalog();
   const product = useMemo<SellableProduct | null>(() => {
     if (initialProduct) return initialProduct;
@@ -39,57 +49,81 @@ export function PurchaseBlock({ slug, initialProduct = null }: PurchaseBlockProp
   }, [initialProduct, products, slug]);
 
   const { addItem, openCart, stockByVariant } = useCart();
-  const [localStock, setLocalStock] = useState<Record<string, number | null>>({});
-  const [stockReady, setStockReady] = useState(false);
-  const [selectedVariantId, setSelectedVariantId] = useState(
-    () => product?.variants[0]?.id ?? ""
+  const hasServerStock = Boolean(initialStock && Object.keys(initialStock).length);
+  const [localStock, setLocalStock] = useState<Record<string, number | null>>(
+    () => (initialStock ? { ...initialStock } : {})
   );
+  const [stockReady, setStockReady] = useState(() => hasServerStock);
+  const preferredVariant = initialVariantId?.trim() ?? "";
+  const [selectedVariantId, setSelectedVariantId] = useState(() => {
+    if (
+      preferredVariant &&
+      product?.variants.some((v) => v.id === preferredVariant)
+    ) {
+      return preferredVariant;
+    }
+    return product?.variants[0]?.id ?? "";
+  });
   const [quantity, setQuantity] = useState(1);
   const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
+  const [notifyOpen, setNotifyOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const qtyId = useId();
   const variantGroupId = useId();
 
   useEffect(() => {
-    setSelectedVariantId(product?.variants[0]?.id ?? "");
+    const fromQuery =
+      preferredVariant &&
+      product?.variants.some((v) => v.id === preferredVariant)
+        ? preferredVariant
+        : product?.variants[0]?.id ?? "";
+    setSelectedVariantId(fromQuery);
     setQuantity(1);
     setStatus("idle");
     setMessage(null);
-    setStockReady(false);
-  }, [slug, product?.variants]);
+    setNotifyOpen(false);
+    if (initialStock) {
+      setLocalStock({ ...initialStock });
+      setStockReady(true);
+    }
+  }, [slug, product?.variants, preferredVariant, initialStock]);
 
+  // Soft refresh after paint — keep SSR stock visible (no "Preverjam…" flash).
   useEffect(() => {
     if (!product?.isSellable) return;
     const ids = product.variants.map((v) => v.id);
     let cancelled = false;
+    if (!hasServerStock) setStockReady(false);
     fetch(`/api/commerce/stock?ids=${encodeURIComponent(ids.join(","))}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (cancelled || !data?.stock) {
-          if (!cancelled) {
+        if (cancelled) return;
+        if (!data?.stock) {
+          if (!hasServerStock) {
             const zero: Record<string, number | null> = {};
             for (const id of ids) zero[id] = 0;
             setLocalStock(zero);
-            setStockReady(true);
           }
+          setStockReady(true);
           return;
         }
         setLocalStock(data.stock);
         setStockReady(true);
       })
       .catch(() => {
-        if (!cancelled) {
+        if (cancelled) return;
+        if (!hasServerStock) {
           const zero: Record<string, number | null> = {};
           for (const id of ids) zero[id] = 0;
           setLocalStock(zero);
-          setStockReady(true);
         }
+        setStockReady(true);
       });
     return () => {
       cancelled = true;
     };
-  }, [product]);
+  }, [product, hasServerStock]);
 
   if (!catalogReady && !initialProduct) {
     return (
@@ -114,12 +148,11 @@ export function PurchaseBlock({ slug, initialProduct = null }: PurchaseBlockProp
     product.variants[0];
   const multi = product.variants.length > 1;
 
-  // Prefer live cart stock, then local fetch. null/undefined = treat as unavailable.
   const resolvedStock = (id: string): number => {
     const fromCart = stockByVariant[id];
     const fromLocal = localStock[id];
     const value = fromCart ?? fromLocal;
-    if (value == null) return stockReady ? 0 : -1; // -1 = still loading
+    if (value == null) return stockReady ? 0 : -1;
     return Math.max(0, value);
   };
 
@@ -135,7 +168,7 @@ export function PurchaseBlock({ slug, initialProduct = null }: PurchaseBlockProp
   const availabilityNote = loading
     ? "Preverjam zalogo…"
     : unavailable
-      ? "Trenutno ni na zalogi. Pišite nam za razpoložljivost v ateljeju."
+      ? "Trenutno ni na zalogi."
       : null;
 
   const onAdd = () => {
@@ -180,7 +213,6 @@ export function PurchaseBlock({ slug, initialProduct = null }: PurchaseBlockProp
                       name={variantGroupId}
                       value={v.id}
                       checked={selected}
-                      disabled={soldOut}
                       onChange={() => {
                         setSelectedVariantId(v.id);
                         setQuantity(1);
@@ -211,42 +243,48 @@ export function PurchaseBlock({ slug, initialProduct = null }: PurchaseBlockProp
         </p>
       ) : null}
 
-      <div className="purchase-actions">
-        <div className="purchase-qty">
-          <label htmlFor={qtyId} className="sr-only">
-            Količina
-          </label>
-          <QuantityStepper
-            id={qtyId}
-            className="qty-stepper--purchase"
-            value={qtyValue}
-            max={Math.max(1, max)}
-            disabled={unavailable || pending || loading}
-            onChange={(next) => {
-              setQuantity(next);
-              setStatus("idle");
-              setMessage(null);
-            }}
-          />
+      {unavailable ? (
+        <div className="purchase-actions">
+          <button
+            type="button"
+            className="purchase-notify btn-commerce-primary"
+            onClick={() => setNotifyOpen(true)}
+          >
+            Obvesti me
+          </button>
         </div>
-        <button
-          type="button"
-          className="purchase-add btn-commerce-primary"
-          disabled={unavailable || pending || loading}
-          aria-busy={pending || loading}
-          onClick={onAdd}
-        >
-          <span className="purchase-add-label">
-            {pending
-              ? "Dodajam…"
-              : loading
-                ? "Preverjam…"
-                : unavailable
-                  ? "Ni na zalogi"
-                  : "Dodaj v košarico"}
-          </span>
-        </button>
-      </div>
+      ) : (
+        <div className="purchase-actions">
+          <div className="purchase-qty">
+            <label htmlFor={qtyId} className="sr-only">
+              Količina
+            </label>
+            <QuantityStepper
+              id={qtyId}
+              className="qty-stepper--purchase"
+              value={qtyValue}
+              max={Math.max(1, max)}
+              disabled={pending || loading}
+              onChange={(next) => {
+                setQuantity(next);
+                setStatus("idle");
+                setMessage(null);
+              }}
+            />
+          </div>
+          <button
+            type="button"
+            className="purchase-add btn-commerce-primary"
+            disabled={pending || loading}
+            aria-busy={pending || loading}
+            onClick={onAdd}
+          >
+            <span className="purchase-add-label">
+              {pending ? "Dodajam…" : loading ? "Preverjam…" : "Dodaj v košarico"}
+            </span>
+          </button>
+        </div>
+      )}
 
       <div className="purchase-feedback">
         {status === "error" && message ? (
@@ -255,6 +293,15 @@ export function PurchaseBlock({ slug, initialProduct = null }: PurchaseBlockProp
           </p>
         ) : null}
       </div>
+
+      <BackInStockDialog
+        open={notifyOpen}
+        onClose={() => setNotifyOpen(false)}
+        variantId={variant.id}
+        productName={product.name}
+        brand={product.brand}
+        volumeLabel={variant.volumeLabel}
+      />
     </div>
   );
 }

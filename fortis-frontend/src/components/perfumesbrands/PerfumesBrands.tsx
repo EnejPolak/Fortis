@@ -7,6 +7,7 @@ import { setupCardAnimations } from "./cardAnimations";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import TrailContainer from "./TrailContainer";
+import { BRAND_CARD_IMAGES } from "@/data/brand-card-images";
 
 export function PerfumesBrands() {
   const lenisRef = useRef<Lenis | null>(null);
@@ -60,7 +61,7 @@ export function PerfumesBrands() {
             </div>
             <div className="card-img">
               <Image
-                src="/kinetic.jpg"
+                src={BRAND_CARD_IMAGES.kinetic}
                 alt="Perfume Brand"
                 width={1920}
                 height={1080}
@@ -84,7 +85,7 @@ export function PerfumesBrands() {
             </div>
             <div className="card-img">
               <Image
-                src="/headspace.png"
+                src={BRAND_CARD_IMAGES.headspace}
                 alt="Headspace Perfume Brand"
                 width={1920}
                 height={1080}
@@ -108,7 +109,7 @@ export function PerfumesBrands() {
             </div>
             <div className="card-img">
               <Image
-                src="/fuscini.png"
+                src={BRAND_CARD_IMAGES.meo}
                 alt="Meo Fusciuni Perfume Brand"
                 width={1920}
                 height={1080}
@@ -132,7 +133,7 @@ export function PerfumesBrands() {
             </div>
             <div className="card-img">
               <Image
-                src="/baruti.png"
+                src={BRAND_CARD_IMAGES.baruti}
                 alt="Baruti Perfume Brand"
                 width={1920}
                 height={1080}

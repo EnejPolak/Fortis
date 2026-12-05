@@ -1,12 +1,20 @@
 import { NextResponse } from "next/server";
 import { processEmailOutbox } from "@/lib/commerce/email";
 import { releaseStaleReservations } from "@/lib/commerce/inventory";
+import {
+  processStockAlertJobs,
+  reconcileStockAlerts,
+} from "@/lib/commerce/stock-alerts";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 
 /**
- * Scheduled reconciliation: stale inventory reservations + email outbox retries.
+ * Scheduled reconciliation:
+ * - stale inventory reservations (may restock variants → stock alert jobs)
+ * - stock alert job queue + reconcile scan
+ * - email outbox retries (incl. back-in-stock)
+ *
  * Protect with CRON_SECRET (Authorization: Bearer … or ?secret=).
  */
 export async function GET(request: Request) {
@@ -33,11 +41,15 @@ export async function GET(request: Request) {
   }
 
   const released = await releaseStaleReservations(supabase, 100);
+  const reconcile = await reconcileStockAlerts(supabase, 50);
+  const stockAlerts = await processStockAlertJobs(supabase, 20);
   const email = await processEmailOutbox(supabase, 30);
 
   return NextResponse.json({
     ok: true,
     releasedReservations: released,
+    stockAlertReconcile: reconcile,
+    stockAlertJobs: stockAlerts,
     email,
   });
 }

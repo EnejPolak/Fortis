@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
+import { CatalogImage } from "@/components/catalog/CatalogImage";
 import { PurchaseBlock } from "@/components/commerce/PurchaseBlock";
 import type { SellableProduct } from "@/lib/commerce/catalog";
 
@@ -18,6 +19,9 @@ export interface ParfumDetailProps {
   notes?: string;
   ingredients?: string;
   sellableProduct?: SellableProduct | null;
+  initialVariantId?: string | null;
+  /** Server-fetched available stock — avoids client round-trip. */
+  initialStock?: Record<string, number> | null;
 }
 
 /** Approximate preview depth (~7–8 lines of body copy, including paragraph spacing). */
@@ -204,6 +208,8 @@ export function ParfumDetail({
   notes = "",
   ingredients = "",
   sellableProduct = null,
+  initialVariantId = null,
+  initialStock = null,
 }: ParfumDetailProps) {
   const [activeTab, setActiveTab] = useState<ParfumDetailTab>("opis");
   const isSellable = Boolean(sellableProduct?.isSellable);
@@ -225,10 +231,11 @@ export function ParfumDetail({
         <div className="parfum-detail-layout">
           <div className="parfum-detail-gallery">
             <div className="parfum-detail-gallery-frame">
-              <img
+              <CatalogImage
                 src={imageSrc}
                 alt={`${name}${brand ? ` – ${brand}` : ""}`}
                 className="parfum-detail-gallery-img select-none"
+                priority
               />
             </div>
           </div>
@@ -255,7 +262,12 @@ export function ParfumDetail({
                 </p>
               )}
               {isSellable ? (
-                <PurchaseBlock slug={slug} initialProduct={sellableProduct} />
+                <PurchaseBlock
+                  slug={slug}
+                  initialProduct={sellableProduct}
+                  initialVariantId={initialVariantId}
+                  initialStock={initialStock}
+                />
               ) : null}
             </header>
 

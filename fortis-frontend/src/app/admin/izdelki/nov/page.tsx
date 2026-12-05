@@ -8,15 +8,18 @@ export default async function AdminNewProductPage() {
     const brands = await listBrands();
     if (!brands.length) {
       return (
-        <p className="shop-banner shop-banner--error">
-          Ni znamk. Najprej uvozite katalog (`db:seed-catalog`) ali dodajte znamko.
-        </p>
+        <div className="admin-empty admin-section">
+          <p>Ni znamk. Najprej dodajte znamko.</p>
+          <a href="/admin/znamke" className="admin-btn admin-btn--primary">
+            Odpri znamke
+          </a>
+        </div>
       );
     }
     return <AdminProductEditor brands={brands} />;
   } catch (err) {
     return (
-      <p className="shop-banner shop-banner--error">
+      <p className="admin-banner admin-banner--error">
         {err instanceof CatalogUnavailableError
           ? err.message
           : "Katalog ni na voljo."}

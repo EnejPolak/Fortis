@@ -97,7 +97,13 @@ export async function POST(request: Request) {
       .from("product_images")
       .select("id")
       .eq("product_id", productId);
-    const isPrimary = !existing?.length;
+    // New admin uploads become the main storefront image.
+    if (existing?.length) {
+      await supabase
+        .from("product_images")
+        .update({ is_primary: false })
+        .eq("product_id", productId);
+    }
     const { data: row, error } = await supabase
       .from("product_images")
       .insert({
@@ -106,7 +112,7 @@ export async function POST(request: Request) {
         public_url: publicUrl,
         alt_text: "",
         sort_order: existing?.length ?? 0,
-        is_primary: isPrimary,
+        is_primary: true,
       })
       .select("*")
       .single();
@@ -115,17 +121,15 @@ export async function POST(request: Request) {
       await supabase.storage.from("catalog").remove([storagePath]);
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
-    if (isPrimary) {
-      await supabase
-        .from("products")
-        .update({
-          image_src: publicUrl,
-          updated_at: new Date().toISOString(),
-          admin_revised_at: new Date().toISOString(),
-        })
-        .eq("id", productId);
-    }
-    return NextResponse.json({ ok: true, image: row, publicUrl });
+    await supabase
+      .from("products")
+      .update({
+        image_src: publicUrl,
+        updated_at: new Date().toISOString(),
+        admin_revised_at: new Date().toISOString(),
+      })
+      .eq("id", productId);
+    return NextResponse.json({ ok: true, image: row, publicUrl, storagePath });
   }
 
   return NextResponse.json({ ok: true, storagePath, publicUrl });

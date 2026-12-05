@@ -104,21 +104,25 @@ export function AdminPwaRegister() {
   if (!updateReady && !status) return null;
 
   return (
-    <div className="admin-pwa-chrome">
+    <>
       {updateReady ? (
-        <div className="admin-pwa-update" role="status">
+        <div className="admin-pwa-toast" role="status">
           <span>Na voljo je posodobitev aplikacije.</span>
-          <button type="button" className="shop-secondary" onClick={onApplyUpdate}>
+          <button
+            type="button"
+            className="admin-btn admin-btn--primary admin-btn--sm"
+            onClick={onApplyUpdate}
+          >
             Osveži
           </button>
         </div>
       ) : null}
       {status ? (
-        <p className="admin-pwa-hint" role="status">
+        <p className="admin-muted" style={{ padding: "0.75rem 1rem" }} role="status">
           {status}
         </p>
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -139,23 +143,19 @@ export function AdminInstallPanel() {
   const deferred = getDeferredAdminInstall();
 
   if (standalone) {
-    return (
-      <p className="shop-lead">Aplikacija je nameščena (samostojni način).</p>
-    );
+    return <p className="admin-helper">Aplikacija je nameščena (samostojni način).</p>;
   }
 
   if (!supported) {
-    return (
-      <p className="shop-lead">Ta brskalnik ne podpira namestitve PWA.</p>
-    );
+    return <p className="admin-helper">Ta brskalnik ne podpira namestitve PWA.</p>;
   }
 
   return (
-    <div className="admin-install-panel">
+    <div>
       {deferred ? (
         <button
           type="button"
-          className="shop-primary admin-install-btn"
+          className="admin-btn admin-btn--primary"
           onClick={async () => {
             await deferred.prompt();
             await deferred.userChoice;
@@ -165,13 +165,13 @@ export function AdminInstallPanel() {
           Namesti aplikacijo
         </button>
       ) : iosHint ? (
-        <p className="shop-lead">
+        <p className="admin-helper">
           Na iPhone/iPad: tapnite Deli, nato »Dodaj na začetni zaslon«.
         </p>
       ) : (
-        <p className="shop-lead">
-          Namestitev bo na voljo, ko brskalnik ponudi možnost (Chrome/Edge na
-          Androidu ali namizju). Samodejnih pojavnih oken ni.
+        <p className="admin-helper">
+          Namestitev bo na voljo, ko brskalnik ponudi možnost. Samodejnih
+          pojavnih oken ni.
         </p>
       )}
     </div>

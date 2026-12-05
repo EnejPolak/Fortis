@@ -9,10 +9,17 @@ import {
   CatalogUnavailableError,
 } from "@/lib/catalog/db";
 import { getSellableProductAsync } from "@/lib/commerce/catalog";
+import { getStockByVariantIds } from "@/lib/commerce/stock";
 import { toMetaDescription } from "@/lib/seo";
 import { centsToEur } from "@/lib/commerce/money";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ variant?: string }>;
+};
+
+/** Stock must be request-fresh — not baked at build time. */
+export const dynamic = "force-dynamic";
 
 const PARFUM_DESC_FALLBACK =
   "Podrobnosti parfuma v Fortis Niche Atelier, nišna parfumerija v Ljubljani.";
@@ -75,8 +82,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function ParfumPage({ params }: Props) {
+export default async function ParfumPage({ params, searchParams }: Props) {
   const { slug } = await params;
+  const { variant: variantParam } = await searchParams;
   let product;
   try {
     product = await getProductBySlug(slug);
@@ -93,6 +101,9 @@ export default async function ParfumPage({ params }: Props) {
   if (!product) notFound();
 
   const sellable = await getSellableProductAsync(slug);
+  const initialStock = sellable?.variants.length
+    ? await getStockByVariantIds(sellable.variants.map((v) => v.id))
+    : {};
   const notes =
     product.notesTop || product.notesHeart || product.notesBase
       ? [
@@ -129,6 +140,8 @@ export default async function ParfumPage({ params }: Props) {
         notes={notes}
         ingredients={product.ingredients}
         sellableProduct={sellable}
+        initialVariantId={variantParam?.trim() || null}
+        initialStock={initialStock}
       />
     </>
   );

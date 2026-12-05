@@ -14,8 +14,10 @@
     "db:seed-inventory": "npx tsx scripts/seed-inventory-zero.ts",
     "db:seed-catalog": "npx tsx scripts/seed-catalog-from-code.ts",
     "db:export-catalog": "npx tsx scripts/export-catalog-seed-from-db.ts",
+    "db:migrate-images": "npx tsx scripts/migrate-catalog-images-to-supabase.ts",
     "db:sync-prices": "npx tsx scripts/sync-prices-to-supabase.ts",
     "test:inventory-flow": "npx tsx scripts/test-inventory-flow.ts",
+    "test:stock-alerts": "npx tsx scripts/test-stock-alerts.ts",
     "test:webhook-auth": "npx tsx scripts/test-webhook-and-auth.ts",
     "upscale": "node scripts/upscale-almost-human.cjs"
   },

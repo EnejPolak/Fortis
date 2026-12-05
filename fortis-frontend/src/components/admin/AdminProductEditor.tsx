@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
+import { ExternalLink } from "lucide-react";
 import { SCENT_FAMILY_OPTIONS } from "@/data/scent-families";
 import { parseEurToCents } from "@/lib/catalog/money-input";
 import { formatEurFromCents } from "@/lib/commerce/money";
@@ -81,9 +82,12 @@ export function AdminProductEditor({ brands, product }: Props) {
     product?.publicationStatus ?? "draft"
   );
   const [isFeatured, setIsFeatured] = useState(product?.isFeatured ?? false);
-  const [featuredRank, setFeaturedRank] = useState(String(product?.featuredRank ?? 0));
+  const [featuredRank, setFeaturedRank] = useState(
+    String(product?.featuredRank ?? 0)
+  );
   const [variants, setVariants] = useState<VariantDraft[]>(() => toDrafts(product));
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
+  const [showAdvancedImage, setShowAdvancedImage] = useState(false);
 
   useEffect(() => {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -97,6 +101,7 @@ export function AdminProductEditor({ brands, product }: Props) {
 
   function markDirty() {
     setDirty(true);
+    setMsg(null);
   }
 
   async function onUpload(file: File) {
@@ -125,8 +130,8 @@ export function AdminProductEditor({ brands, product }: Props) {
     }
   }
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
+  async function onSubmit(e?: FormEvent) {
+    e?.preventDefault();
     if (pending) return;
     setPending(true);
     setError(null);
@@ -143,7 +148,7 @@ export function AdminProductEditor({ brands, product }: Props) {
       parsedVariants.push({
         id: v.id,
         volumeLabel: v.volumeLabel,
-        concentration: v.concentration,
+        concentration: v.concentration || metaConcentration,
         sku: v.sku.trim() || null,
         unitCents: cents,
         isActive: v.isActive,
@@ -163,7 +168,7 @@ export function AdminProductEditor({ brands, product }: Props) {
       notesBase,
       notesUnstructured,
       ingredients,
-      metaVolume,
+      metaVolume: variants[0]?.volumeLabel || metaVolume,
       metaConcentration,
       imageSrc,
       imageAlt,
@@ -201,304 +206,474 @@ export function AdminProductEditor({ brands, product }: Props) {
     }
   }
 
+  const saveState = pending
+    ? "Shranjujem…"
+    : dirty
+      ? "Neshranjene spremembe"
+      : msg
+        ? "Shranjeno"
+        : "Vse shranjeno";
+
   return (
-    <form className="admin-product-editor" onSubmit={onSubmit} onChange={markDirty}>
-      <div className="admin-page-heading">
-        <div>
-          <h1 className="shop-title">{product ? "Uredi parfum" : "Nov parfum"}</h1>
-          <p className="shop-lead">
-            <Link href="/admin/izdelki">← Izdelki</Link>
-            {product ? (
-              <>
-                {" · "}
-                <Link href="/admin/zaloga">Zaloga</Link>
-              </>
-            ) : null}
+    <form
+      className="admin-product-editor"
+      onSubmit={onSubmit}
+      onChange={markDirty}
+    >
+      <div className="admin-page-header">
+        <div className="admin-page-header-text">
+          <p className="admin-muted" style={{ margin: "0 0 0.35rem" }}>
+            <Link href="/admin/izdelki" className="admin-link">
+              Izdelki
+            </Link>
+            {" / "}
+            <span>{product?.name || "Nov parfum"}</span>
           </p>
+          <h1 className="admin-title">{product ? name || "Uredi parfum" : "Nov parfum"}</h1>
         </div>
-        <button type="submit" className="shop-primary" disabled={pending}>
-          {pending ? "Shranjujem…" : "Shrani"}
-        </button>
+        <div className="admin-page-actions">
+          {product?.slug && product.publicationStatus === "published" ? (
+            <Link
+              href={`/parfum/${product.slug}`}
+              className="admin-btn admin-btn--secondary"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <ExternalLink size={16} aria-hidden />
+              Predogled
+            </Link>
+          ) : null}
+        </div>
       </div>
 
-      {error ? <p className="shop-banner shop-banner--error">{error}</p> : null}
-      {msg ? <p className="shop-banner">{msg}</p> : null}
+      {error ? <p className="admin-banner admin-banner--error">{error}</p> : null}
+      {msg ? <p className="admin-banner admin-banner--ok">{msg}</p> : null}
 
-      <section className="shop-section">
-        <h2 className="shop-section-title">Osnovni podatki</h2>
-        <div className="admin-form-grid">
-          <label>
-            Ime
-            <input className="shop-input" value={name} onChange={(e) => setName(e.target.value)} required />
-          </label>
-          <label>
-            Znamka
-            <select
-              className="shop-input"
-              value={brandId}
-              onChange={(e) => setBrandId(e.target.value)}
-              required
-            >
-              {brands.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Slug
-            <input className="shop-input" value={slug} onChange={(e) => setSlug(e.target.value)} required />
-          </label>
-          <label>
-            Volumen (meta)
-            <input className="shop-input" value={metaVolume} onChange={(e) => setMetaVolume(e.target.value)} />
-          </label>
-          <label>
-            Koncentracija (meta)
-            <input
-              className="shop-input"
-              value={metaConcentration}
-              onChange={(e) => setMetaConcentration(e.target.value)}
-            />
-          </label>
-          <label>
-            Status objave
-            <select
-              className="shop-input"
-              value={publicationStatus}
-              onChange={(e) => setPublicationStatus(e.target.value as typeof publicationStatus)}
-            >
-              <option value="draft">Osnutek</option>
-              <option value="published">Objavljeno</option>
-              <option value="archived">Arhivirano</option>
-            </select>
-          </label>
-        </div>
-        <label>
-          Kratek opis
-          <input
-            className="shop-input"
-            value={shortDescription}
-            onChange={(e) => setShortDescription(e.target.value)}
-          />
-        </label>
-        <label>
-          Polni opis (SL)
-          <textarea
-            className="shop-input admin-textarea"
-            rows={6}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-          />
-        </label>
-        <fieldset className="admin-family-fieldset">
-          <legend>Vonjne družine</legend>
-          <div className="admin-check-row">
-            {SCENT_FAMILY_OPTIONS.map((opt) => (
-              <label key={opt.slug} className="admin-check">
+      <div className="admin-editor-layout">
+        <div className="admin-editor-main">
+          <section className="admin-section">
+            <h2 className="admin-section-title">Osnovni podatki</h2>
+            <div className="admin-form-grid">
+              <label className="admin-field">
+                <span className="admin-label">Ime</span>
                 <input
-                  type="checkbox"
-                  checked={families.includes(opt.slug)}
-                  onChange={(e) => {
-                    setFamilies((prev) =>
-                      e.target.checked
-                        ? [...prev, opt.slug]
-                        : prev.filter((f) => f !== opt.slug)
-                    );
-                    markDirty();
-                  }}
+                  className="admin-input"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
                 />
-                {opt.label}
               </label>
-            ))}
-          </div>
-        </fieldset>
-        <label className="admin-check">
-          <input
-            type="checkbox"
-            checked={isFeatured}
-            onChange={(e) => {
-              setIsFeatured(e.target.checked);
-              markDirty();
-            }}
-          />
-          Izbor Fortis (featured)
-        </label>
-        {isFeatured ? (
-          <label>
-            Vrstni red na domači (manj = prej)
-            <input
-              className="shop-input"
-              type="number"
-              min={0}
-              value={featuredRank}
-              onChange={(e) => setFeaturedRank(e.target.value)}
-            />
-          </label>
-        ) : null}
-      </section>
+              <label className="admin-field">
+                <span className="admin-label">Znamka</span>
+                <select
+                  className="admin-select"
+                  value={brandId}
+                  onChange={(e) => setBrandId(e.target.value)}
+                  required
+                >
+                  {brands.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="admin-field admin-form-span-2">
+                <span className="admin-label">Slug</span>
+                <input
+                  className="admin-input"
+                  value={slug}
+                  onChange={(e) => setSlug(e.target.value)}
+                  required
+                />
+                <span className="admin-helper">
+                  Stabilen URL identifikator (npr. kinetic-aura).
+                </span>
+              </label>
+              <label className="admin-field">
+                <span className="admin-label">Koncentracija</span>
+                <input
+                  className="admin-input"
+                  value={metaConcentration}
+                  onChange={(e) => setMetaConcentration(e.target.value)}
+                />
+              </label>
+            </div>
+          </section>
 
-      <section className="shop-section">
-        <h2 className="shop-section-title">Note (EN)</h2>
-        <div className="admin-form-grid">
-          <label>
-            Top
-            <textarea className="shop-input admin-textarea" rows={3} value={notesTop} onChange={(e) => setNotesTop(e.target.value)} />
-          </label>
-          <label>
-            Heart
-            <textarea className="shop-input admin-textarea" rows={3} value={notesHeart} onChange={(e) => setNotesHeart(e.target.value)} />
-          </label>
-          <label>
-            Base
-            <textarea className="shop-input admin-textarea" rows={3} value={notesBase} onChange={(e) => setNotesBase(e.target.value)} />
-          </label>
+          <section className="admin-section">
+            <h2 className="admin-section-title">Opis</h2>
+            <div style={{ display: "grid", gap: "1rem" }}>
+              <label className="admin-field">
+                <span className="admin-label">Kratek opis</span>
+                <textarea
+                  className="admin-textarea"
+                  rows={3}
+                  value={shortDescription}
+                  onChange={(e) => setShortDescription(e.target.value)}
+                />
+              </label>
+              <label className="admin-field">
+                <span className="admin-label">Polni opis</span>
+                <textarea
+                  className="admin-textarea admin-textarea--lg"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                />
+              </label>
+            </div>
+          </section>
+
+          <section className="admin-section">
+            <h2 className="admin-section-title">Vonjne družine</h2>
+            <div className="admin-check-grid">
+              {SCENT_FAMILY_OPTIONS.map((opt) => (
+                <label key={opt.slug} className="admin-check">
+                  <input
+                    type="checkbox"
+                    checked={families.includes(opt.slug)}
+                    onChange={(e) => {
+                      setFamilies((prev) =>
+                        e.target.checked
+                          ? [...prev, opt.slug]
+                          : prev.filter((f) => f !== opt.slug)
+                      );
+                      markDirty();
+                    }}
+                  />
+                  {opt.label}
+                </label>
+              ))}
+            </div>
+          </section>
+
+          <section className="admin-section">
+            <h2 className="admin-section-title">Note</h2>
+            <div className="admin-form-grid admin-form-grid--3">
+              <label className="admin-field">
+                <span className="admin-label">Top notes</span>
+                <textarea
+                  className="admin-textarea"
+                  rows={5}
+                  value={notesTop}
+                  onChange={(e) => setNotesTop(e.target.value)}
+                />
+              </label>
+              <label className="admin-field">
+                <span className="admin-label">Heart notes</span>
+                <textarea
+                  className="admin-textarea"
+                  rows={5}
+                  value={notesHeart}
+                  onChange={(e) => setNotesHeart(e.target.value)}
+                />
+              </label>
+              <label className="admin-field">
+                <span className="admin-label">Base notes</span>
+                <textarea
+                  className="admin-textarea"
+                  rows={5}
+                  value={notesBase}
+                  onChange={(e) => setNotesBase(e.target.value)}
+                />
+              </label>
+              <label className="admin-field admin-form-span-2" style={{ gridColumn: "1 / -1" }}>
+                <span className="admin-label">Nestrukturiran seznam (opcijsko)</span>
+                <textarea
+                  className="admin-textarea"
+                  rows={4}
+                  value={notesUnstructured}
+                  onChange={(e) => setNotesUnstructured(e.target.value)}
+                />
+                <span className="admin-helper">
+                  Uporabite, če ni ločene piramide. Vsebina ostane v angleščini.
+                </span>
+              </label>
+            </div>
+          </section>
+
+          <section className="admin-section">
+            <h2 className="admin-section-title">Sestavine</h2>
+            <label className="admin-field">
+              <span className="admin-label">INCI</span>
+              <textarea
+                className="admin-textarea"
+                rows={6}
+                value={ingredients}
+                onChange={(e) => setIngredients(e.target.value)}
+              />
+            </label>
+          </section>
+
+          <section className="admin-section">
+            <h2 className="admin-section-title">Variante in cene</h2>
+            <p className="admin-helper" style={{ marginBottom: "1rem" }}>
+              Zalogo urejate v{" "}
+              <Link href="/admin/zaloga" className="admin-link">
+                Zaloga
+              </Link>
+              .
+            </p>
+            <div className="admin-variant-list">
+              {variants.map((v, index) => (
+                <div key={v.key} className="admin-variant-card">
+                  <label className="admin-field">
+                    <span className="admin-label">Volumen</span>
+                    <input
+                      className="admin-input"
+                      value={v.volumeLabel}
+                      onChange={(e) => {
+                        const next = [...variants];
+                        next[index] = { ...v, volumeLabel: e.target.value };
+                        setVariants(next);
+                        markDirty();
+                      }}
+                    />
+                  </label>
+                  <label className="admin-field">
+                    <span className="admin-label">Koncentracija</span>
+                    <input
+                      className="admin-input"
+                      value={v.concentration}
+                      onChange={(e) => {
+                        const next = [...variants];
+                        next[index] = { ...v, concentration: e.target.value };
+                        setVariants(next);
+                        markDirty();
+                      }}
+                    />
+                  </label>
+                  <label className="admin-field">
+                    <span className="admin-label">Cena (€)</span>
+                    <input
+                      className="admin-input admin-num"
+                      value={v.priceEur}
+                      onChange={(e) => {
+                        const next = [...variants];
+                        next[index] = { ...v, priceEur: e.target.value };
+                        setVariants(next);
+                        markDirty();
+                      }}
+                    />
+                  </label>
+                  <label className="admin-field">
+                    <span className="admin-label">SKU</span>
+                    <input
+                      className="admin-input"
+                      value={v.sku}
+                      onChange={(e) => {
+                        const next = [...variants];
+                        next[index] = { ...v, sku: e.target.value };
+                        setVariants(next);
+                        markDirty();
+                      }}
+                    />
+                  </label>
+                  <div style={{ display: "grid", gap: "0.5rem" }}>
+                    <label className="admin-check">
+                      <input
+                        type="checkbox"
+                        checked={v.isActive}
+                        onChange={(e) => {
+                          const next = [...variants];
+                          next[index] = { ...v, isActive: e.target.checked };
+                          setVariants(next);
+                          markDirty();
+                        }}
+                      />
+                      Aktiven
+                    </label>
+                    {v.id ? (
+                      <span className="admin-muted">
+                        ID {v.id}
+                        {parseEurToCents(v.priceEur) != null
+                          ? ` · ${formatEurFromCents(parseEurToCents(v.priceEur)!)}`
+                          : ""}
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="admin-btn admin-btn--secondary"
+              style={{ marginTop: "0.85rem" }}
+              onClick={() => {
+                setVariants((prev) => [
+                  ...prev,
+                  {
+                    key: `new-${prev.length + 1}`,
+                    volumeLabel: "50 ml",
+                    concentration: metaConcentration,
+                    sku: "",
+                    priceEur: "",
+                    isActive: true,
+                  },
+                ]);
+                markDirty();
+              }}
+            >
+              Dodaj varianto
+            </button>
+          </section>
         </div>
-        <label>
-          Nestrukturiran seznam not (če ni piramide)
-          <textarea
-            className="shop-input admin-textarea"
-            rows={4}
-            value={notesUnstructured}
-            onChange={(e) => setNotesUnstructured(e.target.value)}
-          />
-        </label>
-      </section>
 
-      <section className="shop-section">
-        <h2 className="shop-section-title">Sestavine (INCI)</h2>
-        <textarea
-          className="shop-input admin-textarea"
-          rows={4}
-          value={ingredients}
-          onChange={(e) => setIngredients(e.target.value)}
-        />
-      </section>
+        <aside className="admin-editor-side">
+          <section className="admin-section">
+            <h2 className="admin-section-title">Objava</h2>
+            <label className="admin-field">
+              <span className="admin-label">Status</span>
+              <select
+                className="admin-select"
+                value={publicationStatus}
+                onChange={(e) =>
+                  setPublicationStatus(
+                    e.target.value as typeof publicationStatus
+                  )
+                }
+              >
+                <option value="draft">Osnutek</option>
+                <option value="published">Objavljeno</option>
+                <option value="archived">Arhivirano</option>
+              </select>
+            </label>
+            <p className="admin-helper">
+              Za objavo potrebujete sliko in vsaj eno aktivno ceno.
+            </p>
+          </section>
 
-      <section className="shop-section">
-        <h2 className="shop-section-title">Slika</h2>
-        <label>
-          URL / pot
-          <input className="shop-input" value={imageSrc} onChange={(e) => setImageSrc(e.target.value)} />
-        </label>
-        <label>
-          Alt besedilo
-          <input className="shop-input" value={imageAlt} onChange={(e) => setImageAlt(e.target.value)} />
-        </label>
-        <label className="admin-file-label">
-          Naloži novo sliko
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) void onUpload(file);
-            }}
-          />
-        </label>
-        {uploadProgress ? <p className="admin-muted">{uploadProgress}</p> : null}
-        {imageSrc ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={imageSrc} alt="" className="admin-editor-preview" />
-        ) : null}
-      </section>
-
-      <section className="shop-section">
-        <h2 className="shop-section-title">Variante in cene</h2>
-        <p className="shop-lead">
-          Cene v EUR (npr. 185,00). Zaloge ne spreminja — uporabite{" "}
-          <Link href="/admin/zaloga">Zaloga</Link>.
-        </p>
-        {variants.map((v, index) => (
-          <div key={v.key} className="admin-variant-row">
-            <label>
-              Volumen
+          <section className="admin-section">
+            <h2 className="admin-section-title">Slike</h2>
+            {imageSrc ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={imageSrc} alt="" className="admin-editor-preview" />
+            ) : (
+              <div
+                className="admin-editor-preview"
+                style={{
+                  display: "grid",
+                  placeItems: "center",
+                  color: "var(--admin-muted)",
+                  fontSize: "0.8125rem",
+                }}
+              >
+                Ni slike
+              </div>
+            )}
+            <p className="admin-helper" style={{ marginTop: "0.75rem" }}>
+              Naloži datoteko — URL se zapiše samodejno v Supabase Storage.
+            </p>
+            <label className="admin-field" style={{ marginTop: "0.85rem" }}>
+              <span className="admin-label">Alt besedilo</span>
               <input
-                className="shop-input"
-                value={v.volumeLabel}
+                className="admin-input"
+                value={imageAlt}
+                onChange={(e) => setImageAlt(e.target.value)}
+              />
+            </label>
+            <label
+              className="admin-btn admin-btn--primary admin-file-btn"
+              style={{ marginTop: "0.75rem" }}
+            >
+              Naloži sliko
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
                 onChange={(e) => {
-                  const next = [...variants];
-                  next[index] = { ...v, volumeLabel: e.target.value };
-                  setVariants(next);
-                  markDirty();
+                  const file = e.target.files?.[0];
+                  if (file) void onUpload(file);
                 }}
               />
             </label>
-            <label>
-              Cena (€)
-              <input
-                className="shop-input"
-                value={v.priceEur}
-                onChange={(e) => {
-                  const next = [...variants];
-                  next[index] = { ...v, priceEur: e.target.value };
-                  setVariants(next);
-                  markDirty();
+            {uploadProgress ? (
+              <p className="admin-helper">{uploadProgress}</p>
+            ) : null}
+            {imageSrc ? (
+              <p
+                className="admin-muted"
+                style={{
+                  marginTop: "0.65rem",
+                  wordBreak: "break-all",
+                  fontSize: "0.75rem",
                 }}
-              />
-            </label>
-            <label>
-              SKU
-              <input
-                className="shop-input"
-                value={v.sku}
-                onChange={(e) => {
-                  const next = [...variants];
-                  next[index] = { ...v, sku: e.target.value };
-                  setVariants(next);
-                  markDirty();
-                }}
-              />
-            </label>
+                title={imageSrc}
+              >
+                {imageSrc}
+              </p>
+            ) : null}
+            <button
+              type="button"
+              className="admin-btn admin-btn--ghost admin-btn--sm"
+              style={{ marginTop: "0.5rem" }}
+              onClick={() => setShowAdvancedImage((v) => !v)}
+            >
+              {showAdvancedImage ? "Skrij ročni URL" : "Napredno: ročni URL"}
+            </button>
+            {showAdvancedImage ? (
+              <label className="admin-field" style={{ marginTop: "0.5rem" }}>
+                <span className="admin-label">URL</span>
+                <input
+                  className="admin-input"
+                  value={imageSrc}
+                  onChange={(e) => setImageSrc(e.target.value)}
+                />
+              </label>
+            ) : null}
+          </section>
+
+          <section className="admin-section">
+            <h2 className="admin-section-title">Izbor Fortis</h2>
             <label className="admin-check">
               <input
                 type="checkbox"
-                checked={v.isActive}
+                checked={isFeatured}
                 onChange={(e) => {
-                  const next = [...variants];
-                  next[index] = { ...v, isActive: e.target.checked };
-                  setVariants(next);
+                  setIsFeatured(e.target.checked);
                   markDirty();
                 }}
               />
-              Aktiven
+              Prikaži v izboru
             </label>
-            {v.id ? (
-              <span className="admin-muted">
-                {v.id}
-                {parseEurToCents(v.priceEur) != null
-                  ? ` · ${formatEurFromCents(parseEurToCents(v.priceEur)!)}`
-                  : ""}
-              </span>
-            ) : null}
-          </div>
-        ))}
-        <button
-          type="button"
-          className="shop-secondary"
-          onClick={() => {
-            setVariants((prev) => [
-              ...prev,
-              {
-                key: `new-${prev.length + 1}`,
-                volumeLabel: "50 ml",
-                concentration: metaConcentration,
-                sku: "",
-                priceEur: "",
-                isActive: true,
-              },
-            ]);
-            markDirty();
-          }}
-        >
-          Dodaj variant
-        </button>
-      </section>
+            {isFeatured ? (
+              <label className="admin-field" style={{ marginTop: "0.75rem" }}>
+                <span className="admin-label">Vrstni red</span>
+                <input
+                  className="admin-input admin-num"
+                  type="number"
+                  min={0}
+                  value={featuredRank}
+                  onChange={(e) => setFeaturedRank(e.target.value)}
+                />
+                <span className="admin-helper">Manjša številka = prej.</span>
+              </label>
+            ) : (
+              <p className="admin-helper">
+                Izbor se prikaže na domači strani, kjer je omogočen.
+              </p>
+            )}
+          </section>
+        </aside>
+      </div>
 
-      <div className="admin-actions">
-        <button type="submit" className="shop-primary" disabled={pending}>
-          {pending ? "Shranjujem…" : "Shrani"}
+      <div className="admin-sticky-bar">
+        <span
+          className={`admin-save-state ${
+            dirty
+              ? "admin-save-state--dirty"
+              : msg
+                ? "admin-save-state--ok"
+                : ""
+          }`}
+        >
+          {saveState}
+        </span>
+        <button
+          type="submit"
+          className="admin-btn admin-btn--primary"
+          disabled={pending}
+        >
+          {pending ? "Shranjujem…" : "Shrani spremembe"}
         </button>
       </div>
     </form>

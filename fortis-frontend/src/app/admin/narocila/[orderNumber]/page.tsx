@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdminFulfillmentForm } from "@/components/admin/AdminFulfillmentForm";
+import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 import { formatEurFromCents } from "@/lib/commerce/money";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 
@@ -43,63 +44,124 @@ export default async function AdminOrderDetailPage({
 
   return (
     <div>
-      <Link href="/admin/narocila" className="shop-secondary">
-        ← Naročila
-      </Link>
-      <h1 className="shop-title">{order.order_number}</h1>
-      <p className="shop-lead">
-        {order.full_name} · {order.email}
-        {order.phone ? ` · ${order.phone}` : ""}
-      </p>
-
-      <dl className="admin-order-meta">
-        <div>
-          <dt>Plačilo</dt>
-          <dd>
-            <span className="admin-readonly-badge">
-              {PAYMENT[order.payment_status] ?? order.payment_status}
-            </span>
-            <span className="admin-muted"> (samo branje — Stripe)</span>
-          </dd>
+      <div className="admin-page-header">
+        <div className="admin-page-header-text">
+          <p className="admin-muted" style={{ margin: "0 0 0.35rem" }}>
+            <Link href="/admin/narocila" className="admin-link">
+              Naročila
+            </Link>
+            {" / "}
+            <span>{order.order_number}</span>
+          </p>
+          <h1 className="admin-title">{order.order_number}</h1>
+          <p className="admin-lead">
+            {new Date(order.created_at).toLocaleString("sl-SI", {
+              day: "2-digit",
+              month: "2-digit",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+          </p>
         </div>
-        <div>
-          <dt>Izpolnitev</dt>
-          <dd>
+        <div className="admin-page-actions">
+          <AdminStatusBadge tone={order.payment_status}>
+            {PAYMENT[order.payment_status] ?? order.payment_status}
+          </AdminStatusBadge>
+          <AdminStatusBadge tone={order.fulfillment_status}>
             {FULFILLMENT[order.fulfillment_status] ?? order.fulfillment_status}
-          </dd>
+          </AdminStatusBadge>
         </div>
-        <div>
-          <dt>Način</dt>
-          <dd>{order.fulfillment === "pickup" ? "Prevzem" : "Dostava"}</dd>
-        </div>
-        <div>
-          <dt>Skupaj</dt>
-          <dd>{formatEurFromCents(order.total_cents)}</dd>
-        </div>
-      </dl>
+      </div>
 
-      <ul className="admin-order-items">
-        {(items ?? []).map((item) => (
-          <li key={item.id}>
-            {item.brand} — {item.product_name} ({item.volume_label}) ×{" "}
-            {item.quantity} — {formatEurFromCents(item.line_cents)}
-          </li>
-        ))}
-      </ul>
+      <div className="admin-order-detail">
+        <section className="admin-section">
+          <h2 className="admin-section-title">Artikli</h2>
+          <ul className="admin-order-items">
+            {(items ?? []).map((item) => (
+              <li key={item.id} className="admin-order-item">
+                <span>
+                  {item.brand} — {item.product_name}
+                  <br />
+                  <span className="admin-muted">
+                    {item.volume_label} × {item.quantity}
+                  </span>
+                </span>
+                <strong className="admin-num">
+                  {formatEurFromCents(item.line_cents)}
+                </strong>
+              </li>
+            ))}
+          </ul>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              marginTop: "1rem",
+              paddingTop: "1rem",
+              borderTop: "1px solid var(--admin-border)",
+            }}
+          >
+            <span className="admin-muted">Skupaj</span>
+            <strong className="admin-num">
+              {formatEurFromCents(order.total_cents)}
+            </strong>
+          </div>
+        </section>
 
-      {order.payment_status === "paid" ? (
-        <AdminFulfillmentForm
-          orderNumber={order.order_number}
-          currentStatus={order.fulfillment_status}
-          fulfillment={order.fulfillment}
-          trackingUrl={order.tracking_url ?? ""}
-        />
-      ) : (
-        <p className="shop-banner">
-          Status izpolnitve lahko spremenite šele po potrjenem plačilu. Plačilnega
-          statusa tukaj ni mogoče spreminjati.
-        </p>
-      )}
+        <aside style={{ display: "grid", gap: "1.25rem" }}>
+          <section className="admin-section">
+            <h2 className="admin-section-title">Stranka</h2>
+            <dl className="admin-dl">
+              <div>
+                <dt>Ime</dt>
+                <dd>{order.full_name}</dd>
+              </div>
+              <div>
+                <dt>E-pošta</dt>
+                <dd>{order.email}</dd>
+              </div>
+              {order.phone ? (
+                <div>
+                  <dt>Telefon</dt>
+                  <dd>{order.phone}</dd>
+                </div>
+              ) : null}
+              <div>
+                <dt>Način</dt>
+                <dd>
+                  {order.fulfillment === "pickup" ? "Prevzem" : "Dostava"}
+                </dd>
+              </div>
+              <div>
+                <dt>Plačilo</dt>
+                <dd>
+                  <AdminStatusBadge tone={order.payment_status}>
+                    {PAYMENT[order.payment_status] ?? order.payment_status}
+                  </AdminStatusBadge>
+                  <span className="admin-muted"> · samo branje</span>
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          <section className="admin-section">
+            <h2 className="admin-section-title">Izpolnitev</h2>
+            {order.payment_status === "paid" ? (
+              <AdminFulfillmentForm
+                orderNumber={order.order_number}
+                currentStatus={order.fulfillment_status}
+                fulfillment={order.fulfillment}
+                trackingUrl={order.tracking_url ?? ""}
+              />
+            ) : (
+              <p className="admin-helper">
+                Status izpolnitve lahko spremenite šele po potrjenem plačilu.
+              </p>
+            )}
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }

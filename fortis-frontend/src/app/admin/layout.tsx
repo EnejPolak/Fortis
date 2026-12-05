@@ -1,10 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { AdminBottomNav, AdminNav } from "@/components/admin/AdminNav";
-import { AdminLogoutButton } from "@/components/admin/AdminLogoutButton";
+import { AdminShell } from "@/components/admin/AdminShell";
 import { AdminPwaRegister } from "@/components/admin/AdminPwaRegister";
 import { requireAdmin } from "@/lib/commerce/admin";
+import "./admin.css";
 
 export const metadata: Metadata = {
   title: {
@@ -43,7 +42,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a0a0a",
+  themeColor: "#101211",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -60,28 +59,12 @@ export default async function AdminLayout({
     if (admin.status === 401) {
       redirect("/prijava?next=/admin");
     }
-    // Expired / forbidden — send to storefront, not a private admin shell.
     redirect("/");
   }
 
   return (
-    <div className="shop-page admin-page">
-      <header className="admin-header">
-        <div className="admin-header-top">
-          <Link href="/admin" className="admin-brand">
-            Fortis Admin
-          </Link>
-          <div className="admin-header-actions">
-            <p className="admin-user" title={admin.email}>
-              {admin.email}
-            </p>
-            <AdminLogoutButton />
-          </div>
-        </div>
-        <AdminNav />
-      </header>
-      <main className="admin-main">{children}</main>
-      <AdminBottomNav />
+    <div className="admin-page">
+      <AdminShell email={admin.email}>{children}</AdminShell>
       <AdminPwaRegister />
     </div>
   );

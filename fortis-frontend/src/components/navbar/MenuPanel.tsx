@@ -143,24 +143,20 @@ export function MenuPanel({ isOpen, onClose }: MenuPanelProps) {
             </div>
           </div>
           <div className="cg-menu-row cg-row-5">
-            <div className="cg-menu-link">
-              <Link href="/delovni-cas" className="cg-menu-link-default" onClick={onClose}>
-                Delovni čas
-              </Link>
-            </div>
-            <div className="cg-menu-link">
-              <Link href="/prijava" className="cg-menu-link-default" onClick={onClose}>
-                Prijava
-              </Link>
-            </div>
-            <div className="cg-menu-link">
-              <Link
-                href="/"
-                className="cg-menu-link-default"
-                onClick={onClose}
-              >
-                Domov
-              </Link>
+            <div className="cg-menu-row-stack">
+              <div className="cg-menu-link">
+                <Link href="/delovni-cas" className="cg-menu-link-default" onClick={onClose}>
+                  Delovni čas
+                </Link>
+              </div>
+              <div className="cg-menu-row-footer">
+                <Link href="/prijava" className="cg-menu-link-default" onClick={onClose}>
+                  Prijava
+                </Link>
+                <Link href="/" className="cg-menu-link-default" onClick={onClose}>
+                  Domov
+                </Link>
+              </div>
             </div>
           </div>
         </div>

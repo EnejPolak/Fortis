@@ -5,7 +5,19 @@ import { ATELIER_ADDRESS_LINE } from "@/lib/commerce/atelier";
 export type EmailTemplate =
   | "order_paid"
   | "ready_for_pickup"
-  | "shipped";
+  | "shipped"
+  | "back_in_stock"
+  | "stock_alert_confirm";
+
+export type BackInStockEmailContext = {
+  productName: string;
+  brand: string;
+  volumeLabel: string;
+  priceLabel: string;
+  imageUrl: string;
+  productUrl: string;
+  cancelUrl: string;
+};
 
 type OrderEmailContext = {
   orderId: string;
@@ -57,6 +69,9 @@ function buildSubject(template: EmailTemplate, orderNumber: string): string {
       return `Naročilo ${orderNumber} je pripravljeno za prevzem`;
     case "shipped":
       return `Naročilo ${orderNumber} je odposlano`;
+    case "back_in_stock":
+    case "stock_alert_confirm":
+      return orderNumber;
   }
 }
 
@@ -149,10 +164,49 @@ export async function enqueueOrderEmail(
   return { enqueued: true };
 }
 
+/** Generic transactional enqueue (stock alerts, confirmations, …). */
+export async function enqueueTransactionalEmail(
+  supabase: SupabaseClient,
+  opts: {
+    dedupeKey: string;
+    template: EmailTemplate;
+    toEmail: string;
+    subject: string;
+    html: string;
+    payload?: Record<string, unknown>;
+    orderId?: string | null;
+  }
+): Promise<{ enqueued: boolean; reason?: string }> {
+  const delivery = resolveDeliveryEmail(opts.toEmail);
+  const { error } = await supabase.from("email_outbox").insert({
+    dedupe_key: opts.dedupeKey,
+    template: opts.template,
+    to_email: delivery.to,
+    subject: delivery.subjectPrefix + opts.subject,
+    payload: {
+      ...(opts.payload ?? {}),
+      intended_email: opts.toEmail.toLowerCase(),
+      html: opts.html,
+    },
+    order_id: opts.orderId ?? null,
+    status: "pending",
+  });
+
+  if (error) {
+    if (error.code === "23505") {
+      return { enqueued: false, reason: "duplicate" };
+    }
+    console.error("email_outbox insert", error.message);
+    return { enqueued: false, reason: error.message };
+  }
+  return { enqueued: true };
+}
+
 async function sendViaResend(row: {
   to_email: string;
   subject: string;
   payload: { html?: string };
+  dedupe_key?: string | null;
 }): Promise<{ ok: true; id: string } | { ok: false; error: string; skip?: boolean }> {
   if (!isResendConfigured()) {
     return {
@@ -162,12 +216,18 @@ async function sendViaResend(row: {
     };
   }
 
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${process.env.RESEND_API_KEY!.trim()}`,
+    "Content-Type": "application/json",
+  };
+  if (row.dedupe_key) {
+    // Resend provider idempotency (bounded key length)
+    headers["Idempotency-Key"] = row.dedupe_key.slice(0, 256);
+  }
+
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.RESEND_API_KEY!.trim()}`,
-      "Content-Type": "application/json",
-    },
+    headers,
     body: JSON.stringify({
       from: fromAddress(),
       to: [row.to_email],
@@ -191,25 +251,44 @@ async function sendViaResend(row: {
   return { ok: true, id: json.id ?? "unknown" };
 }
 
+async function markSubscriptionNotified(
+  supabase: SupabaseClient,
+  payload: Record<string, unknown>
+) {
+  const subscriptionId =
+    typeof payload.subscriptionId === "string" ? payload.subscriptionId : null;
+  if (!subscriptionId) return;
+  await supabase
+    .from("stock_alert_subscriptions")
+    .update({
+      status: "notified",
+      notified_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", subscriptionId)
+    .eq("status", "active");
+}
+
 /** Process pending/failed outbox rows. Never throws — payment must not roll back. */
 export async function processEmailOutbox(
   supabase: SupabaseClient,
   limit = 20
-): Promise<{ sent: number; failed: number; skipped: number }> {
+): Promise<{ sent: number; failed: number; skipped: number; deferred: number }> {
   let sent = 0;
   let failed = 0;
   let skipped = 0;
+  let deferred = 0;
 
   const { data: rows } = await supabase
     .from("email_outbox")
-    .select("id, to_email, subject, payload, attempts, status")
+    .select("id, to_email, subject, payload, attempts, status, template, dedupe_key")
     .in("status", ["pending", "failed"])
     .lte("scheduled_at", new Date().toISOString())
     .order("created_at", { ascending: true })
     .limit(limit);
 
   for (const row of rows ?? []) {
-    await supabase
+    const { data: claimed } = await supabase
       .from("email_outbox")
       .update({
         status: "sending",
@@ -217,12 +296,73 @@ export async function processEmailOutbox(
         updated_at: new Date().toISOString(),
       })
       .eq("id", row.id)
-      .in("status", ["pending", "failed"]);
+      .in("status", ["pending", "failed"])
+      .select("id")
+      .maybeSingle();
+
+    if (!claimed) continue;
+
+    const payload = (row.payload ?? {}) as Record<string, unknown> & {
+      html?: string;
+      variantId?: string;
+      subscriptionId?: string;
+    };
+
+    // Defer back-in-stock if variant sold out / cancelled before delivery
+    if (row.template === "back_in_stock") {
+      const subscriptionId =
+        typeof payload.subscriptionId === "string"
+          ? payload.subscriptionId
+          : null;
+      const variantId =
+        typeof payload.variantId === "string" ? payload.variantId : null;
+
+      if (subscriptionId) {
+        const { data: sub } = await supabase
+          .from("stock_alert_subscriptions")
+          .select("status")
+          .eq("id", subscriptionId)
+          .maybeSingle();
+        if (!sub || sub.status === "cancelled") {
+          await supabase
+            .from("email_outbox")
+            .update({
+              status: "skipped",
+              last_error: "subscription_cancelled",
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", row.id);
+          skipped += 1;
+          continue;
+        }
+      }
+
+      if (variantId) {
+        const { isVariantNotifyEligible } = await import(
+          "@/lib/commerce/stock-alerts"
+        );
+        const eligible = await isVariantNotifyEligible(supabase, variantId);
+        if (!eligible.ok) {
+          await supabase
+            .from("email_outbox")
+            .update({
+              status: "pending",
+              last_error: "deferred_not_in_stock",
+              scheduled_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", row.id);
+          deferred += 1;
+          continue;
+        }
+      }
+    }
 
     const result = await sendViaResend({
       to_email: row.to_email,
       subject: row.subject,
-      payload: (row.payload ?? {}) as { html?: string },
+      payload,
+      dedupe_key: row.dedupe_key,
     });
 
     if (result.ok) {
@@ -236,24 +376,33 @@ export async function processEmailOutbox(
           updated_at: new Date().toISOString(),
         })
         .eq("id", row.id);
+      if (row.template === "back_in_stock") {
+        await markSubscriptionNotified(supabase, payload);
+      }
       sent += 1;
     } else if (result.skip) {
+      // Recoverable: keep pending so cron retries when credentials appear.
       await supabase
         .from("email_outbox")
         .update({
-          status: "skipped",
+          status: "pending",
           last_error: result.error,
+          scheduled_at: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
           updated_at: new Date().toISOString(),
         })
         .eq("id", row.id);
       skipped += 1;
     } else {
+      const attempt = (row.attempts ?? 0) + 1;
+      const backoffMin = Math.min(60, 5 * attempt);
       await supabase
         .from("email_outbox")
         .update({
           status: "failed",
           last_error: result.error,
-          scheduled_at: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+          scheduled_at: new Date(
+            Date.now() + backoffMin * 60 * 1000
+          ).toISOString(),
           updated_at: new Date().toISOString(),
         })
         .eq("id", row.id);
@@ -261,5 +410,5 @@ export async function processEmailOutbox(
     }
   }
 
-  return { sent, failed, skipped };
+  return { sent, failed, skipped, deferred };
 }

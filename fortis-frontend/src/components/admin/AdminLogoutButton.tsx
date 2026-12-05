@@ -10,7 +10,13 @@ const ADMIN_CACHE_PREFIX = "fortis-admin-";
  * Signs out and clears only Fortis Admin PWA caches / private client state.
  * Does not delete unrelated storefront caches or service workers.
  */
-export function AdminLogoutButton() {
+export function AdminLogoutButton({
+  asMenuItem = false,
+  onDone,
+}: {
+  asMenuItem?: boolean;
+  onDone?: () => void;
+} = {}) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
 
@@ -42,14 +48,23 @@ export function AdminLogoutButton() {
     await clearAdminPrivateState();
     const supabase = createBrowserSupabase();
     await supabase.auth.signOut();
+    onDone?.();
     router.replace("/prijava?next=/admin");
     router.refresh();
+  }
+
+  if (asMenuItem) {
+    return (
+      <button type="button" role="menuitem" onClick={onLogout} disabled={pending}>
+        {pending ? "Odjava…" : "Odjava"}
+      </button>
+    );
   }
 
   return (
     <button
       type="button"
-      className="shop-secondary admin-logout-btn"
+      className="admin-btn admin-btn--secondary admin-btn--sm"
       onClick={onLogout}
       disabled={pending}
     >

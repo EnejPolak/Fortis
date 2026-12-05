@@ -1,5 +1,5 @@
 {
-  "exportedAt": "2026-12-05T10:24:53.543Z",
+  "exportedAt": "2026-12-05T10:39:49.561Z",
   "brands": [
     {
       "id": "ce72d953-ded4-418a-85b0-4547c3af7948",
@@ -20,11 +20,11 @@
       "slug": "hedonik",
       "display_name": "HEDONIK",
       "description": "",
-      "logo_path": "/Trail/Hedonik.png",
+      "logo_path": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/brands/hedonik/Trail/Hedonik.png",
       "sort_order": 1,
       "is_active": true,
       "created_at": "2026-12-05T10:17:28.03795+00:00",
-      "updated_at": "2026-12-05T10:17:28.03795+00:00",
+      "updated_at": "2026-12-05T10:39:37.846+00:00",
       "admin_revised_at": null
     },
     {
@@ -33,11 +33,11 @@
       "slug": "meo-fusciuni",
       "display_name": "MEO FUSCIUNI",
       "description": "",
-      "logo_path": "/Trail/Meo.png",
+      "logo_path": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/brands/meo-fusciuni/Trail/Meo.png",
       "sort_order": 2,
       "is_active": true,
       "created_at": "2026-12-05T10:17:28.234644+00:00",
-      "updated_at": "2026-12-05T10:17:28.234644+00:00",
+      "updated_at": "2026-12-05T10:39:38.135+00:00",
       "admin_revised_at": null
     },
     {
@@ -46,11 +46,11 @@
       "slug": "headspace",
       "display_name": "HEADSPACE",
       "description": "",
-      "logo_path": "/Trail/Headspace.png",
+      "logo_path": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/brands/headspace/Trail/Headspace.png",
       "sort_order": 3,
       "is_active": true,
       "created_at": "2026-12-05T10:17:28.475934+00:00",
-      "updated_at": "2026-12-05T10:17:28.475934+00:00",
+      "updated_at": "2026-12-05T10:39:38.413+00:00",
       "admin_revised_at": null
     },
     {
@@ -59,11 +59,11 @@
       "slug": "baruti",
       "display_name": "BARUTI",
       "description": "",
-      "logo_path": "/Trail/Baruti.png",
+      "logo_path": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/brands/baruti/Trail/Baruti.png",
       "sort_order": 4,
       "is_active": true,
       "created_at": "2026-12-05T10:17:28.628261+00:00",
-      "updated_at": "2026-12-05T10:17:28.628261+00:00",
+      "updated_at": "2026-12-05T10:39:38.736+00:00",
       "admin_revised_at": null
     },
     {
@@ -72,11 +72,11 @@
       "slug": "bepolar",
       "display_name": "BEPOLAR",
       "description": "",
-      "logo_path": "/Trail/Bepolar.png",
+      "logo_path": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/brands/bepolar/Trail/Bepolar.png",
       "sort_order": 5,
       "is_active": true,
       "created_at": "2026-12-05T10:17:28.785257+00:00",
-      "updated_at": "2026-12-05T10:17:28.785257+00:00",
+      "updated_at": "2026-12-05T10:39:39.071+00:00",
       "admin_revised_at": null
     },
     {
@@ -85,11 +85,11 @@
       "slug": "almost-human",
       "display_name": "ALMOST HUMAN",
       "description": "",
-      "logo_path": "/Trail/Almosthuman.png",
+      "logo_path": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/brands/almost-human/Trail/Almosthuman.png",
       "sort_order": 6,
       "is_active": true,
       "created_at": "2026-12-05T10:17:28.993021+00:00",
-      "updated_at": "2026-12-05T10:17:28.993021+00:00",
+      "updated_at": "2026-12-05T10:39:39.331+00:00",
       "admin_revised_at": null
     },
     {
@@ -98,11 +98,11 @@
       "slug": "floramara",
       "display_name": "FLORAMARA",
       "description": "",
-      "logo_path": "/Trail/FLORAMARA-LOGO.jpg",
+      "logo_path": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/brands/floramara/Trail/FLORAMARA-LOGO.jpg",
       "sort_order": 7,
       "is_active": true,
       "created_at": "2026-12-05T10:17:29.148311+00:00",
-      "updated_at": "2026-12-05T10:17:29.148311+00:00",
+      "updated_at": "2026-12-05T10:39:39.593+00:00",
       "admin_revised_at": null
     },
     {
@@ -111,11 +111,11 @@
       "slug": "french-cowboy",
       "display_name": "FRENCH COWBOY",
       "description": "",
-      "logo_path": "/Trail/FrenchCowboy.png",
+      "logo_path": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/brands/french-cowboy/Trail/FrenchCowboy.png",
       "sort_order": 8,
       "is_active": true,
       "created_at": "2026-12-05T10:17:29.294083+00:00",
-      "updated_at": "2026-12-05T10:17:29.294083+00:00",
+      "updated_at": "2026-12-05T10:39:39.953+00:00",
       "admin_revised_at": null
     },
     {
@@ -124,11 +124,11 @@
       "slug": "zoologist",
       "display_name": "ZOOLOGIST",
       "description": "",
-      "logo_path": "/Trail/zoologist.png",
+      "logo_path": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/brands/zoologist/Trail/zoologist.png",
       "sort_order": 9,
       "is_active": true,
       "created_at": "2026-12-05T10:17:29.548769+00:00",
-      "updated_at": "2026-12-05T10:17:29.548769+00:00",
+      "updated_at": "2026-12-05T10:39:40.432+00:00",
       "admin_revised_at": null
     },
     {
@@ -137,11 +137,11 @@
       "slug": "art-brut",
       "display_name": "ART BRÜT",
       "description": "",
-      "logo_path": "/Trail/Art%20Brut.png",
+      "logo_path": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/brands/art-brut/Trail/Art-Brut.png",
       "sort_order": 10,
       "is_active": true,
       "created_at": "2026-12-05T10:17:29.696871+00:00",
-      "updated_at": "2026-12-05T10:17:29.696871+00:00",
+      "updated_at": "2026-12-05T10:39:40.764+00:00",
       "admin_revised_at": null
     },
     {
@@ -150,11 +150,11 @@
       "slug": "nuit-vagabonde",
       "display_name": "NUIT VAGABONDE",
       "description": "",
-      "logo_path": "/Trail/nuit-vagabonde.png",
+      "logo_path": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/brands/nuit-vagabonde/Trail/nuit-vagabonde.png",
       "sort_order": 11,
       "is_active": true,
       "created_at": "2026-12-05T10:17:29.866178+00:00",
-      "updated_at": "2026-12-05T10:17:29.866178+00:00",
+      "updated_at": "2026-12-05T10:39:41.169+00:00",
       "admin_revised_at": null
     },
     {
@@ -163,11 +163,11 @@
       "slug": "spiritica",
       "display_name": "SPIRITICA",
       "description": "",
-      "logo_path": "/Trail/Spiritica.png",
+      "logo_path": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/brands/spiritica/Trail/Spiritica.png",
       "sort_order": 12,
       "is_active": true,
       "created_at": "2026-12-05T10:17:30.03692+00:00",
-      "updated_at": "2026-12-05T10:17:30.03692+00:00",
+      "updated_at": "2026-12-05T10:39:41.513+00:00",
       "admin_revised_at": null
     },
     {
@@ -200,7 +200,7 @@
       "ingredients": "ALCOHOL DENAT., PARFUM (FRAGRANCE), AQUA (WATER), TETRAMETHYL ACETYLOCTAHYDRONAPHTHALENES, HEXAMETHYLINDANOPYRAN, HEXYL CINNAMAL, LAVANDULA OIL/EXTRACT, LIMONENE, LINALOOL, LINALYL ACETATE, PINENE, ROSE KETONES, TERPINEOL, TERPINOLENE, VANILLIN, BENZALDEHYDE, BENZYL ALCOHOL, BENZYL SALICYLATE, BETA-CARYOPHYLLENE, CAMPHOR, CINNAMAL, CITRAL, CITRUS AURANTIUM BERGAMIA PEEL OIL, CITRUS AURANTIUM FLOWER OIL, CITRUS LIMON PEEL OIL, COUMARIN, DIMETHYL PHENETHYL ACETATE, GERANIOL, GERANYL ACETATE.",
       "meta_volume": "100 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Kinetic/Neo.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/kinetic-neo-sillage/Kinetic/Neo.png",
       "image_alt": "Néo Sillage",
       "image_class_name": null,
       "publication_status": "published",
@@ -208,7 +208,7 @@
       "featured_rank": 0,
       "sort_order": 0,
       "created_at": "2026-12-05T10:17:30.33396+00:00",
-      "updated_at": "2026-12-05T10:17:30.33396+00:00",
+      "updated_at": "2026-12-05T10:38:50.31+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -240,10 +240,10 @@
           "created_at": "2026-12-05T10:17:30.574051+00:00",
           "is_primary": true,
           "product_id": "3f57bfa1-5823-43f1-b352-1a0c565119fc",
-          "public_url": "/Kinetic/Neo.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/kinetic-neo-sillage/Kinetic/Neo.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:30.574051+00:00",
-          "storage_path": "/Kinetic/Neo.png"
+          "storage_path": "products/kinetic-neo-sillage/Kinetic/Neo.png"
         }
       ]
     },
@@ -262,7 +262,7 @@
       "ingredients": "ALCOHOL DENAT, PARFUM, AQUA, ALPHA-ISOMETHYL IONONE, BENZYL ALCOHOL, BENZYL SALICYLATE, CITRAL, COUMARIN, FARNESOL, GERANIOL, HYDROXYCITRONELLAL, LIMONENE, LINALOOL.",
       "meta_volume": "100 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Kinetic/Aura.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/kinetic-aura/Kinetic/Aura.png",
       "image_alt": "Aura",
       "image_class_name": null,
       "publication_status": "published",
@@ -270,7 +270,7 @@
       "featured_rank": 0,
       "sort_order": 1,
       "created_at": "2026-12-05T10:17:30.978147+00:00",
-      "updated_at": "2026-12-05T10:17:30.978147+00:00",
+      "updated_at": "2026-12-05T10:38:51.096+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -302,10 +302,10 @@
           "created_at": "2026-12-05T10:17:31.171463+00:00",
           "is_primary": true,
           "product_id": "68b3c2c1-5cc1-4c9a-89bb-d7de7167970f",
-          "public_url": "/Kinetic/Aura.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/kinetic-aura/Kinetic/Aura.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:31.171463+00:00",
-          "storage_path": "/Kinetic/Aura.png"
+          "storage_path": "products/kinetic-aura/Kinetic/Aura.png"
         }
       ]
     },
@@ -324,7 +324,7 @@
       "ingredients": "ALCOHOL DENAT., PARFUM, AQUA, ALPHA-ISOMETHYL IONONE, CITRAL, CITRONELLOL, GERANIOL, LIMONENE, LINALOOL.",
       "meta_volume": "100 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Kinetic/Insomnia.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/kinetic-insomnia/Kinetic/Insomnia.png",
       "image_alt": "Insomnia",
       "image_class_name": null,
       "publication_status": "published",
@@ -332,7 +332,7 @@
       "featured_rank": 0,
       "sort_order": 2,
       "created_at": "2026-12-05T10:17:31.609683+00:00",
-      "updated_at": "2026-12-05T10:17:31.609683+00:00",
+      "updated_at": "2026-12-05T10:38:51.677+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -364,10 +364,10 @@
           "created_at": "2026-12-05T10:17:31.759662+00:00",
           "is_primary": true,
           "product_id": "17a26def-ef48-4155-824d-d089bdcfb862",
-          "public_url": "/Kinetic/Insomnia.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/kinetic-insomnia/Kinetic/Insomnia.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:31.759662+00:00",
-          "storage_path": "/Kinetic/Insomnia.png"
+          "storage_path": "products/kinetic-insomnia/Kinetic/Insomnia.png"
         }
       ]
     },
@@ -386,7 +386,7 @@
       "ingredients": "ALCOHOL DENAT., PARFUM, AQUA, CINNAMAL, CITRAL, COUMARIN, HYDROXYCITRONELLAL, LIMONENE, LINALOOL.",
       "meta_volume": "100 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Kinetic/Kayu.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/kinetic-kayu/Kinetic/Kayu.png",
       "image_alt": "Kayu",
       "image_class_name": null,
       "publication_status": "published",
@@ -394,7 +394,7 @@
       "featured_rank": 0,
       "sort_order": 3,
       "created_at": "2026-12-05T10:17:32.224708+00:00",
-      "updated_at": "2026-12-05T10:17:32.224708+00:00",
+      "updated_at": "2026-12-05T10:38:52.3+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -426,10 +426,10 @@
           "created_at": "2026-12-05T10:17:32.381615+00:00",
           "is_primary": true,
           "product_id": "775d5758-293a-4cdf-b8b6-d8a337613630",
-          "public_url": "/Kinetic/Kayu.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/kinetic-kayu/Kinetic/Kayu.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:32.381615+00:00",
-          "storage_path": "/Kinetic/Kayu.png"
+          "storage_path": "products/kinetic-kayu/Kinetic/Kayu.png"
         }
       ]
     },
@@ -448,7 +448,7 @@
       "ingredients": "ALCOHOL DENAT., PARFUM, TETRAMETHYL ACETYLOCTAHYDRONAPHTHALENES, ALPHA-ISOMETHYL IONONE, VANILLIN, COUMARIN, HYDROXYCITRONELLAL, LINALYL ACETATE, POGOSTEMON CABLIN OIL, LIMONENE, CITRUS AURANTIUM BERGAMIA PEEL OIL, PINENE, CITRUS AURANTIUM PEEL OIL, EUGENOL, HEXADECANOLACTONE, CINNAMOMUM ZEYLANICUM BARK OIL, LINALOOL, CINNAMAL, BETA-CARYOPHYLLENE, EUGENIA CARYOPHYLLUS OIL, LAVANDULA OIL/EXTRACT, CITRAL, BENZYL SALICYLATE, TERPINEOL, ALPHA-TERPINENE, EUGENYL ACETATE, TERPINOLENE, DIMETHYL PHENETHYL ACETATE, GERANYL ACETATE, GERANIOL, ISOEUGENOL, BENZYL BENZOATE, CITRONELLOL.",
       "meta_volume": "100 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Kinetic/Mosaic.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/kinetic-mosaic/Kinetic/Mosaic.png",
       "image_alt": "Mosaic",
       "image_class_name": null,
       "publication_status": "published",
@@ -456,7 +456,7 @@
       "featured_rank": 0,
       "sort_order": 4,
       "created_at": "2026-12-05T10:17:32.926404+00:00",
-      "updated_at": "2026-12-05T10:17:32.926404+00:00",
+      "updated_at": "2026-12-05T10:38:52.932+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -488,10 +488,10 @@
           "created_at": "2026-12-05T10:17:33.222126+00:00",
           "is_primary": true,
           "product_id": "310f4daf-c22d-4f30-83f0-1962a96c13fb",
-          "public_url": "/Kinetic/Mosaic.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/kinetic-mosaic/Kinetic/Mosaic.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:33.222126+00:00",
-          "storage_path": "/Kinetic/Mosaic.png"
+          "storage_path": "products/kinetic-mosaic/Kinetic/Mosaic.png"
         }
       ]
     },
@@ -510,7 +510,7 @@
       "ingredients": "ALCOHOL DENAT., PARFUM, AQUA, BENZYL SALICYLATE, CINNAMYL ALCOHOL, CITRAL, COUMARIN, EUGENOL, LIMONENE, LINALOOL.",
       "meta_volume": "100 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Kinetic/Sillage.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/kinetic-sillage/Kinetic/Sillage.png",
       "image_alt": "Sillage",
       "image_class_name": null,
       "publication_status": "published",
@@ -518,7 +518,7 @@
       "featured_rank": 0,
       "sort_order": 5,
       "created_at": "2026-12-05T10:17:33.718621+00:00",
-      "updated_at": "2026-12-05T10:17:33.718621+00:00",
+      "updated_at": "2026-12-05T10:38:53.522+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -550,10 +550,10 @@
           "created_at": "2026-12-05T10:17:33.881635+00:00",
           "is_primary": true,
           "product_id": "8c1971f2-db73-404d-97df-ce0da5598894",
-          "public_url": "/Kinetic/Sillage.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/kinetic-sillage/Kinetic/Sillage.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:33.881635+00:00",
-          "storage_path": "/Kinetic/Sillage.png"
+          "storage_path": "products/kinetic-sillage/Kinetic/Sillage.png"
         }
       ]
     },
@@ -572,7 +572,7 @@
       "ingredients": "ALCOHOL DENAT., PARFUM, LIMONENE, AQUA, LINALOOL, BENZYL SALICYLATE, CITRAL, CITRONELLOL, EUGENOL, HEXYL CINNAMAL.",
       "meta_volume": "100 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Kinetic/Verdigris.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/kinetic-verdigris/Kinetic/Verdigris.png",
       "image_alt": "Verdigris",
       "image_class_name": null,
       "publication_status": "published",
@@ -580,7 +580,7 @@
       "featured_rank": 0,
       "sort_order": 6,
       "created_at": "2026-12-05T10:17:34.328276+00:00",
-      "updated_at": "2026-12-05T10:17:34.328276+00:00",
+      "updated_at": "2026-12-05T10:38:54.057+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -612,10 +612,10 @@
           "created_at": "2026-12-05T10:17:34.480251+00:00",
           "is_primary": true,
           "product_id": "2c7b5ba2-d3f7-41e3-b893-bd064f4b6169",
-          "public_url": "/Kinetic/Verdigris.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/kinetic-verdigris/Kinetic/Verdigris.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:34.480251+00:00",
-          "storage_path": "/Kinetic/Verdigris.png"
+          "storage_path": "products/kinetic-verdigris/Kinetic/Verdigris.png"
         }
       ]
     },
@@ -634,7 +634,7 @@
       "ingredients": "ALCOHOL DENAT., PARFUM, ALPHA-ISOMETHYL IONONE, COUMARIN, D-LIMONENE, GERANIOL, BENZYL ALCOHOL, CITRONELLOL, LINALOOL, BENZYL BENZOATE, HYDROXYCITRONELLAL, CITRAL, EUGENOL, CINNAMAL, AMYL CINNAMAL, BENZYL SALICYLATE, FARNESOL, ISOEUGENOL.",
       "meta_volume": "30 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Hedonik/DivinePerversion.webp",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/hedonik-divine-perversion/Hedonik/DivinePerversion.webp",
       "image_alt": "Divine Perversion",
       "image_class_name": null,
       "publication_status": "published",
@@ -642,7 +642,7 @@
       "featured_rank": 0,
       "sort_order": 7,
       "created_at": "2026-12-05T10:17:35.284243+00:00",
-      "updated_at": "2026-12-05T10:17:35.284243+00:00",
+      "updated_at": "2026-12-05T10:38:54.503+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -674,10 +674,10 @@
           "created_at": "2026-12-05T10:17:35.446464+00:00",
           "is_primary": true,
           "product_id": "5655d143-ca6c-4115-8205-2682bf05271d",
-          "public_url": "/Hedonik/DivinePerversion.webp",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/hedonik-divine-perversion/Hedonik/DivinePerversion.webp",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:35.446464+00:00",
-          "storage_path": "/Hedonik/DivinePerversion.webp"
+          "storage_path": "products/hedonik-divine-perversion/Hedonik/DivinePerversion.webp"
         }
       ]
     },
@@ -696,7 +696,7 @@
       "ingredients": "ALCOHOL DENAT., PARFUM, LIMONENE, ALPHA-ISOMETHYL IONONE, LINALOOL, CINNAMAL, CITRONELLOL, EUGENOL, CINNAMYL ALCOHOL, GERANIOL, CITRAL, BENZYL CINNAMATE, BENZYL BENZOATE, AMYL CINNAMAL, BENZYL SALICYLATE.",
       "meta_volume": "30 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Hedonik/ExquisiteAffair.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/hedonik-exquisite-affair/Hedonik/ExquisiteAffair.png",
       "image_alt": "Exquisite Affair",
       "image_class_name": null,
       "publication_status": "published",
@@ -704,7 +704,7 @@
       "featured_rank": 0,
       "sort_order": 8,
       "created_at": "2026-12-05T10:17:35.879507+00:00",
-      "updated_at": "2026-12-05T10:17:35.879507+00:00",
+      "updated_at": "2026-12-05T10:38:55.029+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -736,10 +736,10 @@
           "created_at": "2026-12-05T10:17:36.047152+00:00",
           "is_primary": true,
           "product_id": "bf378198-4727-4705-8092-c34f6ff9c9ee",
-          "public_url": "/Hedonik/ExquisiteAffair.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/hedonik-exquisite-affair/Hedonik/ExquisiteAffair.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:36.047152+00:00",
-          "storage_path": "/Hedonik/ExquisiteAffair.png"
+          "storage_path": "products/hedonik-exquisite-affair/Hedonik/ExquisiteAffair.png"
         }
       ]
     },
@@ -758,7 +758,7 @@
       "ingredients": "ALCOHOL DENAT., PARFUM, ALPHA-ISOMETHYL IONONE, LINALOOL, LIMONENE, HYDROXYCITRONELLAL, BENZYL BENZOATE, CITRONELLOL, GERANIOL, BENZYL SALICYLATE, COUMARIN, FARNESOL, BENZYL CINNAMATE, EUGENOL, CITRAL, BENZYL ALCOHOL, ISOEUGENOL.",
       "meta_volume": "30 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Hedonik/ObsessiveDevotion.webp",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/hedonik-obsessive-devotion/Hedonik/ObsessiveDevotion.webp",
       "image_alt": "Obsessive Devotion",
       "image_class_name": null,
       "publication_status": "published",
@@ -766,7 +766,7 @@
       "featured_rank": 0,
       "sort_order": 9,
       "created_at": "2026-12-05T10:17:36.480783+00:00",
-      "updated_at": "2026-12-05T10:17:36.480783+00:00",
+      "updated_at": "2026-12-05T10:38:55.409+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -798,10 +798,10 @@
           "created_at": "2026-12-05T10:17:36.628535+00:00",
           "is_primary": true,
           "product_id": "d13ba09a-9c35-413d-b9f1-c92dda29b888",
-          "public_url": "/Hedonik/ObsessiveDevotion.webp",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/hedonik-obsessive-devotion/Hedonik/ObsessiveDevotion.webp",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:36.628535+00:00",
-          "storage_path": "/Hedonik/ObsessiveDevotion.webp"
+          "storage_path": "products/hedonik-obsessive-devotion/Hedonik/ObsessiveDevotion.webp"
         }
       ]
     },
@@ -820,7 +820,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Parfum",
-      "image_src": "/Meo/1%23NotaDiViaggio.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/meo-nota-di-viaggio-1/Meo/1#NotaDiViaggio.png",
       "image_alt": "Nota Di Viaggio 1",
       "image_class_name": null,
       "publication_status": "published",
@@ -828,7 +828,7 @@
       "featured_rank": 0,
       "sort_order": 10,
       "created_at": "2026-12-05T10:17:37.092364+00:00",
-      "updated_at": "2026-12-05T10:17:37.092364+00:00",
+      "updated_at": "2026-12-05T10:38:56.075+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -860,10 +860,10 @@
           "created_at": "2026-12-05T10:17:37.259952+00:00",
           "is_primary": true,
           "product_id": "c4def671-b7a0-4c09-87e4-c7d23b31bf5d",
-          "public_url": "/Meo/1%23NotaDiViaggio.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/meo-nota-di-viaggio-1/Meo/1#NotaDiViaggio.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:37.259952+00:00",
-          "storage_path": "/Meo/1%23NotaDiViaggio.png"
+          "storage_path": "products/meo-nota-di-viaggio-1/Meo/1#NotaDiViaggio.png"
         }
       ]
     },
@@ -882,7 +882,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Parfum",
-      "image_src": "/Meo/Sogni.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/meo-sogni/Meo/Sogni.png",
       "image_alt": "Sogni",
       "image_class_name": null,
       "publication_status": "published",
@@ -890,7 +890,7 @@
       "featured_rank": 0,
       "sort_order": 11,
       "created_at": "2026-12-05T10:17:37.714651+00:00",
-      "updated_at": "2026-12-05T10:17:37.714651+00:00",
+      "updated_at": "2026-12-05T10:38:56.637+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -922,10 +922,10 @@
           "created_at": "2026-12-05T10:17:37.908472+00:00",
           "is_primary": true,
           "product_id": "bc7cfb57-4482-43d2-88fc-e7afae52905b",
-          "public_url": "/Meo/Sogni.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/meo-sogni/Meo/Sogni.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:37.908472+00:00",
-          "storage_path": "/Meo/Sogni.png"
+          "storage_path": "products/meo-sogni/Meo/Sogni.png"
         }
       ]
     },
@@ -944,7 +944,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Parfum",
-      "image_src": "/Meo/Narcotico.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/meo-narcotico/Meo/Narcotico.png",
       "image_alt": "Narcotico",
       "image_class_name": "kolekcija-image kolekcija-image-narcotico",
       "publication_status": "published",
@@ -952,7 +952,7 @@
       "featured_rank": 0,
       "sort_order": 12,
       "created_at": "2026-12-05T10:17:38.431556+00:00",
-      "updated_at": "2026-12-05T10:17:38.431556+00:00",
+      "updated_at": "2026-12-05T10:38:57.189+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -984,10 +984,10 @@
           "created_at": "2026-12-05T10:17:38.587214+00:00",
           "is_primary": true,
           "product_id": "90396340-e0ca-4ba2-bbaf-5b1a316a830d",
-          "public_url": "/Meo/Narcotico.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/meo-narcotico/Meo/Narcotico.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:38.587214+00:00",
-          "storage_path": "/Meo/Narcotico.png"
+          "storage_path": "products/meo-narcotico/Meo/Narcotico.png"
         }
       ]
     },
@@ -1006,7 +1006,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Parfum",
-      "image_src": "/Meo/Notturno.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/meo-notturno/Meo/Notturno.png",
       "image_alt": "Notturno",
       "image_class_name": null,
       "publication_status": "published",
@@ -1014,7 +1014,7 @@
       "featured_rank": 0,
       "sort_order": 13,
       "created_at": "2026-12-05T10:17:39.046894+00:00",
-      "updated_at": "2026-12-05T10:17:39.046894+00:00",
+      "updated_at": "2026-12-05T10:38:57.73+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -1046,10 +1046,10 @@
           "created_at": "2026-12-05T10:17:39.215606+00:00",
           "is_primary": true,
           "product_id": "fd386b12-5219-40a5-8c7c-1fc799e92d1c",
-          "public_url": "/Meo/Notturno.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/meo-notturno/Meo/Notturno.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:39.215606+00:00",
-          "storage_path": "/Meo/Notturno.png"
+          "storage_path": "products/meo-notturno/Meo/Notturno.png"
         }
       ]
     },
@@ -1068,7 +1068,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Parfum",
-      "image_src": "/Meo/Varanasi.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/meo-varanasi/Meo/Varanasi.png",
       "image_alt": "Varanasi",
       "image_class_name": null,
       "publication_status": "published",
@@ -1076,7 +1076,7 @@
       "featured_rank": 0,
       "sort_order": 14,
       "created_at": "2026-12-05T10:17:39.657603+00:00",
-      "updated_at": "2026-12-05T10:17:39.657603+00:00",
+      "updated_at": "2026-12-05T10:38:58.293+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -1108,10 +1108,10 @@
           "created_at": "2026-12-05T10:17:39.812244+00:00",
           "is_primary": true,
           "product_id": "cd6f44ff-6b7a-49ed-bfd6-328e29d85f6b",
-          "public_url": "/Meo/Varanasi.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/meo-varanasi/Meo/Varanasi.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:39.812244+00:00",
-          "storage_path": "/Meo/Varanasi.png"
+          "storage_path": "products/meo-varanasi/Meo/Varanasi.png"
         }
       ]
     },
@@ -1130,7 +1130,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Parfum",
-      "image_src": "/Meo/LittleSong.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/meo-littlesong/Meo/LittleSong.png",
       "image_alt": "LittleSong",
       "image_class_name": null,
       "publication_status": "published",
@@ -1138,7 +1138,7 @@
       "featured_rank": 0,
       "sort_order": 15,
       "created_at": "2026-12-05T10:17:40.258136+00:00",
-      "updated_at": "2026-12-05T10:17:40.258136+00:00",
+      "updated_at": "2026-12-05T10:38:58.856+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -1170,10 +1170,10 @@
           "created_at": "2026-12-05T10:17:40.419409+00:00",
           "is_primary": true,
           "product_id": "f0de82c5-3a48-42ae-b354-2a6be8f1a7e8",
-          "public_url": "/Meo/LittleSong.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/meo-littlesong/Meo/LittleSong.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:40.419409+00:00",
-          "storage_path": "/Meo/LittleSong.png"
+          "storage_path": "products/meo-littlesong/Meo/LittleSong.png"
         }
       ]
     },
@@ -1192,7 +1192,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Parfum",
-      "image_src": "/Meo/2%23NotaDiViaggio.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/meo-nota-di-viaggio-2/Meo/2#NotaDiViaggio.png",
       "image_alt": "Nota Di Viaggio 2",
       "image_class_name": null,
       "publication_status": "published",
@@ -1200,7 +1200,7 @@
       "featured_rank": 0,
       "sort_order": 16,
       "created_at": "2026-12-05T10:17:40.824076+00:00",
-      "updated_at": "2026-12-05T10:17:40.824076+00:00",
+      "updated_at": "2026-12-05T10:38:59.527+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -1232,10 +1232,10 @@
           "created_at": "2026-12-05T10:17:41.052304+00:00",
           "is_primary": true,
           "product_id": "77efc486-eeb1-4a70-b84f-284497594897",
-          "public_url": "/Meo/2%23NotaDiViaggio.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/meo-nota-di-viaggio-2/Meo/2#NotaDiViaggio.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:41.052304+00:00",
-          "storage_path": "/Meo/2%23NotaDiViaggio.png"
+          "storage_path": "products/meo-nota-di-viaggio-2/Meo/2#NotaDiViaggio.png"
         }
       ]
     },
@@ -1254,7 +1254,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Parfum",
-      "image_src": "/Meo/Odor93.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/meo-odor93/Meo/Odor93.png",
       "image_alt": "Odor93",
       "image_class_name": null,
       "publication_status": "published",
@@ -1262,7 +1262,7 @@
       "featured_rank": 0,
       "sort_order": 17,
       "created_at": "2026-12-05T10:17:41.462929+00:00",
-      "updated_at": "2026-12-05T10:17:41.462929+00:00",
+      "updated_at": "2026-12-05T10:39:00.12+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -1294,10 +1294,10 @@
           "created_at": "2026-12-05T10:17:41.659219+00:00",
           "is_primary": true,
           "product_id": "905ae147-a3be-4368-b70e-6c84036cb686",
-          "public_url": "/Meo/Odor93.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/meo-odor93/Meo/Odor93.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:41.659219+00:00",
-          "storage_path": "/Meo/Odor93.png"
+          "storage_path": "products/meo-odor93/Meo/Odor93.png"
         }
       ]
     },
@@ -1316,7 +1316,7 @@
       "ingredients": "Alcohol Denat., Parfum (Fragrance), Aqua (Water), Limonene, Coumarin, Linalool, Alpha-isomethyl Ionone, Citral, Eugenol, Methyl 2-octynoate, Geraniol, Citronellol",
       "meta_volume": "30 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Headspace/absinth.webp",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/headspace-absinth/Headspace/absinth.webp",
       "image_alt": "Absinthe",
       "image_class_name": null,
       "publication_status": "published",
@@ -1324,7 +1324,7 @@
       "featured_rank": 0,
       "sort_order": 18,
       "created_at": "2026-12-05T10:17:42.184372+00:00",
-      "updated_at": "2026-12-05T10:17:42.184372+00:00",
+      "updated_at": "2026-12-05T10:39:00.795+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -1356,10 +1356,10 @@
           "created_at": "2026-12-05T10:17:42.337701+00:00",
           "is_primary": true,
           "product_id": "ef617257-226f-4674-9648-b2f625269dc5",
-          "public_url": "/Headspace/absinth.webp",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/headspace-absinth/Headspace/absinth.webp",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:42.337701+00:00",
-          "storage_path": "/Headspace/absinth.webp"
+          "storage_path": "products/headspace-absinth/Headspace/absinth.webp"
         }
       ]
     },
@@ -1378,7 +1378,7 @@
       "ingredients": "Alcohol Denat., Parfum (Fragrance), Aqua (Water), Limonene, Linalool, Citral, Citronellol, Eugenol, Cinnamal, Isoeugenol",
       "meta_volume": "30 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Headspace/Genviere.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/headspace-genviere/Headspace/Genviere.png",
       "image_alt": "Genièvre",
       "image_class_name": null,
       "publication_status": "published",
@@ -1386,7 +1386,7 @@
       "featured_rank": 0,
       "sort_order": 19,
       "created_at": "2026-12-05T10:17:42.787658+00:00",
-      "updated_at": "2026-12-05T10:17:42.787658+00:00",
+      "updated_at": "2026-12-05T10:39:01.203+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -1418,10 +1418,10 @@
           "created_at": "2026-12-05T10:17:42.937836+00:00",
           "is_primary": true,
           "product_id": "4e0aa2c3-780d-45af-b27b-ef756761da7a",
-          "public_url": "/Headspace/Genviere.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/headspace-genviere/Headspace/Genviere.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:42.937836+00:00",
-          "storage_path": "/Headspace/Genviere.png"
+          "storage_path": "products/headspace-genviere/Headspace/Genviere.png"
         }
       ]
     },
@@ -1440,7 +1440,7 @@
       "ingredients": "Alcohol Denat., Parfum (Fragrance), Aqua (Water), Evernia Prunastri Extract",
       "meta_volume": "30 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Headspace/kirsch.webp",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/headspace-kirsch/Headspace/kirsch.webp",
       "image_alt": "Kirsch",
       "image_class_name": null,
       "publication_status": "published",
@@ -1448,7 +1448,7 @@
       "featured_rank": 0,
       "sort_order": 20,
       "created_at": "2026-12-05T10:17:43.399816+00:00",
-      "updated_at": "2026-12-05T10:17:43.399816+00:00",
+      "updated_at": "2026-12-05T10:39:01.618+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -1480,10 +1480,10 @@
           "created_at": "2026-12-05T10:17:43.547487+00:00",
           "is_primary": true,
           "product_id": "9c5b3fa9-2c02-4d08-b82d-bea4baea35c6",
-          "public_url": "/Headspace/kirsch.webp",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/headspace-kirsch/Headspace/kirsch.webp",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:43.547487+00:00",
-          "storage_path": "/Headspace/kirsch.webp"
+          "storage_path": "products/headspace-kirsch/Headspace/kirsch.webp"
         }
       ]
     },
@@ -1502,7 +1502,7 @@
       "ingredients": "Alcohol Denat., Parfum (Fragrance), Aqua (Water), Limonene, BHT, Coumarin, Alpha-isomethyl Ionone, Citronellol, Linalool, Eugenol, Geraniol, Benzyl Benzoate, Citral, Cinnamal, Benzyl Cinnamate",
       "meta_volume": "30 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Headspace/Myrrhe.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/headspace-myrrhe/Headspace/Myrrhe.png",
       "image_alt": "Myrrhe",
       "image_class_name": null,
       "publication_status": "published",
@@ -1510,7 +1510,7 @@
       "featured_rank": 0,
       "sort_order": 21,
       "created_at": "2026-12-05T10:17:44.001543+00:00",
-      "updated_at": "2026-12-05T10:17:44.001543+00:00",
+      "updated_at": "2026-12-05T10:39:02.091+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -1542,10 +1542,10 @@
           "created_at": "2026-12-05T10:17:44.222802+00:00",
           "is_primary": true,
           "product_id": "e9cc1afc-16fb-4384-bc8f-810e326d1d3e",
-          "public_url": "/Headspace/Myrrhe.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/headspace-myrrhe/Headspace/Myrrhe.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:44.222802+00:00",
-          "storage_path": "/Headspace/Myrrhe.png"
+          "storage_path": "products/headspace-myrrhe/Headspace/Myrrhe.png"
         }
       ]
     },
@@ -1564,7 +1564,7 @@
       "ingredients": "Alcohol Denat., Parfum (Fragrance), Aqua (Water), Citronellol, Coumarin, Limonene, Eugenol, Cinnamal, Farnesol, Geraniol, Linalool, Isoeugenol",
       "meta_volume": "30 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Headspace/santal.webp",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/headspace-santal/Headspace/santal.webp",
       "image_alt": "Santal",
       "image_class_name": null,
       "publication_status": "published",
@@ -1572,7 +1572,7 @@
       "featured_rank": 0,
       "sort_order": 22,
       "created_at": "2026-12-05T10:17:44.621174+00:00",
-      "updated_at": "2026-12-05T10:17:44.621174+00:00",
+      "updated_at": "2026-12-05T10:39:02.543+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -1604,10 +1604,10 @@
           "created_at": "2026-12-05T10:17:44.804122+00:00",
           "is_primary": true,
           "product_id": "f42e51e0-dbce-4dca-b0de-179d2df0e18b",
-          "public_url": "/Headspace/santal.webp",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/headspace-santal/Headspace/santal.webp",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:44.804122+00:00",
-          "storage_path": "/Headspace/santal.webp"
+          "storage_path": "products/headspace-santal/Headspace/santal.webp"
         }
       ]
     },
@@ -1626,7 +1626,7 @@
       "ingredients": "Alcohol Denat., Parfum (Fragrance), Aqua (Water), Limonene, Coumarin, Citronellol, Linalool, Geraniol, Citral",
       "meta_volume": "30 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Headspace/Sauge.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/headspace-sauge/Headspace/Sauge.png",
       "image_alt": "Sauge",
       "image_class_name": null,
       "publication_status": "published",
@@ -1634,7 +1634,7 @@
       "featured_rank": 0,
       "sort_order": 23,
       "created_at": "2026-12-05T10:17:45.282717+00:00",
-      "updated_at": "2026-12-05T10:17:45.282717+00:00",
+      "updated_at": "2026-12-05T10:39:02.931+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -1666,10 +1666,10 @@
           "created_at": "2026-12-05T10:17:45.592372+00:00",
           "is_primary": true,
           "product_id": "956c07fd-64b2-433c-bc92-6211d1c500c3",
-          "public_url": "/Headspace/Sauge.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/headspace-sauge/Headspace/Sauge.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:45.592372+00:00",
-          "storage_path": "/Headspace/Sauge.png"
+          "storage_path": "products/headspace-sauge/Headspace/Sauge.png"
         }
       ]
     },
@@ -1688,7 +1688,7 @@
       "ingredients": "Alcohol Denat., Parfum (Fragrance), Aqua (Water), Alpha-isomethyl Ionone, Coumarin, Benzyl Alcohol",
       "meta_volume": "30 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Headspace/Syrax.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/headspace-syrax/Headspace/Syrax.png",
       "image_alt": "Styrax",
       "image_class_name": null,
       "publication_status": "published",
@@ -1696,7 +1696,7 @@
       "featured_rank": 0,
       "sort_order": 24,
       "created_at": "2026-12-05T10:17:46.009493+00:00",
-      "updated_at": "2026-12-05T10:17:46.009493+00:00",
+      "updated_at": "2026-12-05T10:39:03.418+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -1728,10 +1728,10 @@
           "created_at": "2026-12-05T10:17:46.161403+00:00",
           "is_primary": true,
           "product_id": "9915357f-48db-4e41-a45a-0368646c6797",
-          "public_url": "/Headspace/Syrax.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/headspace-syrax/Headspace/Syrax.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:46.161403+00:00",
-          "storage_path": "/Headspace/Syrax.png"
+          "storage_path": "products/headspace-syrax/Headspace/Syrax.png"
         }
       ]
     },
@@ -1750,7 +1750,7 @@
       "ingredients": "Alcohol Denat., Parfum (Fragrance), Aqua (Water), Hexyl Cinnamal, Linalool, Coumarin, Eugenol, Benzyl Benzoate, Isoeugenol, Limonene, Benzyl Alcohol",
       "meta_volume": "30 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Headspace/tubereuse.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/headspace-tubereuse/Headspace/tubereuse.png",
       "image_alt": "Tubereuse",
       "image_class_name": null,
       "publication_status": "published",
@@ -1758,7 +1758,7 @@
       "featured_rank": 0,
       "sort_order": 25,
       "created_at": "2026-12-05T10:17:46.661003+00:00",
-      "updated_at": "2026-12-05T10:17:46.661003+00:00",
+      "updated_at": "2026-12-05T10:39:03.83+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -1790,10 +1790,10 @@
           "created_at": "2026-12-05T10:17:46.888683+00:00",
           "is_primary": true,
           "product_id": "e11387ac-a910-45cf-be18-f942d8245eff",
-          "public_url": "/Headspace/tubereuse.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/headspace-tubereuse/Headspace/tubereuse.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:46.888683+00:00",
-          "storage_path": "/Headspace/tubereuse.png"
+          "storage_path": "products/headspace-tubereuse/Headspace/tubereuse.png"
         }
       ]
     },
@@ -1812,7 +1812,7 @@
       "ingredients": "Alcohol (denat), Fragrance, Aqua (Water), Geraniol, Eugenol, Linalool, Citronellol, Coumarin, Benzyl Benzoate, Limonene, Isoeugenol",
       "meta_volume": "30 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Barutti/BerlininWinter.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/barutti-berlin-in-winter/Barutti/BerlininWinter.png",
       "image_alt": "Berlin im Winter",
       "image_class_name": null,
       "publication_status": "published",
@@ -1820,7 +1820,7 @@
       "featured_rank": 0,
       "sort_order": 26,
       "created_at": "2026-12-05T10:17:47.342221+00:00",
-      "updated_at": "2026-12-05T10:17:47.342221+00:00",
+      "updated_at": "2026-12-05T10:39:04.562+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -1852,10 +1852,10 @@
           "created_at": "2026-12-05T10:17:47.498463+00:00",
           "is_primary": true,
           "product_id": "0e09708e-0bb1-4710-841c-d8d19e7e0cb5",
-          "public_url": "/Barutti/BerlininWinter.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/barutti-berlin-in-winter/Barutti/BerlininWinter.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:47.498463+00:00",
-          "storage_path": "/Barutti/BerlininWinter.png"
+          "storage_path": "products/barutti-berlin-in-winter/Barutti/BerlininWinter.png"
         }
       ]
     },
@@ -1874,7 +1874,7 @@
       "ingredients": "Alcohol (denat), Fragrance, Aqua (Water), Linalool, Eugenol, Geraniol, Cinnamal, Limonene, Cinnamic Alcohol",
       "meta_volume": "30 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Barutti/Chai.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/barutti-chai/Barutti/Chai.png",
       "image_alt": "Chai",
       "image_class_name": null,
       "publication_status": "published",
@@ -1882,7 +1882,7 @@
       "featured_rank": 0,
       "sort_order": 27,
       "created_at": "2026-12-05T10:17:47.939968+00:00",
-      "updated_at": "2026-12-05T10:17:47.939968+00:00",
+      "updated_at": "2026-12-05T10:39:05.112+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -1914,10 +1914,10 @@
           "created_at": "2026-12-05T10:17:48.090863+00:00",
           "is_primary": true,
           "product_id": "155b15d0-ecf5-4e5b-a715-5be05fba98fa",
-          "public_url": "/Barutti/Chai.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/barutti-chai/Barutti/Chai.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:48.090863+00:00",
-          "storage_path": "/Barutti/Chai.png"
+          "storage_path": "products/barutti-chai/Barutti/Chai.png"
         }
       ]
     },
@@ -1936,7 +1936,7 @@
       "ingredients": "Alcohol (denat), Fragrance, Aqua (Water), Benzyl Benzoate",
       "meta_volume": "30 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Barutti/Dama%20Koupa.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/barutti-dama-koupa/Barutti/Dama-Koupa.png",
       "image_alt": "Dama Koupa",
       "image_class_name": null,
       "publication_status": "published",
@@ -1944,7 +1944,7 @@
       "featured_rank": 0,
       "sort_order": 28,
       "created_at": "2026-12-05T10:17:48.539458+00:00",
-      "updated_at": "2026-12-05T10:17:48.539458+00:00",
+      "updated_at": "2026-12-05T10:39:05.884+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -1976,10 +1976,10 @@
           "created_at": "2026-12-05T10:17:48.691323+00:00",
           "is_primary": true,
           "product_id": "395ec859-114c-4679-9b26-bff44d0fff0a",
-          "public_url": "/Barutti/Dama%20Koupa.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/barutti-dama-koupa/Barutti/Dama-Koupa.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:48.691323+00:00",
-          "storage_path": "/Barutti/Dama%20Koupa.png"
+          "storage_path": "products/barutti-dama-koupa/Barutti/Dama-Koupa.png"
         }
       ]
     },
@@ -1998,7 +1998,7 @@
       "ingredients": "Alcohol (denat), Fragrance, Aqua (Water), Benzyl Benzoate",
       "meta_volume": "30 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Barutti/Nooud.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/barutti-nooud/Barutti/Nooud.png",
       "image_alt": "Nooud",
       "image_class_name": null,
       "publication_status": "published",
@@ -2006,7 +2006,7 @@
       "featured_rank": 0,
       "sort_order": 29,
       "created_at": "2026-12-05T10:17:49.139571+00:00",
-      "updated_at": "2026-12-05T10:17:49.139571+00:00",
+      "updated_at": "2026-12-05T10:39:06.64+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -2038,10 +2038,10 @@
           "created_at": "2026-12-05T10:17:49.302891+00:00",
           "is_primary": true,
           "product_id": "5ca206d5-59b0-4ca7-8530-6b5e5b6cc501",
-          "public_url": "/Barutti/Nooud.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/barutti-nooud/Barutti/Nooud.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:49.302891+00:00",
-          "storage_path": "/Barutti/Nooud.png"
+          "storage_path": "products/barutti-nooud/Barutti/Nooud.png"
         }
       ]
     },
@@ -2060,7 +2060,7 @@
       "ingredients": "Alcohol (denat), Fragrance, Aqua (Water), Alpha-isomethyl Ionone, Coumarin, Limonene, Hydroxycitronellal, Benzyl Benzoate, Linalool",
       "meta_volume": "30 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Barutti/OhMyDeer.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/barutti-oh-my-deer/Barutti/OhMyDeer.png",
       "image_alt": "Oh My Deer",
       "image_class_name": null,
       "publication_status": "published",
@@ -2068,7 +2068,7 @@
       "featured_rank": 0,
       "sort_order": 30,
       "created_at": "2026-12-05T10:17:49.727292+00:00",
-      "updated_at": "2026-12-05T10:17:49.727292+00:00",
+      "updated_at": "2026-12-05T10:39:07.206+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -2100,10 +2100,10 @@
           "created_at": "2026-12-05T10:17:49.968664+00:00",
           "is_primary": true,
           "product_id": "c59ea17b-2297-4ce6-903c-8ff913b942a7",
-          "public_url": "/Barutti/OhMyDeer.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/barutti-oh-my-deer/Barutti/OhMyDeer.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:49.968664+00:00",
-          "storage_path": "/Barutti/OhMyDeer.png"
+          "storage_path": "products/barutti-oh-my-deer/Barutti/OhMyDeer.png"
         }
       ]
     },
@@ -2122,7 +2122,7 @@
       "ingredients": "Alcohol (denat), Fragrance, Aqua (Water), Evernia Prunastri (Oak Moss) Extract, Benzyl Benzoate",
       "meta_volume": "30 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Barutti/Preverso.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/barutti-preverso/Barutti/Preverso.png",
       "image_alt": "Perverso",
       "image_class_name": null,
       "publication_status": "published",
@@ -2130,7 +2130,7 @@
       "featured_rank": 0,
       "sort_order": 31,
       "created_at": "2026-12-05T10:17:50.373271+00:00",
-      "updated_at": "2026-12-05T10:17:50.373271+00:00",
+      "updated_at": "2026-12-05T10:39:07.728+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -2162,10 +2162,10 @@
           "created_at": "2026-12-05T10:17:50.599017+00:00",
           "is_primary": true,
           "product_id": "b86077df-d4ab-4656-81c3-acafdad71e67",
-          "public_url": "/Barutti/Preverso.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/barutti-preverso/Barutti/Preverso.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:50.599017+00:00",
-          "storage_path": "/Barutti/Preverso.png"
+          "storage_path": "products/barutti-preverso/Barutti/Preverso.png"
         }
       ]
     },
@@ -2184,7 +2184,7 @@
       "ingredients": "",
       "meta_volume": "30 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Bepolar/Bepolar.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/bepolar/Bepolar/Bepolar.png",
       "image_alt": "Bepolar",
       "image_class_name": null,
       "publication_status": "published",
@@ -2192,7 +2192,7 @@
       "featured_rank": 0,
       "sort_order": 32,
       "created_at": "2026-12-05T10:17:51.011593+00:00",
-      "updated_at": "2026-12-05T10:17:51.011593+00:00",
+      "updated_at": "2026-12-05T10:39:08.338+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -2207,10 +2207,10 @@
           "created_at": "2026-12-05T10:17:51.179952+00:00",
           "is_primary": true,
           "product_id": "ab799916-53a9-49b1-a577-6b0d8fd48f6f",
-          "public_url": "/Bepolar/Bepolar.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/bepolar/Bepolar/Bepolar.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:51.179952+00:00",
-          "storage_path": "/Bepolar/Bepolar.png"
+          "storage_path": "products/bepolar/Bepolar/Bepolar.png"
         }
       ]
     },
@@ -2229,7 +2229,7 @@
       "ingredients": "",
       "meta_volume": "50 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Alomst%20Human/Burning%20Bridges.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/almost-human-burning-bridges/Alomst-Human/Burning-Bridges.png",
       "image_alt": "Burning Bridges",
       "image_class_name": null,
       "publication_status": "published",
@@ -2237,7 +2237,7 @@
       "featured_rank": 0,
       "sort_order": 33,
       "created_at": "2026-12-05T10:17:51.328438+00:00",
-      "updated_at": "2026-12-05T10:17:51.328438+00:00",
+      "updated_at": "2026-12-05T10:39:08.849+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -2269,10 +2269,10 @@
           "created_at": "2026-12-05T10:17:51.533339+00:00",
           "is_primary": true,
           "product_id": "c77d21a4-9f42-4419-aa12-58be8345e326",
-          "public_url": "/Alomst%20Human/Burning%20Bridges.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/almost-human-burning-bridges/Alomst-Human/Burning-Bridges.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:51.533339+00:00",
-          "storage_path": "/Alomst%20Human/Burning%20Bridges.png"
+          "storage_path": "products/almost-human-burning-bridges/Alomst-Human/Burning-Bridges.png"
         }
       ]
     },
@@ -2291,7 +2291,7 @@
       "ingredients": "",
       "meta_volume": "50 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Alomst%20Human/Dear%20Feature.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/almost-human-dear-feature/Alomst-Human/Dear-Feature.png",
       "image_alt": "Dear Future",
       "image_class_name": null,
       "publication_status": "published",
@@ -2299,7 +2299,7 @@
       "featured_rank": 0,
       "sort_order": 34,
       "created_at": "2026-12-05T10:17:51.96474+00:00",
-      "updated_at": "2026-12-05T10:17:51.96474+00:00",
+      "updated_at": "2026-12-05T10:39:09.278+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -2331,10 +2331,10 @@
           "created_at": "2026-12-05T10:17:52.154927+00:00",
           "is_primary": true,
           "product_id": "5c03530f-b263-4ec2-8fd7-529ca404069d",
-          "public_url": "/Alomst%20Human/Dear%20Feature.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/almost-human-dear-feature/Alomst-Human/Dear-Feature.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:52.154927+00:00",
-          "storage_path": "/Alomst%20Human/Dear%20Feature.png"
+          "storage_path": "products/almost-human-dear-feature/Alomst-Human/Dear-Feature.png"
         }
       ]
     },
@@ -2353,7 +2353,7 @@
       "ingredients": "",
       "meta_volume": "50 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Alomst%20Human/Desert%20hope.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/almost-human-desert-hope/Alomst-Human/Desert-hope.png",
       "image_alt": "Desert Hope",
       "image_class_name": null,
       "publication_status": "published",
@@ -2361,7 +2361,7 @@
       "featured_rank": 0,
       "sort_order": 35,
       "created_at": "2026-12-05T10:17:52.666532+00:00",
-      "updated_at": "2026-12-05T10:17:52.666532+00:00",
+      "updated_at": "2026-12-05T10:39:09.726+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -2393,10 +2393,10 @@
           "created_at": "2026-12-05T10:17:52.821278+00:00",
           "is_primary": true,
           "product_id": "2b2e460a-3628-4fef-931a-5356884da5d0",
-          "public_url": "/Alomst%20Human/Desert%20hope.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/almost-human-desert-hope/Alomst-Human/Desert-hope.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:52.821278+00:00",
-          "storage_path": "/Alomst%20Human/Desert%20hope.png"
+          "storage_path": "products/almost-human-desert-hope/Alomst-Human/Desert-hope.png"
         }
       ]
     },
@@ -2415,7 +2415,7 @@
       "ingredients": "",
       "meta_volume": "50 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Alomst%20Human/Ritual%20COde.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/almost-human-ritual-code/Alomst-Human/Ritual-COde.png",
       "image_alt": "Ritual Code",
       "image_class_name": null,
       "publication_status": "published",
@@ -2423,7 +2423,7 @@
       "featured_rank": 0,
       "sort_order": 36,
       "created_at": "2026-12-05T10:17:53.254482+00:00",
-      "updated_at": "2026-12-05T10:17:53.254482+00:00",
+      "updated_at": "2026-12-05T10:39:10.23+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -2455,10 +2455,10 @@
           "created_at": "2026-12-05T10:17:53.450027+00:00",
           "is_primary": true,
           "product_id": "e5036633-73a9-4339-a694-04ba98d3223e",
-          "public_url": "/Alomst%20Human/Ritual%20COde.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/almost-human-ritual-code/Alomst-Human/Ritual-COde.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:53.450027+00:00",
-          "storage_path": "/Alomst%20Human/Ritual%20COde.png"
+          "storage_path": "products/almost-human-ritual-code/Alomst-Human/Ritual-COde.png"
         }
       ]
     },
@@ -2477,7 +2477,7 @@
       "ingredients": "",
       "meta_volume": "50 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Alomst%20Human/Silent%20Rain.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/almost-human-silent-rain/Alomst-Human/Silent-Rain.png",
       "image_alt": "Silent Rain",
       "image_class_name": null,
       "publication_status": "published",
@@ -2485,7 +2485,7 @@
       "featured_rank": 0,
       "sort_order": 37,
       "created_at": "2026-12-05T10:17:53.869082+00:00",
-      "updated_at": "2026-12-05T10:17:53.869082+00:00",
+      "updated_at": "2026-12-05T10:39:10.646+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -2517,10 +2517,10 @@
           "created_at": "2026-12-05T10:17:54.022363+00:00",
           "is_primary": true,
           "product_id": "c2a085cb-8ef0-418e-a9b3-db1380ffe278",
-          "public_url": "/Alomst%20Human/Silent%20Rain.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/almost-human-silent-rain/Alomst-Human/Silent-Rain.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:54.022363+00:00",
-          "storage_path": "/Alomst%20Human/Silent%20Rain.png"
+          "storage_path": "products/almost-human-silent-rain/Alomst-Human/Silent-Rain.png"
         }
       ]
     },
@@ -2539,7 +2539,7 @@
       "ingredients": "",
       "meta_volume": "30 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Floramara/Erotico_70.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/floramara-erotico-70/Floramara/Erotico_70.png",
       "image_alt": "Erotico 70",
       "image_class_name": null,
       "publication_status": "published",
@@ -2547,7 +2547,7 @@
       "featured_rank": 0,
       "sort_order": 38,
       "created_at": "2026-12-05T10:17:54.446434+00:00",
-      "updated_at": "2026-12-05T10:17:54.446434+00:00",
+      "updated_at": "2026-12-05T10:39:11.292+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -2579,10 +2579,10 @@
           "created_at": "2026-12-05T10:17:54.677429+00:00",
           "is_primary": true,
           "product_id": "f4657c35-1855-4315-b6bf-d454167cdead",
-          "public_url": "/Floramara/Erotico_70.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/floramara-erotico-70/Floramara/Erotico_70.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:54.677429+00:00",
-          "storage_path": "/Floramara/Erotico_70.png"
+          "storage_path": "products/floramara-erotico-70/Floramara/Erotico_70.png"
         }
       ]
     },
@@ -2601,7 +2601,7 @@
       "ingredients": "",
       "meta_volume": "30 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Floramara/NitroFlora.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/floramara-nitro-flora/Floramara/NitroFlora.png",
       "image_alt": "Nitro Flora",
       "image_class_name": null,
       "publication_status": "published",
@@ -2609,7 +2609,7 @@
       "featured_rank": 0,
       "sort_order": 39,
       "created_at": "2026-12-05T10:17:55.201718+00:00",
-      "updated_at": "2026-12-05T10:17:55.201718+00:00",
+      "updated_at": "2026-12-05T10:39:12.43+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -2641,10 +2641,10 @@
           "created_at": "2026-12-05T10:17:55.358139+00:00",
           "is_primary": true,
           "product_id": "11bc0be4-416c-4aeb-b764-5b8d6b4ae9c0",
-          "public_url": "/Floramara/NitroFlora.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/floramara-nitro-flora/Floramara/NitroFlora.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:55.358139+00:00",
-          "storage_path": "/Floramara/NitroFlora.png"
+          "storage_path": "products/floramara-nitro-flora/Floramara/NitroFlora.png"
         }
       ]
     },
@@ -2663,7 +2663,7 @@
       "ingredients": "",
       "meta_volume": "30 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Floramara/SETE.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/floramara-sete/Floramara/SETE.png",
       "image_alt": "SETE",
       "image_class_name": null,
       "publication_status": "published",
@@ -2671,7 +2671,7 @@
       "featured_rank": 0,
       "sort_order": 40,
       "created_at": "2026-12-05T10:17:55.823049+00:00",
-      "updated_at": "2026-12-05T10:17:55.823049+00:00",
+      "updated_at": "2026-12-05T10:39:12.893+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -2703,10 +2703,10 @@
           "created_at": "2026-12-05T10:17:55.982522+00:00",
           "is_primary": true,
           "product_id": "98dc6bdb-106c-4ac3-a9df-10037e332ef7",
-          "public_url": "/Floramara/SETE.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/floramara-sete/Floramara/SETE.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:55.982522+00:00",
-          "storage_path": "/Floramara/SETE.png"
+          "storage_path": "products/floramara-sete/Floramara/SETE.png"
         }
       ]
     },
@@ -2725,7 +2725,7 @@
       "ingredients": "Alcohol Denat., Parfum/Fragrance, Tetramethyl Acetyloctahydronaphthalenes, Citrus Aurantium Bergamia (Bergamot) Peel Oil, Limonene, Aqua/Water/Eau, Coumarin, Pinene, Linalyl Acetate, Linalool, Vanillin, Citral, Beta-Caryophyllene, Juniperus Virginiana Oil, Alpha-Isomethyl Ionone, Terpinolene, Geranyl Acetate, Terpineol, Alpha-Terpinene, Benzyl Benzoate, Benzyl Alcohol, Geraniol, Carvone",
       "meta_volume": "100 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/French%20cowboy/Mezcal%20Chocolat.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/french-cowboy-mezcal-chocolat/French-cowboy/Mezcal-Chocolat.png",
       "image_alt": "Mezcal Chocolat",
       "image_class_name": null,
       "publication_status": "published",
@@ -2733,7 +2733,7 @@
       "featured_rank": 0,
       "sort_order": 41,
       "created_at": "2026-12-05T10:17:56.434649+00:00",
-      "updated_at": "2026-12-05T10:17:56.434649+00:00",
+      "updated_at": "2026-12-05T10:39:13.378+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -2765,10 +2765,10 @@
           "created_at": "2026-12-05T10:17:56.593906+00:00",
           "is_primary": true,
           "product_id": "ef28d45c-8d58-4401-b7f1-9c6d5064bf6d",
-          "public_url": "/French%20cowboy/Mezcal%20Chocolat.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/french-cowboy-mezcal-chocolat/French-cowboy/Mezcal-Chocolat.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:56.593906+00:00",
-          "storage_path": "/French%20cowboy/Mezcal%20Chocolat.png"
+          "storage_path": "products/french-cowboy-mezcal-chocolat/French-cowboy/Mezcal-Chocolat.png"
         }
       ]
     },
@@ -2787,7 +2787,7 @@
       "ingredients": "Alcohol Denat., Parfum/Fragrance, Aqua/Water/Eau, Citrus Aurantium Bergamia (Bergamot) Peel Oil, Tetramethyl Acetyloctahydronaphthalenes, Alpha-Isomethyl Ionone, Limonene, Coumarin, Acetyl Cedrene, Linalyl Acetate, Trimethylcyclopentenyl Methylisopentenol, Benzyl Salicylate, Pinene, Linalool, Amyl Salicylate, Beta-Caryophyllene, Lavandula Oil/Extract, Terpineol, Hexyl Cinnamal, Hexadecanolactone, Geranyl Acetate, Citronellol, Pelargonium Graveolens Flower Oil, Citral, Benzaldehyde, Terpinolene, Rose ketones, Camphor, Geraniol, Alpha-Terpinene, Benzyl Benzoate, Vanillin, Benzyl Alcohol, Farnesol, Carvone",
       "meta_volume": "100 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/French%20cowboy/Pear%20Pavlova.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/french-cowboy-pear-pavlova/French-cowboy/Pear-Pavlova.png",
       "image_alt": "Pear Pavlova",
       "image_class_name": null,
       "publication_status": "published",
@@ -2795,7 +2795,7 @@
       "featured_rank": 0,
       "sort_order": 42,
       "created_at": "2026-12-05T10:17:57.012067+00:00",
-      "updated_at": "2026-12-05T10:17:57.012067+00:00",
+      "updated_at": "2026-12-05T10:39:13.903+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -2827,10 +2827,10 @@
           "created_at": "2026-12-05T10:17:57.170885+00:00",
           "is_primary": true,
           "product_id": "82741e9b-4ff4-4b59-bcb3-e8f95c71529c",
-          "public_url": "/French%20cowboy/Pear%20Pavlova.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/french-cowboy-pear-pavlova/French-cowboy/Pear-Pavlova.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:57.170885+00:00",
-          "storage_path": "/French%20cowboy/Pear%20Pavlova.png"
+          "storage_path": "products/french-cowboy-pear-pavlova/French-cowboy/Pear-Pavlova.png"
         }
       ]
     },
@@ -2849,7 +2849,7 @@
       "ingredients": "Alcohol Denat., Parfum/Fragrance, Aqua/Water/Eau, Limonene, Citrus Limon (Lemon) Peel Oil, Tetramethyl Acetyloctahydronaphthalenes, Citrus Aurantium Bergamia (Bergamot) Peel Oil, Pinene, Citral, Linalyl Acetate, Linalool, Ethylhexyl Salicylate, Alpha-Isomethyl Ionone, Geraniol, Butyl Methoxydibenzoylmethane, Coumarin, Hydroxycitronellal, Citronellol, Beta-Caryophyllene, Geranyl Acetate, Terpinolene, Eucalyptus Globulus Oil, Rose ketones, Terpineol, Alpha-Terpinene, Camphor",
       "meta_volume": "100 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/French%20cowboy/FIgLemonade.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/french-cowboy-fig-lemonade/French-cowboy/FIgLemonade.png",
       "image_alt": "Fig Lemonade",
       "image_class_name": null,
       "publication_status": "published",
@@ -2857,7 +2857,7 @@
       "featured_rank": 0,
       "sort_order": 43,
       "created_at": "2026-12-05T10:17:57.61929+00:00",
-      "updated_at": "2026-12-05T10:17:57.61929+00:00",
+      "updated_at": "2026-12-05T10:39:14.426+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -2889,10 +2889,10 @@
           "created_at": "2026-12-05T10:17:57.824424+00:00",
           "is_primary": true,
           "product_id": "e9ad3c02-e162-4d6a-a14b-723fd50679a2",
-          "public_url": "/French%20cowboy/FIgLemonade.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/french-cowboy-fig-lemonade/French-cowboy/FIgLemonade.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:57.824424+00:00",
-          "storage_path": "/French%20cowboy/FIgLemonade.png"
+          "storage_path": "products/french-cowboy-fig-lemonade/French-cowboy/FIgLemonade.png"
         }
       ]
     },
@@ -2911,7 +2911,7 @@
       "ingredients": "Alcohol Denat., Parfum/Fragrance, Aqua/Water/Eau, Coumarin, Linalool, Ethylhexyl Salicylate, Benzaldehyde, Linalyl Acetate, Benzyl Cinnamate, Vanillin, Benzyl Benzoate, Alcohol, Tris(Tetramethylhydroxypiperidinol) Citrate, Isoeugenol",
       "meta_volume": "100 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/French%20cowboy/VanillaForBreakfast.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/french-cowboy-vanilla-for-breakfast/French-cowboy/VanillaForBreakfast.png",
       "image_alt": "Vanilla for Breakfast",
       "image_class_name": null,
       "publication_status": "published",
@@ -2919,7 +2919,7 @@
       "featured_rank": 0,
       "sort_order": 44,
       "created_at": "2026-12-05T10:17:58.233902+00:00",
-      "updated_at": "2026-12-05T10:17:58.233902+00:00",
+      "updated_at": "2026-12-05T10:39:14.951+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -2951,10 +2951,10 @@
           "created_at": "2026-12-05T10:17:58.426552+00:00",
           "is_primary": true,
           "product_id": "63de6946-7207-4179-acfa-1c854fdb1d9a",
-          "public_url": "/French%20cowboy/VanillaForBreakfast.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/french-cowboy-vanilla-for-breakfast/French-cowboy/VanillaForBreakfast.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:58.426552+00:00",
-          "storage_path": "/French%20cowboy/VanillaForBreakfast.png"
+          "storage_path": "products/french-cowboy-vanilla-for-breakfast/French-cowboy/VanillaForBreakfast.png"
         }
       ]
     },
@@ -2973,7 +2973,7 @@
       "ingredients": "",
       "meta_volume": "60 ml",
       "meta_concentration": "Extrait de Parfum · 18 %",
-      "image_src": "/Zoologist/Cow.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/zoologist-cow/Zoologist/Cow.png",
       "image_alt": "Cow",
       "image_class_name": null,
       "publication_status": "published",
@@ -2981,7 +2981,7 @@
       "featured_rank": 0,
       "sort_order": 45,
       "created_at": "2026-12-05T10:17:58.884215+00:00",
-      "updated_at": "2026-12-05T10:17:58.884215+00:00",
+      "updated_at": "2026-12-05T10:39:15.524+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -3013,10 +3013,10 @@
           "created_at": "2026-12-05T10:17:59.042025+00:00",
           "is_primary": true,
           "product_id": "5c94259d-3724-40bc-8669-3787aa2db3f6",
-          "public_url": "/Zoologist/Cow.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/zoologist-cow/Zoologist/Cow.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:59.042025+00:00",
-          "storage_path": "/Zoologist/Cow.png"
+          "storage_path": "products/zoologist-cow/Zoologist/Cow.png"
         }
       ]
     },
@@ -3035,7 +3035,7 @@
       "ingredients": "",
       "meta_volume": "60 ml",
       "meta_concentration": "Extrait de Parfum · 20 %",
-      "image_src": "/Zoologist/Squid.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/zoologist-squid/Zoologist/Squid.png",
       "image_alt": "Squid",
       "image_class_name": null,
       "publication_status": "published",
@@ -3043,7 +3043,7 @@
       "featured_rank": 0,
       "sort_order": 46,
       "created_at": "2026-12-05T10:17:59.47474+00:00",
-      "updated_at": "2026-12-05T10:17:59.47474+00:00",
+      "updated_at": "2026-12-05T10:39:16.352+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -3075,10 +3075,10 @@
           "created_at": "2026-12-05T10:17:59.656311+00:00",
           "is_primary": true,
           "product_id": "1d128ec5-441e-42e9-a2ff-70a1c50b3d2b",
-          "public_url": "/Zoologist/Squid.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/zoologist-squid/Zoologist/Squid.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:17:59.656311+00:00",
-          "storage_path": "/Zoologist/Squid.png"
+          "storage_path": "products/zoologist-squid/Zoologist/Squid.png"
         }
       ]
     },
@@ -3097,7 +3097,7 @@
       "ingredients": "",
       "meta_volume": "60 ml",
       "meta_concentration": "Extrait de Parfum · 20 %",
-      "image_src": "/Zoologist/ManOfWar.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/zoologist-portuguese-man-o-war/Zoologist/ManOfWar.png",
       "image_alt": "Portuguese Man O' War",
       "image_class_name": null,
       "publication_status": "published",
@@ -3105,7 +3105,7 @@
       "featured_rank": 0,
       "sort_order": 47,
       "created_at": "2026-12-05T10:18:00.076806+00:00",
-      "updated_at": "2026-12-05T10:18:00.076806+00:00",
+      "updated_at": "2026-12-05T10:39:17.2+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -3137,10 +3137,10 @@
           "created_at": "2026-12-05T10:18:00.228661+00:00",
           "is_primary": true,
           "product_id": "4a643ae5-3753-411c-8999-cf856f94f49f",
-          "public_url": "/Zoologist/ManOfWar.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/zoologist-portuguese-man-o-war/Zoologist/ManOfWar.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:00.228661+00:00",
-          "storage_path": "/Zoologist/ManOfWar.png"
+          "storage_path": "products/zoologist-portuguese-man-o-war/Zoologist/ManOfWar.png"
         }
       ]
     },
@@ -3159,7 +3159,7 @@
       "ingredients": "",
       "meta_volume": "60 ml",
       "meta_concentration": "Extrait de Parfum · 20 %",
-      "image_src": "/Zoologist/Mouse.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/zoologist-harvest-mouse/Zoologist/Mouse.png",
       "image_alt": "Harvest Mouse",
       "image_class_name": null,
       "publication_status": "published",
@@ -3167,7 +3167,7 @@
       "featured_rank": 0,
       "sort_order": 48,
       "created_at": "2026-12-05T10:18:00.699606+00:00",
-      "updated_at": "2026-12-05T10:18:00.699606+00:00",
+      "updated_at": "2026-12-05T10:39:17.861+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -3199,10 +3199,10 @@
           "created_at": "2026-12-05T10:18:00.856136+00:00",
           "is_primary": true,
           "product_id": "83a2388a-d835-4a51-b280-217711767462",
-          "public_url": "/Zoologist/Mouse.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/zoologist-harvest-mouse/Zoologist/Mouse.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:00.856136+00:00",
-          "storage_path": "/Zoologist/Mouse.png"
+          "storage_path": "products/zoologist-harvest-mouse/Zoologist/Mouse.png"
         }
       ]
     },
@@ -3221,7 +3221,7 @@
       "ingredients": "",
       "meta_volume": "60 ml",
       "meta_concentration": "Extrait de Parfum · 18 %",
-      "image_src": "/Zoologist/Bee.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/zoologist-bee/Zoologist/Bee.png",
       "image_alt": "Bee",
       "image_class_name": null,
       "publication_status": "published",
@@ -3229,7 +3229,7 @@
       "featured_rank": 0,
       "sort_order": 49,
       "created_at": "2026-12-05T10:18:01.329227+00:00",
-      "updated_at": "2026-12-05T10:18:01.329227+00:00",
+      "updated_at": "2026-12-05T10:39:18.507+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -3261,10 +3261,10 @@
           "created_at": "2026-12-05T10:18:01.567803+00:00",
           "is_primary": true,
           "product_id": "e9d5a18d-6384-43ed-a234-6d8105af6b15",
-          "public_url": "/Zoologist/Bee.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/zoologist-bee/Zoologist/Bee.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:01.567803+00:00",
-          "storage_path": "/Zoologist/Bee.png"
+          "storage_path": "products/zoologist-bee/Zoologist/Bee.png"
         }
       ]
     },
@@ -3283,7 +3283,7 @@
       "ingredients": "",
       "meta_volume": "60 ml",
       "meta_concentration": "Extrait de Parfum · 20 %",
-      "image_src": "/Zoologist/Penguin.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/zoologist-penguin/Zoologist/Penguin.png",
       "image_alt": "Penguin",
       "image_class_name": null,
       "publication_status": "published",
@@ -3291,7 +3291,7 @@
       "featured_rank": 0,
       "sort_order": 50,
       "created_at": "2026-12-05T10:18:02.059123+00:00",
-      "updated_at": "2026-12-05T10:18:02.059123+00:00",
+      "updated_at": "2026-12-05T10:39:19.149+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -3323,10 +3323,10 @@
           "created_at": "2026-12-05T10:18:02.227197+00:00",
           "is_primary": true,
           "product_id": "a1d36d5a-6a8b-4d51-bd6f-88fa90a3746d",
-          "public_url": "/Zoologist/Penguin.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/zoologist-penguin/Zoologist/Penguin.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:02.227197+00:00",
-          "storage_path": "/Zoologist/Penguin.png"
+          "storage_path": "products/zoologist-penguin/Zoologist/Penguin.png"
         }
       ]
     },
@@ -3345,7 +3345,7 @@
       "ingredients": "",
       "meta_volume": "60 ml",
       "meta_concentration": "Extrait de Parfum · 23 %",
-      "image_src": "/Zoologist/Trex.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/zoologist-tyrannosaurus-rex/Zoologist/Trex.png",
       "image_alt": "Tyrannosaurus Rex",
       "image_class_name": null,
       "publication_status": "published",
@@ -3353,7 +3353,7 @@
       "featured_rank": 0,
       "sort_order": 51,
       "created_at": "2026-12-05T10:18:02.717496+00:00",
-      "updated_at": "2026-12-05T10:18:02.717496+00:00",
+      "updated_at": "2026-12-05T10:39:19.792+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -3385,10 +3385,10 @@
           "created_at": "2026-12-05T10:18:02.87812+00:00",
           "is_primary": true,
           "product_id": "b0f8dcfb-6280-4eab-b6f8-d26170aca81d",
-          "public_url": "/Zoologist/Trex.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/zoologist-tyrannosaurus-rex/Zoologist/Trex.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:02.87812+00:00",
-          "storage_path": "/Zoologist/Trex.png"
+          "storage_path": "products/zoologist-tyrannosaurus-rex/Zoologist/Trex.png"
         }
       ]
     },
@@ -3407,7 +3407,7 @@
       "ingredients": "",
       "meta_volume": "60 ml",
       "meta_concentration": "Extrait de Parfum · 25 %",
-      "image_src": "/Zoologist/Owl.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/zoologist-snowy-owl/Zoologist/Owl.png",
       "image_alt": "Snowy Owl",
       "image_class_name": null,
       "publication_status": "published",
@@ -3415,7 +3415,7 @@
       "featured_rank": 0,
       "sort_order": 52,
       "created_at": "2026-12-05T10:18:03.333111+00:00",
-      "updated_at": "2026-12-05T10:18:03.333111+00:00",
+      "updated_at": "2026-12-05T10:39:20.416+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -3447,10 +3447,10 @@
           "created_at": "2026-12-05T10:18:03.598587+00:00",
           "is_primary": true,
           "product_id": "1a8b1611-b158-482f-8336-d440c9cf78f6",
-          "public_url": "/Zoologist/Owl.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/zoologist-snowy-owl/Zoologist/Owl.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:03.598587+00:00",
-          "storage_path": "/Zoologist/Owl.png"
+          "storage_path": "products/zoologist-snowy-owl/Zoologist/Owl.png"
         }
       ]
     },
@@ -3469,7 +3469,7 @@
       "ingredients": "",
       "meta_volume": "60 ml",
       "meta_concentration": "Extrait de Parfum · 23 %",
-      "image_src": "/Zoologist/Humingbird.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/zoologist-hummingbird/Zoologist/Humingbird.png",
       "image_alt": "Hummingbird",
       "image_class_name": null,
       "publication_status": "published",
@@ -3477,7 +3477,7 @@
       "featured_rank": 0,
       "sort_order": 53,
       "created_at": "2026-12-05T10:18:04.027348+00:00",
-      "updated_at": "2026-12-05T10:18:04.027348+00:00",
+      "updated_at": "2026-12-05T10:39:21.056+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -3509,10 +3509,10 @@
           "created_at": "2026-12-05T10:18:04.195261+00:00",
           "is_primary": true,
           "product_id": "aff0b7f8-c5c7-40c1-8d10-b368f4586405",
-          "public_url": "/Zoologist/Humingbird.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/zoologist-hummingbird/Zoologist/Humingbird.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:04.195261+00:00",
-          "storage_path": "/Zoologist/Humingbird.png"
+          "storage_path": "products/zoologist-hummingbird/Zoologist/Humingbird.png"
         }
       ]
     },
@@ -3531,7 +3531,7 @@
       "ingredients": "",
       "meta_volume": "50 ml",
       "meta_concentration": "Parfum · 30 %",
-      "image_src": "/Art%20Brut/German%20Angist.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/art-brut-german-angst/Art-Brut/German-Angist.png",
       "image_alt": "German Angst",
       "image_class_name": null,
       "publication_status": "published",
@@ -3539,7 +3539,7 @@
       "featured_rank": 0,
       "sort_order": 54,
       "created_at": "2026-12-05T10:18:04.643657+00:00",
-      "updated_at": "2026-12-05T10:18:04.643657+00:00",
+      "updated_at": "2026-12-05T10:39:21.65+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -3571,10 +3571,10 @@
           "created_at": "2026-12-05T10:18:04.803902+00:00",
           "is_primary": true,
           "product_id": "c4154e59-0d52-4f39-8699-7a1f2cd78e01",
-          "public_url": "/Art%20Brut/German%20Angist.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/art-brut-german-angst/Art-Brut/German-Angist.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:04.803902+00:00",
-          "storage_path": "/Art%20Brut/German%20Angist.png"
+          "storage_path": "products/art-brut-german-angst/Art-Brut/German-Angist.png"
         }
       ]
     },
@@ -3593,7 +3593,7 @@
       "ingredients": "",
       "meta_volume": "50 ml",
       "meta_concentration": "Parfum · 30 %",
-      "image_src": "/Art%20Brut/Weltschmerz.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/art-brut-weltschmerz/Art-Brut/Weltschmerz.png",
       "image_alt": "Weltschmerz",
       "image_class_name": null,
       "publication_status": "published",
@@ -3601,7 +3601,7 @@
       "featured_rank": 0,
       "sort_order": 55,
       "created_at": "2026-12-05T10:18:05.246484+00:00",
-      "updated_at": "2026-12-05T10:18:05.246484+00:00",
+      "updated_at": "2026-12-05T10:39:22.174+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -3633,10 +3633,10 @@
           "created_at": "2026-12-05T10:18:05.413572+00:00",
           "is_primary": true,
           "product_id": "42bb5915-d00d-4204-a199-0ac18743fb76",
-          "public_url": "/Art%20Brut/Weltschmerz.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/art-brut-weltschmerz/Art-Brut/Weltschmerz.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:05.413572+00:00",
-          "storage_path": "/Art%20Brut/Weltschmerz.png"
+          "storage_path": "products/art-brut-weltschmerz/Art-Brut/Weltschmerz.png"
         }
       ]
     },
@@ -3655,7 +3655,7 @@
       "ingredients": "",
       "meta_volume": "50 ml",
       "meta_concentration": "Parfum · 25 %",
-      "image_src": "/Art%20Brut/Chasing%20Ghost.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/art-brut-chasing-ghosts/Art-Brut/Chasing-Ghost.png",
       "image_alt": "Chasing Ghosts",
       "image_class_name": null,
       "publication_status": "published",
@@ -3663,7 +3663,7 @@
       "featured_rank": 0,
       "sort_order": 56,
       "created_at": "2026-12-05T10:18:05.83706+00:00",
-      "updated_at": "2026-12-05T10:18:05.83706+00:00",
+      "updated_at": "2026-12-05T10:39:22.684+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -3695,10 +3695,10 @@
           "created_at": "2026-12-05T10:18:06.011934+00:00",
           "is_primary": true,
           "product_id": "55a92de2-1f14-4516-8e7e-870e7a867298",
-          "public_url": "/Art%20Brut/Chasing%20Ghost.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/art-brut-chasing-ghosts/Art-Brut/Chasing-Ghost.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:06.011934+00:00",
-          "storage_path": "/Art%20Brut/Chasing%20Ghost.png"
+          "storage_path": "products/art-brut-chasing-ghosts/Art-Brut/Chasing-Ghost.png"
         }
       ]
     },
@@ -3717,7 +3717,7 @@
       "ingredients": "",
       "meta_volume": "50 ml",
       "meta_concentration": "Parfum · 30 %",
-      "image_src": "/Art%20Brut/Wet%20Dreams.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/art-brut-wet-dreams/Art-Brut/Wet-Dreams.png",
       "image_alt": "Wet Dreams",
       "image_class_name": null,
       "publication_status": "published",
@@ -3725,7 +3725,7 @@
       "featured_rank": 0,
       "sort_order": 57,
       "created_at": "2026-12-05T10:18:06.48286+00:00",
-      "updated_at": "2026-12-05T10:18:06.48286+00:00",
+      "updated_at": "2026-12-05T10:39:23.229+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -3757,10 +3757,10 @@
           "created_at": "2026-12-05T10:18:06.734805+00:00",
           "is_primary": true,
           "product_id": "c6c3d7ef-6dc5-4907-8603-21e33ff377ec",
-          "public_url": "/Art%20Brut/Wet%20Dreams.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/art-brut-wet-dreams/Art-Brut/Wet-Dreams.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:06.734805+00:00",
-          "storage_path": "/Art%20Brut/Wet%20Dreams.png"
+          "storage_path": "products/art-brut-wet-dreams/Art-Brut/Wet-Dreams.png"
         }
       ]
     },
@@ -3779,7 +3779,7 @@
       "ingredients": "Alcohol Denat., Fragrance, Water, Linalool, Citral, D-Limonene, Isoeugenol, Eugenol.",
       "meta_volume": "50 ml",
       "meta_concentration": "Parfum · 30 %",
-      "image_src": "/Art%20Brut/Ubermut.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/art-brut-ubermut/Art-Brut/Ubermut.png",
       "image_alt": "Übermut",
       "image_class_name": null,
       "publication_status": "published",
@@ -3787,7 +3787,7 @@
       "featured_rank": 0,
       "sort_order": 58,
       "created_at": "2026-12-05T10:18:07.133043+00:00",
-      "updated_at": "2026-12-05T10:18:07.133043+00:00",
+      "updated_at": "2026-12-05T10:39:23.764+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -3819,10 +3819,10 @@
           "created_at": "2026-12-05T10:18:07.34143+00:00",
           "is_primary": true,
           "product_id": "3a6d17f8-729d-4f7f-ae3c-8d0823cb475d",
-          "public_url": "/Art%20Brut/Ubermut.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/art-brut-ubermut/Art-Brut/Ubermut.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:07.34143+00:00",
-          "storage_path": "/Art%20Brut/Ubermut.png"
+          "storage_path": "products/art-brut-ubermut/Art-Brut/Ubermut.png"
         }
       ]
     },
@@ -3841,7 +3841,7 @@
       "ingredients": "Alcohol Denat., Fragrance, Water, Benzyl benzoate, Limonene, Lemon Peel Oil, Virginia Juniper Oil, Pinene, Beta-Caryophyllene, Terpineol, Citral.",
       "meta_volume": "50 ml",
       "meta_concentration": "Parfum · 20 %",
-      "image_src": "/Art%20Brut/DiskoDisko.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/art-brut-disko-disko/Art-Brut/DiskoDisko.png",
       "image_alt": "Disko Disko",
       "image_class_name": null,
       "publication_status": "published",
@@ -3849,7 +3849,7 @@
       "featured_rank": 0,
       "sort_order": 59,
       "created_at": "2026-12-05T10:18:07.78322+00:00",
-      "updated_at": "2026-12-05T10:18:07.78322+00:00",
+      "updated_at": "2026-12-05T10:39:24.4+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -3881,10 +3881,10 @@
           "created_at": "2026-12-05T10:18:07.976993+00:00",
           "is_primary": true,
           "product_id": "30c72814-f162-4cbf-b3a0-bb530a9770ba",
-          "public_url": "/Art%20Brut/DiskoDisko.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/art-brut-disko-disko/Art-Brut/DiskoDisko.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:07.976993+00:00",
-          "storage_path": "/Art%20Brut/DiskoDisko.png"
+          "storage_path": "products/art-brut-disko-disko/Art-Brut/DiskoDisko.png"
         }
       ]
     },
@@ -3903,7 +3903,7 @@
       "ingredients": "Alcohol Denat., Parfum, Aqua, Coumarin, Benzyl Benzoate, D-Limonene, Linalool, Cinnamaldehyde, Citral, Eugenol.",
       "meta_volume": "50 ml",
       "meta_concentration": "Parfum · 30 %",
-      "image_src": "/Art%20Brut/TurbulentRomantic.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/art-brut-turbulent-romantic/Art-Brut/TurbulentRomantic.png",
       "image_alt": "Turbulent Romantic",
       "image_class_name": null,
       "publication_status": "published",
@@ -3911,7 +3911,7 @@
       "featured_rank": 0,
       "sort_order": 60,
       "created_at": "2026-12-05T10:18:08.39127+00:00",
-      "updated_at": "2026-12-05T10:18:08.39127+00:00",
+      "updated_at": "2026-12-05T10:39:24.91+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -3943,10 +3943,10 @@
           "created_at": "2026-12-05T10:18:08.539189+00:00",
           "is_primary": true,
           "product_id": "64c2b48d-e9d4-4b84-9cb8-8e615dda46aa",
-          "public_url": "/Art%20Brut/TurbulentRomantic.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/art-brut-turbulent-romantic/Art-Brut/TurbulentRomantic.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:08.539189+00:00",
-          "storage_path": "/Art%20Brut/TurbulentRomantic.png"
+          "storage_path": "products/art-brut-turbulent-romantic/Art-Brut/TurbulentRomantic.png"
         }
       ]
     },
@@ -3965,7 +3965,7 @@
       "ingredients": "Alcohol Denat., Fragrance, Water, D-Limonene, Geraniol, Citronellol, Linalool, Citral, Farsenol, Isoeugenol.",
       "meta_volume": "50 ml",
       "meta_concentration": "Parfum · 30 %",
-      "image_src": "/Art%20Brut/JeNeRegretteRien.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/art-brut-je-ne-regrette-rien/Art-Brut/JeNeRegretteRien.png",
       "image_alt": "Je Ne Regrette Rien",
       "image_class_name": null,
       "publication_status": "published",
@@ -3973,7 +3973,7 @@
       "featured_rank": 0,
       "sort_order": 61,
       "created_at": "2026-12-05T10:18:09.06353+00:00",
-      "updated_at": "2026-12-05T10:18:09.06353+00:00",
+      "updated_at": "2026-12-05T10:39:25.439+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -4005,10 +4005,10 @@
           "created_at": "2026-12-05T10:18:09.238502+00:00",
           "is_primary": true,
           "product_id": "4590f65e-a778-4212-998a-e1dbcd412f53",
-          "public_url": "/Art%20Brut/JeNeRegretteRien.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/art-brut-je-ne-regrette-rien/Art-Brut/JeNeRegretteRien.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:09.238502+00:00",
-          "storage_path": "/Art%20Brut/JeNeRegretteRien.png"
+          "storage_path": "products/art-brut-je-ne-regrette-rien/Art-Brut/JeNeRegretteRien.png"
         }
       ]
     },
@@ -4027,7 +4027,7 @@
       "ingredients": "ALCOHOL DENAT., PARFUM (FRAGRANCE), AQUA (WATER), POGOSTEMON CABLIN OIL, TETRAMETHYL ACETYLOCTAHYDRONAPHTHALENES, HEXAMETHYLINDANOPYRAN, LINALOOL, LINALYL ACETATE, COUMARIN, BETA-CARYOPHYLLENE, PINENE, CITRAL, EUGENOL, CINNAMAL, LIMONENE, CI60730, CI19140, CI14700, SODIUM SULFATE, CI17200",
       "meta_volume": "50 ml",
       "meta_concentration": "Eau de Parfum · 25 %",
-      "image_src": "/Nuit%20Vagabonde/Cuir%20de%20Peau.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/nuit-vagabonde-cuir-de-peau/Nuit-Vagabonde/Cuir-de-Peau.png",
       "image_alt": "Cuir de Peau",
       "image_class_name": null,
       "publication_status": "published",
@@ -4035,7 +4035,7 @@
       "featured_rank": 0,
       "sort_order": 62,
       "created_at": "2026-12-05T10:18:09.677059+00:00",
-      "updated_at": "2026-12-05T10:18:09.677059+00:00",
+      "updated_at": "2026-12-05T10:39:25.987+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -4067,10 +4067,10 @@
           "created_at": "2026-12-05T10:18:09.880018+00:00",
           "is_primary": true,
           "product_id": "59c084cf-0019-4bfb-a512-9c5cb554734b",
-          "public_url": "/Nuit%20Vagabonde/Cuir%20de%20Peau.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/nuit-vagabonde-cuir-de-peau/Nuit-Vagabonde/Cuir-de-Peau.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:09.880018+00:00",
-          "storage_path": "/Nuit%20Vagabonde/Cuir%20de%20Peau.png"
+          "storage_path": "products/nuit-vagabonde-cuir-de-peau/Nuit-Vagabonde/Cuir-de-Peau.png"
         }
       ]
     },
@@ -4089,7 +4089,7 @@
       "ingredients": "ALCOHOL DENAT., PARFUM (FRAGRANCE), AQUA (WATER), POGOSTEMON CABLIN OIL, TETRAMETHYL ACETYLOCTAHYDRONAPHTHALENES, HEXAMETHYLINDANOPYRAN, LINALOOL, LINALYL ACETATE, COUMARIN, BETA-CARYOPHYLLENE, PINENE, CITRAL, EUGENOL, LIMONENE, CI60730, CI19140, CI14700, SODIUM SULFATE, CI17200, AL. 80% VOL",
       "meta_volume": "50 ml",
       "meta_concentration": "Eau de Parfum · 25 %",
-      "image_src": "/Nuit%20Vagabonde/Peau%20de%20Cuir.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/nuit-vagabonde-peau-de-cuir/Nuit-Vagabonde/Peau-de-Cuir.png",
       "image_alt": "Peau de Cuir",
       "image_class_name": null,
       "publication_status": "published",
@@ -4097,7 +4097,7 @@
       "featured_rank": 0,
       "sort_order": 63,
       "created_at": "2026-12-05T10:18:10.403828+00:00",
-      "updated_at": "2026-12-05T10:18:10.403828+00:00",
+      "updated_at": "2026-12-05T10:39:26.487+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -4129,10 +4129,10 @@
           "created_at": "2026-12-05T10:18:10.55053+00:00",
           "is_primary": true,
           "product_id": "075651f5-1748-4557-88d9-ab38b9573188",
-          "public_url": "/Nuit%20Vagabonde/Peau%20de%20Cuir.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/nuit-vagabonde-peau-de-cuir/Nuit-Vagabonde/Peau-de-Cuir.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:10.55053+00:00",
-          "storage_path": "/Nuit%20Vagabonde/Peau%20de%20Cuir.png"
+          "storage_path": "products/nuit-vagabonde-peau-de-cuir/Nuit-Vagabonde/Peau-de-Cuir.png"
         }
       ]
     },
@@ -4151,7 +4151,7 @@
       "ingredients": "ALCOHOL DENAT., PARFUM (FRAGRANCE), AQUA (WATER), TETRAMETHYL ACETYLOCTAHYDRONAPHTHALENES, CEDRUS ATLANTICA OIL/EXTRACT, BENZYL ALCOHOL, JUNIPERUS VIRGINIANA OIL, TERPINEOL, ACETYL CEDRENE, ISOEUGENOL, CAMPHOR, CITRONELLOL, GERANIOL, BETA-CARYOPHYLLENE, EUGENOL, AL. 80% VOL",
       "meta_volume": "50 ml",
       "meta_concentration": "Eau de Parfum · 25 %",
-      "image_src": "/Nuit%20Vagabonde/La%20Trace.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/nuit-vagabonde-la-trace/Nuit-Vagabonde/La-Trace.png",
       "image_alt": "La Trace",
       "image_class_name": null,
       "publication_status": "published",
@@ -4159,7 +4159,7 @@
       "featured_rank": 0,
       "sort_order": 64,
       "created_at": "2026-12-05T10:18:11.006324+00:00",
-      "updated_at": "2026-12-05T10:18:11.006324+00:00",
+      "updated_at": "2026-12-05T10:39:27.009+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -4191,10 +4191,10 @@
           "created_at": "2026-12-05T10:18:11.167422+00:00",
           "is_primary": true,
           "product_id": "8f6e83e8-b519-4aa7-9dbd-ef66522b273b",
-          "public_url": "/Nuit%20Vagabonde/La%20Trace.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/nuit-vagabonde-la-trace/Nuit-Vagabonde/La-Trace.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:11.167422+00:00",
-          "storage_path": "/Nuit%20Vagabonde/La%20Trace.png"
+          "storage_path": "products/nuit-vagabonde-la-trace/Nuit-Vagabonde/La-Trace.png"
         }
       ]
     },
@@ -4213,7 +4213,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Spiritica/lynch.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/spiritica-lynch/Spiritica/lynch.png",
       "image_alt": "Lynch",
       "image_class_name": null,
       "publication_status": "published",
@@ -4221,7 +4221,7 @@
       "featured_rank": 0,
       "sort_order": 65,
       "created_at": "2026-12-05T10:18:11.606874+00:00",
-      "updated_at": "2026-12-05T10:18:11.606874+00:00",
+      "updated_at": "2026-12-05T10:39:27.54+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -4253,10 +4253,10 @@
           "created_at": "2026-12-05T10:18:11.753161+00:00",
           "is_primary": true,
           "product_id": "dadba22e-a129-4aa9-aa6a-5e8be134ffb4",
-          "public_url": "/Spiritica/lynch.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/spiritica-lynch/Spiritica/lynch.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:11.753161+00:00",
-          "storage_path": "/Spiritica/lynch.png"
+          "storage_path": "products/spiritica-lynch/Spiritica/lynch.png"
         }
       ]
     },
@@ -4275,7 +4275,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Spiritica/yuzu.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/spiritica-yuzu-yakuza/Spiritica/yuzu.png",
       "image_alt": "Yuzu Yakuza",
       "image_class_name": null,
       "publication_status": "published",
@@ -4283,7 +4283,7 @@
       "featured_rank": 0,
       "sort_order": 66,
       "created_at": "2026-12-05T10:18:12.215472+00:00",
-      "updated_at": "2026-12-05T10:18:12.215472+00:00",
+      "updated_at": "2026-12-05T10:39:28.057+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -4315,10 +4315,10 @@
           "created_at": "2026-12-05T10:18:12.392736+00:00",
           "is_primary": true,
           "product_id": "6f8342b5-b547-4ff6-85f2-3e3c7924f088",
-          "public_url": "/Spiritica/yuzu.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/spiritica-yuzu-yakuza/Spiritica/yuzu.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:12.392736+00:00",
-          "storage_path": "/Spiritica/yuzu.png"
+          "storage_path": "products/spiritica-yuzu-yakuza/Spiritica/yuzu.png"
         }
       ]
     },
@@ -4337,7 +4337,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Spiritica/MangoMavcuma.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/spiritica-mango-macumba/Spiritica/MangoMavcuma.png",
       "image_alt": "Mango Macumba",
       "image_class_name": null,
       "publication_status": "published",
@@ -4345,7 +4345,7 @@
       "featured_rank": 0,
       "sort_order": 67,
       "created_at": "2026-12-05T10:18:12.819041+00:00",
-      "updated_at": "2026-12-05T10:18:12.819041+00:00",
+      "updated_at": "2026-12-05T10:39:28.785+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -4377,10 +4377,10 @@
           "created_at": "2026-12-05T10:18:13.02889+00:00",
           "is_primary": true,
           "product_id": "4b131780-b666-4dcd-9e13-25419aa20376",
-          "public_url": "/Spiritica/MangoMavcuma.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/spiritica-mango-macumba/Spiritica/MangoMavcuma.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:13.02889+00:00",
-          "storage_path": "/Spiritica/MangoMavcuma.png"
+          "storage_path": "products/spiritica-mango-macumba/Spiritica/MangoMavcuma.png"
         }
       ]
     },
@@ -4399,7 +4399,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Spiritica/Leonarda.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/spiritica-leonarda/Spiritica/Leonarda.png",
       "image_alt": "Leonarda",
       "image_class_name": null,
       "publication_status": "published",
@@ -4407,7 +4407,7 @@
       "featured_rank": 0,
       "sort_order": 68,
       "created_at": "2026-12-05T10:18:13.44423+00:00",
-      "updated_at": "2026-12-05T10:18:13.44423+00:00",
+      "updated_at": "2026-12-05T10:39:29.31+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -4439,10 +4439,10 @@
           "created_at": "2026-12-05T10:18:13.683633+00:00",
           "is_primary": true,
           "product_id": "5ed11c4d-34e4-4a82-80c8-c21967f21834",
-          "public_url": "/Spiritica/Leonarda.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/spiritica-leonarda/Spiritica/Leonarda.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:13.683633+00:00",
-          "storage_path": "/Spiritica/Leonarda.png"
+          "storage_path": "products/spiritica-leonarda/Spiritica/Leonarda.png"
         }
       ]
     },
@@ -4461,7 +4461,7 @@
       "ingredients": "",
       "meta_volume": "50 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Spiritica/jeffrey.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/spiritica-jeffrey/Spiritica/jeffrey.png",
       "image_alt": "Jeffrey",
       "image_class_name": null,
       "publication_status": "published",
@@ -4469,7 +4469,7 @@
       "featured_rank": 0,
       "sort_order": 69,
       "created_at": "2026-12-05T10:18:14.159094+00:00",
-      "updated_at": "2026-12-05T10:18:14.159094+00:00",
+      "updated_at": "2026-12-05T10:39:29.83+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -4501,10 +4501,10 @@
           "created_at": "2026-12-05T10:18:14.334549+00:00",
           "is_primary": true,
           "product_id": "cddbe75a-7d1f-4f5d-99da-531df1beca28",
-          "public_url": "/Spiritica/jeffrey.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/spiritica-jeffrey/Spiritica/jeffrey.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:14.334549+00:00",
-          "storage_path": "/Spiritica/jeffrey.png"
+          "storage_path": "products/spiritica-jeffrey/Spiritica/jeffrey.png"
         }
       ]
     },
@@ -4523,7 +4523,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Spiritica/weona.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/spiritica-weona/Spiritica/weona.png",
       "image_alt": "Weona",
       "image_class_name": null,
       "publication_status": "published",
@@ -4531,7 +4531,7 @@
       "featured_rank": 0,
       "sort_order": 70,
       "created_at": "2026-12-05T10:18:14.773277+00:00",
-      "updated_at": "2026-12-05T10:18:14.773277+00:00",
+      "updated_at": "2026-12-05T10:39:30.432+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -4563,10 +4563,10 @@
           "created_at": "2026-12-05T10:18:14.946452+00:00",
           "is_primary": true,
           "product_id": "2b328202-523f-42df-b00d-b083b478a748",
-          "public_url": "/Spiritica/weona.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/spiritica-weona/Spiritica/weona.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:14.946452+00:00",
-          "storage_path": "/Spiritica/weona.png"
+          "storage_path": "products/spiritica-weona/Spiritica/weona.png"
         }
       ]
     },
@@ -4585,7 +4585,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Gravel/MansCologne.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-mans-cologne/Gravel/MansCologne.png",
       "image_alt": "A Man's Cologne",
       "image_class_name": null,
       "publication_status": "published",
@@ -4593,7 +4593,7 @@
       "featured_rank": 0,
       "sort_order": 71,
       "created_at": "2026-12-05T10:18:15.375654+00:00",
-      "updated_at": "2026-12-05T10:18:15.375654+00:00",
+      "updated_at": "2026-12-05T10:39:30.913+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -4625,10 +4625,10 @@
           "created_at": "2026-12-05T10:18:15.536122+00:00",
           "is_primary": true,
           "product_id": "85fee31e-4735-4b8d-a986-bc97b5196f5b",
-          "public_url": "/Gravel/MansCologne.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-mans-cologne/Gravel/MansCologne.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:15.536122+00:00",
-          "storage_path": "/Gravel/MansCologne.png"
+          "storage_path": "products/gravel-mans-cologne/Gravel/MansCologne.png"
         }
       ]
     },
@@ -4647,7 +4647,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Gravel/AcrossTheOcean.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-across-the-ocean/Gravel/AcrossTheOcean.png",
       "image_alt": "Across the Ocean",
       "image_class_name": null,
       "publication_status": "published",
@@ -4655,7 +4655,7 @@
       "featured_rank": 0,
       "sort_order": 72,
       "created_at": "2026-12-05T10:18:15.955993+00:00",
-      "updated_at": "2026-12-05T10:18:15.955993+00:00",
+      "updated_at": "2026-12-05T10:39:31.414+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -4687,10 +4687,10 @@
           "created_at": "2026-12-05T10:18:16.177893+00:00",
           "is_primary": true,
           "product_id": "c548b95c-2372-4d0b-87e1-073e9584584b",
-          "public_url": "/Gravel/AcrossTheOcean.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-across-the-ocean/Gravel/AcrossTheOcean.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:16.177893+00:00",
-          "storage_path": "/Gravel/AcrossTheOcean.png"
+          "storage_path": "products/gravel-across-the-ocean/Gravel/AcrossTheOcean.png"
         }
       ]
     },
@@ -4709,7 +4709,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Gravel/AmericanDream.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-american-dream/Gravel/AmericanDream.png",
       "image_alt": "American Dream",
       "image_class_name": null,
       "publication_status": "published",
@@ -4717,7 +4717,7 @@
       "featured_rank": 0,
       "sort_order": 73,
       "created_at": "2026-12-05T10:18:16.575261+00:00",
-      "updated_at": "2026-12-05T10:18:16.575261+00:00",
+      "updated_at": "2026-12-05T10:39:31.962+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -4749,10 +4749,10 @@
           "created_at": "2026-12-05T10:18:16.78236+00:00",
           "is_primary": true,
           "product_id": "34d739a8-120c-4d04-ab75-7dcd6f6daec9",
-          "public_url": "/Gravel/AmericanDream.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-american-dream/Gravel/AmericanDream.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:16.78236+00:00",
-          "storage_path": "/Gravel/AmericanDream.png"
+          "storage_path": "products/gravel-american-dream/Gravel/AmericanDream.png"
         }
       ]
     },
@@ -4771,7 +4771,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Gravel/46thStreet.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-46th-street/Gravel/46thStreet.png",
       "image_alt": "46th Street",
       "image_class_name": null,
       "publication_status": "published",
@@ -4779,7 +4779,7 @@
       "featured_rank": 0,
       "sort_order": 74,
       "created_at": "2026-12-05T10:18:17.222928+00:00",
-      "updated_at": "2026-12-05T10:18:17.222928+00:00",
+      "updated_at": "2026-12-05T10:39:32.464+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -4811,10 +4811,10 @@
           "created_at": "2026-12-05T10:18:17.378746+00:00",
           "is_primary": true,
           "product_id": "1f32b8f2-5704-49ff-a37c-250229919227",
-          "public_url": "/Gravel/46thStreet.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-46th-street/Gravel/46thStreet.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:17.378746+00:00",
-          "storage_path": "/Gravel/46thStreet.png"
+          "storage_path": "products/gravel-46th-street/Gravel/46thStreet.png"
         }
       ]
     },
@@ -4833,7 +4833,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Gravel/HudsonRiverNY.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-hudson-river-ny/Gravel/HudsonRiverNY.png",
       "image_alt": "Hudson River NY",
       "image_class_name": null,
       "publication_status": "published",
@@ -4841,7 +4841,7 @@
       "featured_rank": 0,
       "sort_order": 75,
       "created_at": "2026-12-05T10:18:17.828521+00:00",
-      "updated_at": "2026-12-05T10:18:17.828521+00:00",
+      "updated_at": "2026-12-05T10:39:33.011+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -4873,10 +4873,10 @@
           "created_at": "2026-12-05T10:18:17.982878+00:00",
           "is_primary": true,
           "product_id": "5825f24c-f23d-4647-8bb7-8b1f41e55ff5",
-          "public_url": "/Gravel/HudsonRiverNY.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-hudson-river-ny/Gravel/HudsonRiverNY.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:17.982878+00:00",
-          "storage_path": "/Gravel/HudsonRiverNY.png"
+          "storage_path": "products/gravel-hudson-river-ny/Gravel/HudsonRiverNY.png"
         }
       ]
     },
@@ -4895,7 +4895,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Eau de Parfum",
-      "image_src": "/Gravel/Hazel.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-hazel/Gravel/Hazel.png",
       "image_alt": "Hazel",
       "image_class_name": null,
       "publication_status": "published",
@@ -4903,7 +4903,7 @@
       "featured_rank": 0,
       "sort_order": 76,
       "created_at": "2026-12-05T10:18:18.436966+00:00",
-      "updated_at": "2026-12-05T10:18:18.436966+00:00",
+      "updated_at": "2026-12-05T10:39:33.529+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -4935,10 +4935,10 @@
           "created_at": "2026-12-05T10:18:18.616252+00:00",
           "is_primary": true,
           "product_id": "d4563192-7fd9-4a8a-80bf-d07e9d98765b",
-          "public_url": "/Gravel/Hazel.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-hazel/Gravel/Hazel.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:18.616252+00:00",
-          "storage_path": "/Gravel/Hazel.png"
+          "storage_path": "products/gravel-hazel/Gravel/Hazel.png"
         }
       ]
     },
@@ -4957,7 +4957,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Gravel/EauDEsire.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-eau-desire/Gravel/EauDEsire.png",
       "image_alt": "Eau D'Esire",
       "image_class_name": null,
       "publication_status": "published",
@@ -4965,7 +4965,7 @@
       "featured_rank": 0,
       "sort_order": 77,
       "created_at": "2026-12-05T10:18:19.218295+00:00",
-      "updated_at": "2026-12-05T10:18:19.218295+00:00",
+      "updated_at": "2026-12-05T10:39:34.035+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -4997,10 +4997,10 @@
           "created_at": "2026-12-05T10:18:19.412425+00:00",
           "is_primary": true,
           "product_id": "9cc18623-6ec0-4b51-ba6d-8637f2d1581a",
-          "public_url": "/Gravel/EauDEsire.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-eau-desire/Gravel/EauDEsire.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:19.412425+00:00",
-          "storage_path": "/Gravel/EauDEsire.png"
+          "storage_path": "products/gravel-eau-desire/Gravel/EauDEsire.png"
         }
       ]
     },
@@ -5019,7 +5019,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Gravel/EauDEvolution.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-eau-devolution/Gravel/EauDEvolution.png",
       "image_alt": "Eau D'Evolution",
       "image_class_name": null,
       "publication_status": "published",
@@ -5027,7 +5027,7 @@
       "featured_rank": 0,
       "sort_order": 78,
       "created_at": "2026-12-05T10:18:19.850452+00:00",
-      "updated_at": "2026-12-05T10:18:19.850452+00:00",
+      "updated_at": "2026-12-05T10:39:34.569+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -5059,10 +5059,10 @@
           "created_at": "2026-12-05T10:18:20.025399+00:00",
           "is_primary": true,
           "product_id": "277dd95a-94c6-470e-bf9c-d4a60c3ec796",
-          "public_url": "/Gravel/EauDEvolution.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-eau-devolution/Gravel/EauDEvolution.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:20.025399+00:00",
-          "storage_path": "/Gravel/EauDEvolution.png"
+          "storage_path": "products/gravel-eau-devolution/Gravel/EauDEvolution.png"
         }
       ]
     },
@@ -5081,7 +5081,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Gravel/EauDOminance.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-eau-dominance/Gravel/EauDOminance.png",
       "image_alt": "Eau D'Ominance",
       "image_class_name": null,
       "publication_status": "published",
@@ -5089,7 +5089,7 @@
       "featured_rank": 0,
       "sort_order": 79,
       "created_at": "2026-12-05T10:18:20.457553+00:00",
-      "updated_at": "2026-12-05T10:18:20.457553+00:00",
+      "updated_at": "2026-12-05T10:39:35.089+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -5121,10 +5121,10 @@
           "created_at": "2026-12-05T10:18:20.627782+00:00",
           "is_primary": true,
           "product_id": "9acc7088-dad2-441e-ae68-e00dac594d71",
-          "public_url": "/Gravel/EauDOminance.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-eau-dominance/Gravel/EauDOminance.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:20.627782+00:00",
-          "storage_path": "/Gravel/EauDOminance.png"
+          "storage_path": "products/gravel-eau-dominance/Gravel/EauDOminance.png"
         }
       ]
     },
@@ -5143,7 +5143,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Gravel/EauDAspiration.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-eau-daspiration/Gravel/EauDAspiration.png",
       "image_alt": "Eau D'Aspiration",
       "image_class_name": null,
       "publication_status": "published",
@@ -5151,7 +5151,7 @@
       "featured_rank": 0,
       "sort_order": 80,
       "created_at": "2026-12-05T10:18:21.082722+00:00",
-      "updated_at": "2026-12-05T10:18:21.082722+00:00",
+      "updated_at": "2026-12-05T10:39:35.627+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -5183,10 +5183,10 @@
           "created_at": "2026-12-05T10:18:21.267716+00:00",
           "is_primary": true,
           "product_id": "227b8452-95f1-48b7-8b33-0fca2ac16df2",
-          "public_url": "/Gravel/EauDAspiration.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-eau-daspiration/Gravel/EauDAspiration.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:21.267716+00:00",
-          "storage_path": "/Gravel/EauDAspiration.png"
+          "storage_path": "products/gravel-eau-daspiration/Gravel/EauDAspiration.png"
         }
       ]
     },
@@ -5205,7 +5205,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Gravel/EauDEclat.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-eau-declat/Gravel/EauDEclat.png",
       "image_alt": "Eau D'Eclat",
       "image_class_name": null,
       "publication_status": "published",
@@ -5213,7 +5213,7 @@
       "featured_rank": 0,
       "sort_order": 81,
       "created_at": "2026-12-05T10:18:21.720774+00:00",
-      "updated_at": "2026-12-05T10:18:21.720774+00:00",
+      "updated_at": "2026-12-05T10:39:36.15+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -5245,10 +5245,10 @@
           "created_at": "2026-12-05T10:18:21.944432+00:00",
           "is_primary": true,
           "product_id": "94fa1d5d-b271-4631-bdec-f4995d1f2af6",
-          "public_url": "/Gravel/EauDEclat.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-eau-declat/Gravel/EauDEclat.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:21.944432+00:00",
-          "storage_path": "/Gravel/EauDEclat.png"
+          "storage_path": "products/gravel-eau-declat/Gravel/EauDEclat.png"
         }
       ]
     },
@@ -5267,7 +5267,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Gravel/EauDIvine.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-eau-divine/Gravel/EauDIvine.png",
       "image_alt": "Eau D'Ivine",
       "image_class_name": null,
       "publication_status": "published",
@@ -5275,7 +5275,7 @@
       "featured_rank": 0,
       "sort_order": 82,
       "created_at": "2026-12-05T10:18:22.321621+00:00",
-      "updated_at": "2026-12-05T10:18:22.321621+00:00",
+      "updated_at": "2026-12-05T10:39:36.683+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -5307,10 +5307,10 @@
           "created_at": "2026-12-05T10:18:22.587402+00:00",
           "is_primary": true,
           "product_id": "bbffa5d6-8899-4395-a384-47a96d54e055",
-          "public_url": "/Gravel/EauDIvine.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-eau-divine/Gravel/EauDIvine.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:22.587402+00:00",
-          "storage_path": "/Gravel/EauDIvine.png"
+          "storage_path": "products/gravel-eau-divine/Gravel/EauDIvine.png"
         }
       ]
     },
@@ -5329,7 +5329,7 @@
       "ingredients": "",
       "meta_volume": "100 ml",
       "meta_concentration": "Extrait de Parfum",
-      "image_src": "/Gravel/MulhollandBloom.png",
+      "image_src": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-mulholland-bloom/Gravel/MulhollandBloom.png",
       "image_alt": "Mulholland Bloom",
       "image_class_name": null,
       "publication_status": "published",
@@ -5337,7 +5337,7 @@
       "featured_rank": 0,
       "sort_order": 83,
       "created_at": "2026-12-05T10:18:23.080271+00:00",
-      "updated_at": "2026-12-05T10:18:23.080271+00:00",
+      "updated_at": "2026-12-05T10:39:37.278+00:00",
       "admin_revised_at": null,
       "product_scent_families": [
         {
@@ -5369,10 +5369,10 @@
           "created_at": "2026-12-05T10:18:23.237865+00:00",
           "is_primary": true,
           "product_id": "55959839-42d9-4d7e-ba93-e8a88304f0ce",
-          "public_url": "/Gravel/MulhollandBloom.png",
+          "public_url": "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/products/gravel-mulholland-bloom/Gravel/MulhollandBloom.png",
           "sort_order": 0,
           "updated_at": "2026-12-05T10:18:23.237865+00:00",
-          "storage_path": "/Gravel/MulhollandBloom.png"
+          "storage_path": "products/gravel-mulholland-bloom/Gravel/MulhollandBloom.png"
         }
       ]
     }

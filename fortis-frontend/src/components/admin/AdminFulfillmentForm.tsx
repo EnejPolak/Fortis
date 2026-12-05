@@ -27,12 +27,14 @@ export function AdminFulfillmentForm({
   const [trackingUrl, setTrackingUrl] = useState(initialTracking);
   const [pending, setPending] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (pending) return;
     setPending(true);
     setMsg(null);
+    setError(null);
 
     try {
       const res = await fetch("/api/admin/orders/fulfillment", {
@@ -42,25 +44,27 @@ export function AdminFulfillmentForm({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setMsg(data.error ?? "Posodobitev ni uspela.");
+        setError(data.error ?? "Posodobitev ni uspela.");
         setPending(false);
         return;
       }
       setMsg("Shranjeno.");
       router.refresh();
     } catch {
-      setMsg("Omrežna napaka.");
+      setError("Omrežna napaka.");
     }
     setPending(false);
   }
 
   return (
-    <form className="admin-fulfillment-form" onSubmit={onSubmit}>
-      <h2 className="shop-section-title">Status izpolnitve</h2>
-      <label className="shop-label">
-        Status
+    <form
+      onSubmit={onSubmit}
+      style={{ display: "grid", gap: "0.85rem" }}
+    >
+      <label className="admin-field">
+        <span className="admin-label">Status</span>
         <select
-          className="shop-input"
+          className="admin-select"
           value={status}
           onChange={(e) => setStatus(e.target.value)}
         >
@@ -72,19 +76,20 @@ export function AdminFulfillmentForm({
         </select>
       </label>
       {fulfillment === "delivery" || status === "shipped" ? (
-        <label className="shop-label">
-          Sledilna povezava
+        <label className="admin-field">
+          <span className="admin-label">Sledilna povezava</span>
           <input
-            className="shop-input"
+            className="admin-input"
             value={trackingUrl}
             onChange={(e) => setTrackingUrl(e.target.value)}
           />
         </label>
       ) : null}
-      <button type="submit" className="shop-primary" disabled={pending}>
-        {pending ? "Shranjujem…" : "Posodobi"}
+      <button type="submit" className="admin-btn admin-btn--primary" disabled={pending}>
+        {pending ? "Shranjujem…" : "Posodobi status"}
       </button>
-      {msg ? <p className="shop-lead">{msg}</p> : null}
+      {error ? <p className="admin-banner admin-banner--error">{error}</p> : null}
+      {msg ? <p className="admin-banner admin-banner--ok">{msg}</p> : null}
     </form>
   );
 }

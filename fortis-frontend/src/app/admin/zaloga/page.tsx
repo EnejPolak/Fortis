@@ -21,6 +21,7 @@ export default async function AdminStockPage() {
     }
   >();
   const reservedByVariant = new Map<string, number>();
+  const waitingByVariant = new Map<string, number>();
 
   if (supabase) {
     const ids = products.flatMap((p) => p.variants.map((v) => v.id));
@@ -43,6 +44,19 @@ export default async function AdminStockPage() {
         reservedByVariant.set(
           row.variant_id,
           (reservedByVariant.get(row.variant_id) ?? 0) + (row.quantity ?? 0)
+        );
+      }
+
+      const { data: waiting } = await supabase
+        .from("stock_alert_subscriptions")
+        .select("variant_id")
+        .eq("status", "active")
+        .in("variant_id", ids);
+
+      for (const row of waiting ?? []) {
+        waitingByVariant.set(
+          row.variant_id,
+          (waitingByVariant.get(row.variant_id) ?? 0) + 1
         );
       }
     }
@@ -68,18 +82,22 @@ export default async function AdminStockPage() {
         reserved,
         physical: available + reserved,
         exists: Boolean(inv),
+        waitingSubscribers: waitingByVariant.get(variant.id) ?? 0,
       };
     })
   );
 
   return (
     <div>
-      <h1 className="shop-title">Zaloga in cene</h1>
-      <p className="shop-lead">
-        Katalog ostane v kodi. Tukaj vpišete razpoložljivo zalogo (brez aktivnih
-        rezervacij), SKU in aktivnost. Rezervacije se ob spremembi zaloge ne
-        prepišejo.
-      </p>
+      <div className="admin-page-header">
+        <div className="admin-page-header-text">
+          <h1 className="admin-title">Zaloga</h1>
+          <p className="admin-lead">
+            Razpoložljive količine, rezervacije, aktivnost variant in čakajoča
+            obvestila o zalogi.
+          </p>
+        </div>
+      </div>
       <AdminInventoryTable rows={rows} />
     </div>
   );

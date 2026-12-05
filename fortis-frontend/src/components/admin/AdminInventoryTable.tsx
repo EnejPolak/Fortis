@@ -1,9 +1,11 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useMemo, useState } from "react";
-import { formatEurFromCents } from "@/lib/commerce/money";
+import { Search } from "lucide-react";
 import { AdminStockForm } from "@/components/admin/AdminStockForm";
+import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 
 export type AdminInventoryRow = {
   variantId: string;
@@ -16,24 +18,32 @@ export type AdminInventoryRow = {
   sku: string;
   unitCentsOverride: number | null;
   isActive: boolean;
-  /** Free stock (product_inventory.stock_quantity) — excludes active reservations */
   available: number;
   reserved: number;
-  /** available + reserved */
   physical: number;
   exists: boolean;
+  waitingSubscribers: number;
 };
+
+type AvailabilityFilter = "all" | "low" | "soldout" | "waiting";
+type ActiveFilter = "all" | "active" | "inactive";
 
 export function AdminInventoryTable({ rows }: { rows: AdminInventoryRow[] }) {
   const [q, setQ] = useState("");
-  const [onlyZero, setOnlyZero] = useState(false);
-  const [onlyInactive, setOnlyInactive] = useState(false);
+  const [availability, setAvailability] = useState<AvailabilityFilter>("all");
+  const [activeFilter, setActiveFilter] = useState<ActiveFilter>("all");
+  const [editing, setEditing] = useState<AdminInventoryRow | null>(null);
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return rows.filter((row) => {
-      if (onlyZero && row.available > 0) return false;
-      if (onlyInactive && row.isActive) return false;
+      if (availability === "soldout" && row.available > 0) return false;
+      if (availability === "low" && !(row.available > 0 && row.available <= 2)) {
+        return false;
+      }
+      if (availability === "waiting" && row.waitingSubscribers <= 0) return false;
+      if (activeFilter === "active" && !row.isActive) return false;
+      if (activeFilter === "inactive" && row.isActive) return false;
       if (!needle) return true;
       const hay = [
         row.brand,
@@ -47,111 +57,253 @@ export function AdminInventoryTable({ rows }: { rows: AdminInventoryRow[] }) {
         .toLowerCase();
       return hay.includes(needle);
     });
-  }, [rows, q, onlyZero, onlyInactive]);
+  }, [rows, q, availability, activeFilter]);
+
+  const filtersActive =
+    q.trim() !== "" || availability !== "all" || activeFilter !== "all";
 
   return (
     <div>
-      <div className="admin-inventory-toolbar">
-        <label className="shop-label admin-search-label">
-          Iskanje
+      <div className="admin-toolbar">
+        <div className="admin-search">
+          <Search aria-hidden />
           <input
-            className="shop-input"
+            className="admin-input"
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Parfum, znamka, SKU, variant…"
+            placeholder="Išči parfum, znamko, SKU…"
             autoComplete="off"
+            aria-label="Iskanje"
           />
+        </div>
+        <label className="admin-toolbar-field">
+          <span className="admin-label">Razpoložljivost</span>
+          <select
+            className="admin-select"
+            value={availability}
+            onChange={(e) =>
+              setAvailability(e.target.value as AvailabilityFilter)
+            }
+          >
+            <option value="all">Vse</option>
+            <option value="low">Nizka zaloga (1–2)</option>
+            <option value="soldout">Razprodano (0)</option>
+            <option value="waiting">S čakajočimi obvestili</option>
+          </select>
         </label>
-        <label className="admin-check">
-          <input
-            type="checkbox"
-            checked={onlyZero}
-            onChange={(e) => setOnlyZero(e.target.checked)}
-          />
-          Samo razpoložljivo = 0
+        <label className="admin-toolbar-field">
+          <span className="admin-label">Aktivnost</span>
+          <select
+            className="admin-select"
+            value={activeFilter}
+            onChange={(e) => setActiveFilter(e.target.value as ActiveFilter)}
+          >
+            <option value="all">Vse</option>
+            <option value="active">Aktivni</option>
+            <option value="inactive">Neaktivni</option>
+          </select>
         </label>
-        <label className="admin-check">
-          <input
-            type="checkbox"
-            checked={onlyInactive}
-            onChange={(e) => setOnlyInactive(e.target.checked)}
-          />
-          Samo neaktivni
-        </label>
-        <p className="admin-muted">
-          Prikaži {filtered.length} / {rows.length}
+        {filtersActive ? (
+          <button
+            type="button"
+            className="admin-btn admin-btn--ghost admin-btn--sm"
+            onClick={() => {
+              setQ("");
+              setAvailability("all");
+              setActiveFilter("all");
+            }}
+          >
+            Počisti filtre
+          </button>
+        ) : null}
+        <p className="admin-toolbar-count">
+          {filtered.length} / {rows.length}
         </p>
       </div>
 
-      <div className="admin-table-wrap">
-        <table className="admin-table">
-          <thead>
-            <tr>
-              <th>Izdelek</th>
-              <th>Cena</th>
-              <th>Fizično</th>
-              <th>Rezervirano</th>
-              <th>Na voljo</th>
-              <th>Uredi</th>
-            </tr>
-          </thead>
-          <tbody>
+      {filtered.length === 0 ? (
+        <div className="admin-empty admin-section">
+          <p>Ni rezultatov za izbrane filtre.</p>
+        </div>
+      ) : (
+        <>
+          <div className="admin-table-wrap admin-desktop-only">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Izdelek</th>
+                  <th>Volumen</th>
+                  <th>SKU</th>
+                  <th data-align="right">Fizično</th>
+                  <th data-align="right">Rezervirano</th>
+                  <th data-align="right">Na voljo</th>
+                  <th data-align="right">Čakajoči</th>
+                  <th>Status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((row) => (
+                  <tr key={row.variantId} className="admin-row-stock">
+                    <td>
+                      <div className="admin-product-cell">
+                        <div className="admin-thumb">
+                          {row.imageSrc ? (
+                            <Image
+                              src={row.imageSrc}
+                              alt=""
+                              fill
+                              sizes="48px"
+                              quality={85}
+                              className="admin-thumb-img"
+                            />
+                          ) : null}
+                        </div>
+                        <div className="admin-product-text">
+                          <span className="admin-product-name">
+                            {row.brand} — {row.name}
+                          </span>
+                          <span className="admin-product-sub">{row.slug}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td>{row.volumeLabel}</td>
+                    <td>{row.sku || "—"}</td>
+                    <td data-align="right" className="admin-num">
+                      {row.exists ? row.physical : "—"}
+                    </td>
+                    <td data-align="right" className="admin-num">
+                      {row.exists ? row.reserved : "—"}
+                    </td>
+                    <td
+                      data-align="right"
+                      className={`admin-num ${
+                        row.available <= 0
+                          ? "admin-stock-out"
+                          : row.available <= 2
+                            ? "admin-stock-warn"
+                            : ""
+                      }`}
+                    >
+                      {row.exists ? row.available : "—"}
+                    </td>
+                    <td data-align="right" className="admin-num">
+                      {row.waitingSubscribers > 0 ? (
+                        <Link
+                          href={`/admin/zaloga/obvestila/${encodeURIComponent(row.variantId)}`}
+                          className="admin-link"
+                        >
+                          {row.waitingSubscribers}
+                        </Link>
+                      ) : (
+                        "0"
+                      )}
+                    </td>
+                    <td>
+                      <AdminStatusBadge
+                        tone={row.isActive ? "active" : "inactive"}
+                      >
+                        {row.isActive ? "Aktiven" : "Neaktiven"}
+                      </AdminStatusBadge>
+                    </td>
+                    <td>
+                      <div className="admin-row-actions">
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn--secondary admin-btn--sm"
+                          onClick={() => setEditing(row)}
+                        >
+                          Uredi zalogo
+                        </button>
+                        <Link
+                          href={`/admin/zaloga/obvestila/${encodeURIComponent(row.variantId)}`}
+                          className="admin-btn admin-btn--ghost admin-btn--sm"
+                        >
+                          Obvestila
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="admin-mobile-list admin-mobile-only">
             {filtered.map((row) => (
-              <tr key={row.variantId}>
-                <td data-label="Izdelek">
-                  <div className="admin-product-cell">
-                    <div className="admin-product-thumb">
-                      <Image
-                        src={row.imageSrc}
-                        alt=""
-                        fill
-                        sizes="(max-width: 768px) 96px, 128px"
-                        quality={92}
-                        className="admin-product-thumb-img"
-                      />
-                    </div>
-                    <div className="admin-product-text">
-                      <strong>
-                        {row.brand} — {row.name}
-                      </strong>
-                      <br />
-                      <span className="admin-muted">
-                        {row.volumeLabel} · {row.variantId}
-                        {row.sku ? ` · SKU ${row.sku}` : ""}
-                        {!row.isActive ? " · neaktiven" : ""}
-                        {!row.exists ? " · ni vpisano" : ""}
-                      </span>
-                    </div>
+              <div key={row.variantId} className="admin-mobile-card">
+                <div className="admin-thumb">
+                  {row.imageSrc ? (
+                    <Image
+                      src={row.imageSrc}
+                      alt=""
+                      fill
+                      sizes="48px"
+                      className="admin-thumb-img"
+                    />
+                  ) : null}
+                </div>
+                <div className="admin-mobile-card-body">
+                  <span className="admin-product-name">
+                    {row.brand} — {row.name}
+                  </span>
+                  <div className="admin-mobile-card-meta">
+                    <span>{row.volumeLabel}</span>
+                    <span
+                      className={`admin-num ${
+                        row.available <= 0 ? "admin-stock-out" : ""
+                      }`}
+                    >
+                      Na voljo {row.exists ? row.available : "—"}
+                    </span>
+                    <span>Čakajoči {row.waitingSubscribers}</span>
+                    <AdminStatusBadge
+                      tone={row.isActive ? "active" : "inactive"}
+                    >
+                      {row.isActive ? "Aktiven" : "Neaktiven"}
+                    </AdminStatusBadge>
                   </div>
-                </td>
-                <td data-label="Cena">
-                  {formatEurFromCents(row.catalogueCents)}
-                  {row.unitCentsOverride != null
-                    ? ` → ${formatEurFromCents(row.unitCentsOverride)}`
-                    : ""}
-                </td>
-                <td data-label="Fizično">{row.exists ? row.physical : "—"}</td>
-                <td data-label="Rezervirano">{row.exists ? row.reserved : "—"}</td>
-                <td data-label="Na voljo">{row.exists ? row.available : "—"}</td>
-                <td data-label="Uredi">
-                  <AdminStockForm
-                    variantId={row.variantId}
-                    slug={row.slug}
-                    catalogueCents={row.catalogueCents}
-                    initialStock={row.available}
-                    initialActive={row.isActive}
-                    initialSku={row.sku}
-                    initialOverrideCents={row.unitCentsOverride}
-                    exists={row.exists}
-                    reserved={row.reserved}
-                  />
-                </td>
-              </tr>
+                </div>
+                <div className="admin-row-actions">
+                  <button
+                    type="button"
+                    className="admin-btn admin-btn--secondary admin-btn--sm"
+                    onClick={() => setEditing(row)}
+                  >
+                    Uredi
+                  </button>
+                  <Link
+                    href={`/admin/zaloga/obvestila/${encodeURIComponent(row.variantId)}`}
+                    className="admin-btn admin-btn--ghost admin-btn--sm"
+                  >
+                    Obvestila
+                  </Link>
+                </div>
+              </div>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </div>
+        </>
+      )}
+
+      {editing ? (
+        <AdminStockForm
+          open
+          onClose={() => setEditing(null)}
+          variantId={editing.variantId}
+          slug={editing.slug}
+          brand={editing.brand}
+          name={editing.name}
+          volumeLabel={editing.volumeLabel}
+          catalogueCents={editing.catalogueCents}
+          initialStock={editing.available}
+          initialActive={editing.isActive}
+          initialSku={editing.sku}
+          initialOverrideCents={editing.unitCentsOverride}
+          exists={editing.exists}
+          reserved={editing.reserved}
+        />
+      ) : null}
     </div>
   );
 }

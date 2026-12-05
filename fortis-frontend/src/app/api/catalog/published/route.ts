@@ -65,7 +65,8 @@ export async function GET() {
       { ok: true as const, entries, products: list },
       {
         headers: {
-          "Cache-Control": "public, s-maxage=30, stale-while-revalidate=120",
+          "Cache-Control":
+            "public, max-age=60, s-maxage=300, stale-while-revalidate=3600",
         },
       }
     );

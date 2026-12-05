@@ -13,10 +13,11 @@ Authoritative sellable stock lives in `product_inventory` (`unit_cents` override
 ## Migrations
 
 ```bash
-npm run db:migrate          # 003 → 004 → 005
-ONLY=005 npm run db:migrate # when 003/004 already applied
+npm run db:migrate          # 003 → … → 008
+ONLY=008 npm run db:migrate # when earlier migrations already applied
 npm run db:seed-inventory   # missing variants → stock_quantity=0 (no overwrite)
 npm run test:inventory-flow
+npm run test:stock-alerts   # requires EMAIL_TEST_RECIPIENT + DB
 ```
 
 SQL files:
@@ -24,6 +25,9 @@ SQL files:
 1. `supabase/migrations/003_perfume_commerce.sql`
 2. `supabase/migrations/004_commerce_hardening.sql`
 3. `supabase/migrations/005_inventory_rls_hardening.sql`
+4. `supabase/migrations/006_admin_allowlist_guard.sql`
+5. `supabase/migrations/007_catalog_tables.sql`
+6. `supabase/migrations/008_stock_alerts.sql` — back-in-stock subscriptions + jobs
 
 Do **not** invent production stock. Enter real counts in `/admin/zaloga`, for example:
 
@@ -61,7 +65,27 @@ Success URL is **not** proof of payment — confirmation page polls `/api/orders
 1. Set `RESEND_API_KEY` and `EMAIL_FROM` (verified domain).
 2. Messages are written to `email_outbox` (deduped by `dedupe_key`).
 3. Cron `/api/cron/commerce` retries failed/pending rows.
-4. Missing credentials → rows marked `skipped` (order/payment still succeed).
+4. Missing credentials → row stays `pending` (recoverable; not falsely marked sent).
+5. Set `EMAIL_TEST_RECIPIENT` in development — all mail is redirected there.
+
+## Back-in-stock alerts
+
+- Storefront: sold-out published variants show **Obvesti me** (`PurchaseBlock` + dialog).
+- Subscriptions target an exact `variant_id` (`stock_alert_subscriptions`).
+- Guests / unverified emails receive a confirmation message; matching verified account emails activate immediately.
+- Restock jobs (`stock_alert_jobs`) are enqueued on admin stock adjust, reservation release, product publish, and cron reconcile — never from a DB trigger.
+- Cron processes jobs → outbox → Resend. Subscription becomes `notified` only after the provider accepts the send.
+- If stock sells out again before delivery, the outbox row is deferred (`pending`), not sent stale.
+- Admin: `/admin/zaloga` shows waiting counts; `/admin/zaloga/obvestila/[variantId]` lists states (ADMIN_EMAILS only).
+- Account: `/racun/obvestila` lists the signed-in customer’s own subscriptions.
+- These alerts are not marketing / newsletter opt-ins.
+
+Deploy checklist:
+
+1. `ONLY=008 npm run db:migrate`
+2. `CRON_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `NEXT_PUBLIC_SITE_URL`
+3. Keep `EMAIL_TEST_RECIPIENT` set until go-live
+4. Schedule `GET /api/cron/commerce` every 10–15 minutes
 
 ## Cron
 
@@ -72,9 +96,9 @@ Authorization: Bearer $CRON_SECRET
 GET /api/cron/commerce
 ```
 
-Releases stale inventory reservations and drains the email outbox.
+Releases stale inventory reservations, reconciles/processes stock-alert jobs, and drains the email outbox.
 
-Vercel: configure a Cron Job hitting that path every 15–30 minutes.
+Vercel: configure a Cron Job hitting that path every 10–15 minutes.
 
 ## Delivery
 
