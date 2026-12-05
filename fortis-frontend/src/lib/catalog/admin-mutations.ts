@@ -38,6 +38,8 @@ export const productUpsertSchema = z.object({
   publicationStatus: z.enum(["draft", "published", "archived"]),
   isFeatured: z.boolean().default(false),
   featuredRank: z.number().int().min(0).max(9999).default(0),
+  isHomepageBestseller: z.boolean().default(false),
+  homepageBestsellerRank: z.number().int().min(0).max(9999).default(0),
   sortOrder: z.number().int().min(0).max(99999).default(0),
   variants: z
     .array(
@@ -74,6 +76,7 @@ export function validatePublishRequirements(input: ProductUpsertInput): string[]
 }
 
 export function revalidateCatalogPaths(slug?: string) {
+  revalidatePath("/");
   revalidatePath("/kolekcija");
   revalidatePath("/sitemap.xml");
   revalidatePath("/api/catalog/published");
@@ -144,6 +147,8 @@ export async function upsertProduct(input: ProductUpsertInput) {
     publication_status: input.publicationStatus,
     is_featured: input.isFeatured,
     featured_rank: input.featuredRank,
+    is_homepage_bestseller: input.isHomepageBestseller,
+    homepage_bestseller_rank: input.homepageBestsellerRank,
     sort_order: input.sortOrder,
     updated_at: now,
     admin_revised_at: now,
@@ -335,6 +340,71 @@ export const brandUpsertSchema = z.object({
   sortOrder: z.number().int().min(0).default(0),
   isActive: z.boolean().default(true),
 });
+
+/**
+ * Replace the manual homepage bestsellers list (max 4).
+ * Order of productIds becomes homepage_bestseller_rank (0..n).
+ */
+export async function replaceHomepageBestsellers(productIds: string[]) {
+  const supabase = getServiceSupabase();
+  if (!supabase) throw new Error("Supabase ni na voljo.");
+
+  const uniqueIds = [...new Set(productIds.filter(Boolean))];
+  if (uniqueIds.length > 4) {
+    return {
+      ok: false as const,
+      error: "Na domači strani so lahko največ 4 parfumi.",
+      status: 400,
+    };
+  }
+
+  if (uniqueIds.length) {
+    const { data: rows, error } = await supabase
+      .from("products")
+      .select("id, publication_status")
+      .in("id", uniqueIds);
+    if (error) {
+      return { ok: false as const, error: error.message, status: 500 };
+    }
+    const found = new Set((rows ?? []).map((r) => r.id));
+    for (const id of uniqueIds) {
+      if (!found.has(id)) {
+        return { ok: false as const, error: "Izdelek ne obstaja.", status: 404 };
+      }
+    }
+  }
+
+  const now = new Date().toISOString();
+
+  const { error: clearError } = await supabase
+    .from("products")
+    .update({
+      is_homepage_bestseller: false,
+      homepage_bestseller_rank: 0,
+      updated_at: now,
+    })
+    .eq("is_homepage_bestseller", true);
+  if (clearError) {
+    return { ok: false as const, error: clearError.message, status: 500 };
+  }
+
+  for (const [index, id] of uniqueIds.entries()) {
+    const { error } = await supabase
+      .from("products")
+      .update({
+        is_homepage_bestseller: true,
+        homepage_bestseller_rank: index,
+        updated_at: now,
+      })
+      .eq("id", id);
+    if (error) {
+      return { ok: false as const, error: error.message, status: 500 };
+    }
+  }
+
+  revalidateCatalogPaths();
+  return { ok: true as const, productIds: uniqueIds };
+}
 
 export async function upsertBrand(input: z.infer<typeof brandUpsertSchema>) {
   const supabase = getServiceSupabase();

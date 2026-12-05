@@ -19,6 +19,7 @@ import {
   Package,
   Settings,
   ShoppingBag,
+  Sparkles,
   Tags,
   UserRound,
   X,
@@ -31,6 +32,7 @@ const ICONS = {
   "/admin/narocila": ShoppingBag,
   "/admin/zaloga": Boxes,
   "/admin/izdelki": Package,
+  "/admin/najbolj-prodajani": Sparkles,
   "/admin/znamke": Tags,
   "/admin/nastavitve": Settings,
 } as const;
@@ -60,6 +62,9 @@ function crumbsForPath(pathname: string): Array<{ href?: string; label: string }
     ];
   }
   if (pathname === "/admin/izdelki") return [{ label: "Izdelki" }];
+  if (pathname === "/admin/najbolj-prodajani") {
+    return [{ label: "Najbolj prodajani" }];
+  }
   if (pathname === "/admin/znamke") return [{ label: "Znamke" }];
   if (pathname === "/admin/nastavitve") return [{ label: "Nastavitve" }];
   return [{ label: "Skrbništvo" }];

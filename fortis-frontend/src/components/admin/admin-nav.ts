@@ -3,6 +3,7 @@ export const ADMIN_NAV_LINKS = [
   { href: "/admin/narocila", label: "Naročila" },
   { href: "/admin/zaloga", label: "Zaloga" },
   { href: "/admin/izdelki", label: "Izdelki" },
+  { href: "/admin/najbolj-prodajani", label: "Najbolj prodajani" },
   { href: "/admin/znamke", label: "Znamke" },
   { href: "/admin/nastavitve", label: "Nastavitve" },
 ] as const;

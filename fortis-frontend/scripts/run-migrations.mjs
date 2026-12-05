@@ -46,6 +46,7 @@ const FILES = [
   "007_catalog_tables.sql",
   "008_stock_alerts.sql",
   "009_admin_push_notifications.sql",
+  "010_homepage_bestsellers.sql",
 ];
 
 /** Optional: ONLY=005 npm run db:migrate */

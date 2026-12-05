@@ -12,29 +12,34 @@ export type KolekcijaBrandGroup = {
   items: KolekcijaItem[];
 };
 
-/** Group consecutive items by brand. Pass display meta from DB when available. */
+/**
+ * Group all products of the same brand into one kolekcija section.
+ * Consecutive-only grouping split brands when catalogue sort interleaves them
+ * (e.g. Art Brüt → Kinetic → Art Brüt), leaving Disko Disko alone.
+ */
 export function groupKolekcijaItemsByBrand(
   items: KolekcijaItem[],
   metaByBrand?: Map<string, KolekcijaBrandMeta>
 ): KolekcijaBrandGroup[] {
-  const groups: KolekcijaBrandGroup[] = [];
+  const brandOrder: string[] = [];
+  const itemsByBrand = new Map<string, KolekcijaItem[]>();
 
   for (const item of items) {
-    const last = groups[groups.length - 1];
-    const meta =
-      metaByBrand?.get(item.brand) ?? {
-        displayName: item.brand.toUpperCase(),
-      };
-    if (last && last.brand === item.brand) {
-      last.items.push(item);
+    const existing = itemsByBrand.get(item.brand);
+    if (existing) {
+      existing.push(item);
     } else {
-      groups.push({
-        brand: item.brand,
-        meta,
-        items: [item],
-      });
+      brandOrder.push(item.brand);
+      itemsByBrand.set(item.brand, [item]);
     }
   }
 
-  return groups;
+  return brandOrder.map((brand) => ({
+    brand,
+    meta:
+      metaByBrand?.get(brand) ?? {
+        displayName: brand.toUpperCase(),
+      },
+    items: itemsByBrand.get(brand) ?? [],
+  }));
 }

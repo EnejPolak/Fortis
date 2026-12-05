@@ -45,6 +45,8 @@ import {
   customerOrderStatus,
   isCustomerAccountVisiblePaymentStatus,
 } from "@/lib/commerce/customer-order-status";
+import { formatStorefrontPriceLabel } from "@/lib/catalog/homepage-bestsellers";
+import { groupKolekcijaItemsByBrand } from "@/data/kolekcija-brands";
 
 /** Pure-logic suite — no Stripe/Supabase credentials required. */
 
@@ -504,6 +506,44 @@ function testCustomerOrderStatusMapper() {
   );
 }
 
+function testHomepageStorefrontPriceLabel() {
+  assert.match(formatStorefrontPriceLabel(18900, 18900), /189/);
+  assert.doesNotMatch(formatStorefrontPriceLabel(18900, 18900), /^Od /);
+  assert.match(formatStorefrontPriceLabel(9800, 18900), /^Od /);
+}
+
+function testKolekcijaBrandGroupingMergesSplitBrands() {
+  const items = [
+    {
+      slug: "art-a",
+      imageSrc: "/a.jpg",
+      alt: "A",
+      brand: "Art Brüt",
+      name: "Alpha",
+    },
+    {
+      slug: "kinetic-a",
+      imageSrc: "/k.jpg",
+      alt: "K",
+      brand: "Kinetic",
+      name: "Aura",
+    },
+    {
+      slug: "disko-disko",
+      imageSrc: "/d.jpg",
+      alt: "D",
+      brand: "Art Brüt",
+      name: "Disko Disko",
+    },
+  ];
+  const groups = groupKolekcijaItemsByBrand(items);
+  assert.equal(groups.length, 2);
+  assert.equal(groups[0]?.brand, "Art Brüt");
+  assert.equal(groups[0]?.items.length, 2);
+  assert.equal(groups[0]?.items[1]?.slug, "disko-disko");
+  assert.equal(groups[1]?.brand, "Kinetic");
+}
+
 function testCustomerAccountPaymentVisibility() {
   // Visible: successful payment and post-payment refund states.
   assert.equal(isCustomerAccountVisiblePaymentStatus("paid"), true);
@@ -554,6 +594,8 @@ async function run() {
   testRestockTransitionGate();
   testCustomerOrderStatusMapper();
   testCustomerAccountPaymentVisibility();
+  testHomepageStorefrontPriceLabel();
+  testKolekcijaBrandGroupingMergesSplitBrands();
   testFulfillmentTransitions();
   testRateLimit();
   testPaymentStatusRaceLogic();

@@ -81,10 +81,6 @@ export function AdminProductEditor({ brands, product }: Props) {
   const [publicationStatus, setPublicationStatus] = useState(
     product?.publicationStatus ?? "draft"
   );
-  const [isFeatured, setIsFeatured] = useState(product?.isFeatured ?? false);
-  const [featuredRank, setFeaturedRank] = useState(
-    String(product?.featuredRank ?? 0)
-  );
   const [variants, setVariants] = useState<VariantDraft[]>(() => toDrafts(product));
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
   const [showAdvancedImage, setShowAdvancedImage] = useState(false);
@@ -174,8 +170,11 @@ export function AdminProductEditor({ brands, product }: Props) {
       imageAlt,
       families,
       publicationStatus,
-      isFeatured,
-      featuredRank: Number.parseInt(featuredRank, 10) || 0,
+      // Preserve homepage / featured flags — managed on /admin/najbolj-prodajani
+      isFeatured: product?.isFeatured ?? false,
+      featuredRank: product?.featuredRank ?? 0,
+      isHomepageBestseller: product?.isHomepageBestseller ?? false,
+      homepageBestsellerRank: product?.homepageBestsellerRank ?? 0,
       variants: parsedVariants,
     };
 
@@ -254,6 +253,33 @@ export function AdminProductEditor({ brands, product }: Props) {
           <section className="admin-section">
             <h2 className="admin-section-title">Osnovni podatki</h2>
             <div className="admin-form-grid">
+              <label className="admin-field admin-form-span-2">
+                <span className="admin-label">Kolekcija</span>
+                <select
+                  className="admin-select"
+                  value={brandId}
+                  onChange={(e) => {
+                    setBrandId(e.target.value);
+                    markDirty();
+                  }}
+                  required
+                >
+                  <option value="" disabled>
+                    Izberi kolekcijo…
+                  </option>
+                  {brands
+                    .filter((b) => b.isActive || b.id === brandId)
+                    .map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.displayName || b.name}
+                      </option>
+                    ))}
+                </select>
+                <span className="admin-helper">
+                  Kam sodi ta parfum na strani Kolekcija (npr. Art Brüt, Kinetic
+                  Parfums). Vsi parfumi iste kolekcije so skupaj.
+                </span>
+              </label>
               <label className="admin-field">
                 <span className="admin-label">Ime</span>
                 <input
@@ -264,21 +290,6 @@ export function AdminProductEditor({ brands, product }: Props) {
                 />
               </label>
               <label className="admin-field">
-                <span className="admin-label">Znamka</span>
-                <select
-                  className="admin-select"
-                  value={brandId}
-                  onChange={(e) => setBrandId(e.target.value)}
-                  required
-                >
-                  {brands.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="admin-field admin-form-span-2">
                 <span className="admin-label">Slug</span>
                 <input
                   className="admin-input"
@@ -623,35 +634,15 @@ export function AdminProductEditor({ brands, product }: Props) {
           </section>
 
           <section className="admin-section">
-            <h2 className="admin-section-title">Izbor Fortis</h2>
-            <label className="admin-check">
-              <input
-                type="checkbox"
-                checked={isFeatured}
-                onChange={(e) => {
-                  setIsFeatured(e.target.checked);
-                  markDirty();
-                }}
-              />
-              Prikaži v izboru
-            </label>
-            {isFeatured ? (
-              <label className="admin-field" style={{ marginTop: "0.75rem" }}>
-                <span className="admin-label">Vrstni red</span>
-                <input
-                  className="admin-input admin-num"
-                  type="number"
-                  min={0}
-                  value={featuredRank}
-                  onChange={(e) => setFeaturedRank(e.target.value)}
-                />
-                <span className="admin-helper">Manjša številka = prej.</span>
-              </label>
-            ) : (
-              <p className="admin-helper">
-                Izbor se prikaže na domači strani, kjer je omogočen.
-              </p>
-            )}
+            <h2 className="admin-section-title">Domača stran</h2>
+            <p className="admin-helper">
+              Izbor »Najbolj prodajani« urejaš po imenih znamk in parfumov na
+              strani{" "}
+              <Link href="/admin/najbolj-prodajani" className="admin-link">
+                Najbolj prodajani
+              </Link>
+              .
+            </p>
           </section>
         </aside>
       </div>

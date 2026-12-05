@@ -191,6 +191,34 @@ export async function listFeaturedProducts(): Promise<CatalogProduct[]> {
   return (data ?? []).map((row) => mapProduct(row as never));
 }
 
+/**
+ * Manual homepage bestsellers — published, active brand, eligible active variants.
+ * Ordered by homepage_bestseller_rank. Does not invent rankings from sales.
+ */
+export async function listHomepageBestsellers(
+  limit = 4
+): Promise<CatalogProduct[]> {
+  const supabase = requireService();
+  const { data, error } = await supabase
+    .from("products")
+    .select(PRODUCT_SELECT)
+    .eq("publication_status", "published")
+    .eq("is_homepage_bestseller", true)
+    .order("homepage_bestseller_rank")
+    .order("name")
+    .limit(Math.max(1, Math.min(limit, 4)) * 3);
+  if (error) throw new CatalogUnavailableError(error.message);
+
+  return (data ?? [])
+    .map((row) => mapProduct(row as never))
+    .filter(
+      (product) =>
+        product.brandIsActive &&
+        product.variants.some((v) => v.isActive && v.unitCents > 0)
+    )
+    .slice(0, Math.max(0, Math.min(limit, 4)));
+}
+
 export async function catalogHasRows(): Promise<boolean> {
   const supabase = getServiceSupabase();
   if (!supabase) return false;

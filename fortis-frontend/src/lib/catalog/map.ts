@@ -66,6 +66,8 @@ type ProductRow = {
   publication_status: string;
   is_featured: boolean;
   featured_rank: number;
+  is_homepage_bestseller?: boolean;
+  homepage_bestseller_rank?: number;
   sort_order: number;
   updated_at: string;
   brands?: BrandRow | BrandRow[] | null;
@@ -178,7 +180,10 @@ export function mapProduct(row: ProductRow): CatalogProduct {
     publicationStatus: publicationStatus(row.publication_status),
     isFeatured: row.is_featured,
     featuredRank: row.featured_rank,
+    isHomepageBestseller: Boolean(row.is_homepage_bestseller),
+    homepageBestsellerRank: row.homepage_bestseller_rank ?? 0,
     sortOrder: row.sort_order,
+    brandIsActive: brand?.is_active !== false,
     families: mapFamilies(row.product_scent_families),
     variants,
     images,
@@ -206,6 +211,8 @@ export function mapListItem(product: CatalogProduct): CatalogListItem {
     updatedAt: product.updatedAt,
     isFeatured: product.isFeatured,
     featuredRank: product.featuredRank,
+    isHomepageBestseller: product.isHomepageBestseller,
+    homepageBestsellerRank: product.homepageBestsellerRank,
   };
 }
 
@@ -213,7 +220,8 @@ export const PRODUCT_SELECT = `
   id, brand_id, slug, name, alt, short_description, description,
   notes, notes_top, notes_heart, notes_base, ingredients,
   meta_volume, meta_concentration, image_src, image_alt, image_class_name,
-  publication_status, is_featured, featured_rank, sort_order, updated_at,
+  publication_status, is_featured, featured_rank,
+  is_homepage_bestseller, homepage_bestseller_rank, sort_order, updated_at,
   brands ( id, name, slug, display_name, description, logo_path, sort_order, is_active, updated_at ),
   product_variants ( id, product_id, slug, volume_label, volume_key, concentration, sku, unit_cents, currency, is_active, sort_order ),
   product_images ( id, product_id, storage_path, public_url, alt_text, sort_order, is_primary ),

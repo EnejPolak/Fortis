@@ -63,7 +63,10 @@ export type CatalogProduct = {
   publicationStatus: PublicationStatus;
   isFeatured: boolean;
   featuredRank: number;
+  isHomepageBestseller: boolean;
+  homepageBestsellerRank: number;
   sortOrder: number;
+  brandIsActive: boolean;
   families: ScentFamilySlug[];
   variants: CatalogVariant[];
   images: CatalogProductImage[];
@@ -90,4 +93,6 @@ export type CatalogListItem = {
   updatedAt: string;
   isFeatured: boolean;
   featuredRank: number;
+  isHomepageBestseller: boolean;
+  homepageBestsellerRank: number;
 };
