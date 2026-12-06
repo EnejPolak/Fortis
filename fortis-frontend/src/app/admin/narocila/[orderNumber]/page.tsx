@@ -103,16 +103,14 @@ export default async function AdminOrderDetailPage({
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span className="admin-muted">Vmesna vsota</span>
+              <span className="admin-muted">Znesek izdelkov</span>
               <span className="admin-num">
                 {formatEurFromCents(order.subtotal_cents)}
               </span>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
               <span className="admin-muted">
-                {order.fulfillment === "pickup"
-                  ? "Osebni prevzem"
-                  : order.shipping_service_label || "Dostava"}
+                {order.fulfillment === "pickup" ? "Osebni prevzem" : "Dostava"}
               </span>
               <span className="admin-num">
                 {formatEurFromCents(order.shipping_cents)}

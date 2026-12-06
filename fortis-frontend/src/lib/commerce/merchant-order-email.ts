@@ -162,11 +162,11 @@ export function buildMerchantOrderPaidEmailHtml(
             <td style="padding:16px 0 0;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
-                  <td style="padding:6px 0;font-family:Inter,Helvetica,Arial,sans-serif;font-size:14px;color:${COLORS.muted};">Vmesna vsota</td>
+                  <td style="padding:6px 0;font-family:Inter,Helvetica,Arial,sans-serif;font-size:14px;color:${COLORS.muted};">Znesek izdelkov</td>
                   <td align="right" style="padding:6px 0;font-family:Inter,Helvetica,Arial,sans-serif;font-size:14px;color:${COLORS.text};">${escapeHtml(formatEurFromCents(ctx.subtotalCents))}</td>
                 </tr>
                 <tr>
-                  <td style="padding:6px 0;font-family:Inter,Helvetica,Arial,sans-serif;font-size:14px;color:${COLORS.muted};">${escapeHtml(ctx.fulfillment === "pickup" && ctx.shippingCents === 0 ? "Osebni prevzem — brezplačno" : ctx.fulfillment === "pickup" ? "Osebni prevzem" : (ctx.shippingServiceLabel?.trim() || "Dostava na naslov"))}</td>
+                  <td style="padding:6px 0;font-family:Inter,Helvetica,Arial,sans-serif;font-size:14px;color:${COLORS.muted};">${escapeHtml(ctx.fulfillment === "pickup" && ctx.shippingCents === 0 ? "Osebni prevzem — brezplačno" : ctx.fulfillment === "pickup" ? "Osebni prevzem" : "Dostava")}</td>
                   <td align="right" style="padding:6px 0;font-family:Inter,Helvetica,Arial,sans-serif;font-size:14px;color:${COLORS.text};">${escapeHtml(formatEurFromCents(ctx.shippingCents))}</td>
                 </tr>
                 <tr>

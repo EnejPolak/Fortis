@@ -761,11 +761,11 @@ export function CheckoutForm({
     const orderTotals = (
       <div className="checkout-totals">
         <div className="checkout-total-line">
-          <span>Vmesna vsota</span>
+          <span>Znesek izdelkov</span>
           <span>{formatEurFromCents(subtotalCents)}</span>
         </div>
         <div className="checkout-total-line">
-          <span>{selectedLabel}</span>
+          <span>{fulfillment === "pickup" ? "Osebni prevzem" : "Dostava"}</span>
           <span>
             {fulfillment === "pickup" || deliveryAvailable
               ? shippingCents === 0

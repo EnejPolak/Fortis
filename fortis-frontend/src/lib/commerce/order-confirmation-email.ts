@@ -243,7 +243,7 @@ function fulfillmentBlockHtml(ctx: OrderEmailContext): string {
 function totalsBlockHtml(ctx: OrderEmailContext): string {
   const rows: Array<{ label: string; value: string; strong?: boolean }> = [
     {
-      label: "Vmesna vsota",
+      label: "Znesek izdelkov",
       value: formatEurFromCents(ctx.subtotalCents),
     },
   ];
@@ -260,7 +260,7 @@ function totalsBlockHtml(ctx: OrderEmailContext): string {
     });
   } else {
     rows.push({
-      label: ctx.shippingServiceLabel?.trim() || "Dostava na naslov",
+      label: "Dostava",
       value: formatEurFromCents(ctx.shippingCents),
     });
   }
@@ -441,12 +441,11 @@ export function buildOrderPaidEmailText(ctx: OrderEmailContext): string {
     );
   }
   lines.push("");
-  lines.push(`Vmesna vsota: ${formatEurFromCents(ctx.subtotalCents)}`);
+  lines.push(`Znesek izdelkov: ${formatEurFromCents(ctx.subtotalCents)}`);
   if (ctx.fulfillment === "pickup" && ctx.shippingCents === 0) {
     lines.push("Osebni prevzem — brezplačno");
   } else if (ctx.fulfillment === "delivery") {
-    const label = ctx.shippingServiceLabel?.trim() || "Dostava na naslov";
-    lines.push(`${label}: ${formatEurFromCents(ctx.shippingCents)}`);
+    lines.push(`Dostava: ${formatEurFromCents(ctx.shippingCents)}`);
   }
   if ((ctx.discountCents ?? 0) > 0) {
     lines.push(`Popust: −${formatEurFromCents(ctx.discountCents!)}`);

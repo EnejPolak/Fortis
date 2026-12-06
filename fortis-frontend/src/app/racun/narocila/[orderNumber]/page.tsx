@@ -143,14 +143,12 @@ export default async function OrderDetailPage({ params }: Props) {
 
         <div className="account-totals">
           <div className="account-total-row">
-            <span>Vmesna vsota</span>
+            <span>Znesek izdelkov</span>
             <span>{formatEurFromCents(order.subtotal_cents)}</span>
           </div>
           <div className="account-total-row">
             <span>
-              {order.fulfillment === "pickup"
-                ? "Osebni prevzem"
-                : order.shipping_service_label || "Dostava na naslov"}
+              {order.fulfillment === "pickup" ? "Osebni prevzem" : "Dostava"}
             </span>
             <span>{formatEurFromCents(order.shipping_cents)}</span>
           </div>

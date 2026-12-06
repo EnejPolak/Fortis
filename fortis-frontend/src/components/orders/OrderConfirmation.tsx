@@ -226,9 +226,7 @@ export function OrderConfirmation({
   const checking = view === "checking";
   const showAccountOrders = signedIn && Boolean(order.is_account_order);
   const fulfillmentLabel =
-    order.fulfillment === "pickup"
-      ? "Osebni prevzem"
-      : order.shipping_service_label?.trim() || "Dostava na naslov";
+    order.fulfillment === "pickup" ? "Osebni prevzem" : "Dostava";
 
   const statusHeading = paid
     ? "Hvala za tvoje naročilo."
@@ -371,7 +369,7 @@ export function OrderConfirmation({
 
         <div className="order-confirm-totals">
           <div className="order-confirm-total-row">
-            <span>Vmesna vsota</span>
+            <span>Znesek izdelkov</span>
             <span>{formatEurFromCents(order.subtotal_cents)}</span>
           </div>
           <div className="order-confirm-total-row">
