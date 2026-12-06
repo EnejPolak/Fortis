@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/commerce/admin";
-import { enqueueOrderEmail, processEmailOutbox } from "@/lib/commerce/email";
+import { enqueueOrderEmail } from "@/lib/commerce/email";
+import { scheduleCommerceOutboxDrain } from "@/lib/commerce/outbox-drain";
 import { canTransitionFulfillment } from "@/lib/commerce/fulfillment-transitions";
 import { assertSameOriginMutation } from "@/lib/commerce/request-origin";
 import { getServiceSupabase } from "@/lib/supabase/admin";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
 
 const bodySchema = z.object({
   orderNumber: z.string().min(1),
@@ -126,7 +130,7 @@ export async function POST(request: Request) {
     if (status === "shipped") {
       await enqueueOrderEmail(supabase, "shipped", ctx);
     }
-    await processEmailOutbox(supabase, 5).catch(() => undefined);
+    scheduleCommerceOutboxDrain({ emailLimit: 5, pushLimit: 5 });
   }
 
   return NextResponse.json({ ok: true });

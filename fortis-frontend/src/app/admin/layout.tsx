@@ -16,6 +16,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "Fortis Admin",
+    // Translucent + opaque topbar safe-area strip (see admin.css).
     statusBarStyle: "black-translucent",
   },
   icons: {

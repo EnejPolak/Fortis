@@ -15,8 +15,10 @@ export const runtime = "nodejs";
  * - stale inventory reservations (may restock variants → stock alert jobs)
  * - stock alert job queue + reconcile scan
  * - email outbox retries (incl. back-in-stock + merchant order alerts)
- * - admin push outbox retries
+ * - admin push outbox retries (recovery; happy-path drain uses Next.js after()
+ *   right after payment enqueue — see scheduleCommerceOutboxDrain)
  *
+ * Vercel Hobby allows only one cron per day (see vercel.json → 04:00 UTC).
  * Protect with CRON_SECRET via Authorization: Bearer only (never query string).
  * Local: curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/commerce
  */

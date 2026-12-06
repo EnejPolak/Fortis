@@ -25,7 +25,13 @@ body:has(.admin-page) [data-cart-drawer] {
   --admin-radius: 8px;
   --admin-radius-sm: 6px;
   --admin-sidebar-w: 232px;
-  --admin-topbar-h: 64px;
+  /* Safe-area once at shell level (iOS PWA / viewport-fit=cover). */
+  --admin-sat: env(safe-area-inset-top, 0px);
+  --admin-sar: env(safe-area-inset-right, 0px);
+  --admin-sab: env(safe-area-inset-bottom, 0px);
+  --admin-sal: env(safe-area-inset-left, 0px);
+  --admin-topbar-toolbar: 56px;
+  --admin-topbar-h: calc(var(--admin-sat) + var(--admin-topbar-toolbar));
   --admin-content-max: 1440px;
   --admin-font: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --admin-serif: var(--font-libre-baskerville), Georgia, serif;
@@ -70,9 +76,10 @@ body:has(.admin-page) [data-cart-drawer] {
   background: var(--admin-sidebar);
   border-right: 1px solid var(--admin-border);
   padding:
-    max(1rem, env(safe-area-inset-top))
+    max(1rem, var(--admin-sat))
     0.75rem
-    max(1rem, env(safe-area-inset-bottom));
+    max(1rem, var(--admin-sab))
+    max(0.75rem, var(--admin-sal));
 }
 
 .admin-sidebar-brand {
@@ -245,33 +252,68 @@ body:has(.admin-page) [data-cart-drawer] {
   background: var(--admin-bg);
 }
 
+/*
+ * Sticky topbar: safe-area strip (opaque) + 56px toolbar.
+ * In-flow sticky — do NOT also pad .admin-main by --admin-topbar-h.
+ */
 .admin-topbar {
   position: sticky;
   top: 0;
   z-index: 30;
-  height: var(--admin-topbar-h);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: var(--admin-topbar-h);
+  padding: 0;
+  padding-right: var(--admin-sar);
+  padding-left: var(--admin-sal);
+  background: var(--admin-bg);
+  border-bottom: 1px solid var(--admin-border);
+}
+
+.admin-topbar::before {
+  content: "";
+  display: block;
+  flex-shrink: 0;
+  height: var(--admin-sat);
+  background: var(--admin-bg);
+}
+
+.admin-topbar-inner {
+  box-sizing: border-box;
+  height: var(--admin-topbar-toolbar);
+  min-height: var(--admin-topbar-toolbar);
   display: flex;
   align-items: center;
   gap: 0.75rem;
   padding: 0 2rem;
-  padding-top: env(safe-area-inset-top);
-  background: rgba(16, 18, 17, 0.92);
-  border-bottom: 1px solid var(--admin-border);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: var(--admin-bg);
 }
 
-.admin-topbar-menu {
-  display: none;
+.admin-icon-btn {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: 0 0 auto;
   width: 44px;
   height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
   border: 1px solid var(--admin-border);
   border-radius: var(--admin-radius-sm);
   background: var(--admin-surface);
   color: var(--admin-text);
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.admin-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.admin-topbar-menu {
+  display: none;
 }
 
 .admin-topbar-crumbs {
@@ -302,12 +344,14 @@ body:has(.admin-page) [data-cart-drawer] {
 }
 
 .admin-main {
-  flex: 1;
+  flex: 1 0 auto;
   width: 100%;
   max-width: var(--admin-content-max);
   margin: 0 auto;
-  padding: 2rem;
-  padding-bottom: max(2rem, env(safe-area-inset-bottom));
+  padding: 1.5rem 2rem;
+  padding-bottom: max(1.5rem, var(--admin-sab));
+  /* Natural content height — avoid stretching a huge empty band above cards */
+  min-height: 0;
 }
 
 /* —— Overlay / drawer shell —— */
@@ -318,27 +362,43 @@ body:has(.admin-page) [data-cart-drawer] {
   background: rgba(0, 0, 0, 0.55);
   border: 0;
   cursor: pointer;
+  padding: 0;
 }
 
 .admin-mobile-drawer {
   position: fixed;
-  inset: 0 auto 0 0;
+  top: 0;
+  bottom: 0;
+  left: 0;
   z-index: 70;
   width: min(288px, 86vw);
+  max-width: 100%;
   background: var(--admin-sidebar);
   border-right: 1px solid var(--admin-border);
   display: flex;
   flex-direction: column;
   padding:
-    max(1rem, env(safe-area-inset-top))
+    var(--admin-sat)
     0.75rem
-    max(1rem, env(safe-area-inset-bottom));
+    max(1rem, var(--admin-sab))
+    max(0.75rem, var(--admin-sal));
   transform: translateX(-105%);
   transition: transform 0.2s ease;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .admin-mobile-drawer--open {
   transform: translateX(0);
+}
+
+.admin-mobile-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: var(--admin-topbar-toolbar);
+  margin-bottom: 0.25rem;
+  flex-shrink: 0;
 }
 
 .admin-panel {
@@ -353,9 +413,10 @@ body:has(.admin-page) [data-cart-drawer] {
   display: flex;
   flex-direction: column;
   padding:
-    max(1rem, env(safe-area-inset-top))
-    1.25rem
-    max(1.25rem, env(safe-area-inset-bottom));
+    max(1rem, var(--admin-sat))
+    max(1.25rem, var(--admin-sar))
+    max(1.25rem, var(--admin-sab))
+    1.25rem;
   overflow-y: auto;
 }
 
@@ -375,8 +436,10 @@ body:has(.admin-page) [data-cart-drawer] {
 }
 
 .admin-panel-close {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   border: 1px solid var(--admin-border);
   border-radius: var(--admin-radius-sm);
   background: transparent;
@@ -385,6 +448,8 @@ body:has(.admin-page) [data-cart-drawer] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: 0 0 auto;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* —— Typography & page chrome —— */
@@ -393,7 +458,7 @@ body:has(.admin-page) [data-cart-drawer] {
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.85rem 1rem;
   margin-bottom: 1.5rem;
 }
 
@@ -1017,7 +1082,7 @@ body:has(.admin-page) [data-cart-drawer] {
   flex-direction: column;
   gap: 1.25rem;
   position: sticky;
-  top: calc(var(--admin-topbar-h) + 1rem);
+  top: calc(var(--admin-topbar-h) + 0.75rem);
 }
 
 .admin-editor-preview {
@@ -1071,11 +1136,10 @@ body:has(.admin-page) [data-cart-drawer] {
   gap: 0.75rem;
   margin-top: 1.5rem;
   padding: 0.85rem 1rem;
-  background: rgba(16, 18, 17, 0.94);
+  padding-bottom: max(0.85rem, var(--admin-sab));
+  background: var(--admin-bg);
   border: 1px solid var(--admin-border);
   border-radius: var(--admin-radius);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 .admin-save-state {
@@ -1173,7 +1237,7 @@ body:has(.admin-page) [data-cart-drawer] {
 .admin-settings-stack {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1.5rem;
   max-width: 40rem;
 }
 
@@ -1208,7 +1272,7 @@ body:has(.admin-page) [data-cart-drawer] {
   position: fixed;
   z-index: 90;
   left: 50%;
-  bottom: max(1rem, env(safe-area-inset-bottom));
+  bottom: max(1rem, var(--admin-sab));
   transform: translateX(-50%);
   width: min(420px, calc(100vw - 2rem));
   display: flex;
@@ -1265,9 +1329,9 @@ body:has(.admin-page) [data-cart-drawer] {
     margin-left: 0;
   }
 
-  .admin-topbar {
-    padding-left: 1rem;
-    padding-right: 1rem;
+  .admin-topbar-inner {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
   }
 
   .admin-topbar-menu {
@@ -1275,7 +1339,24 @@ body:has(.admin-page) [data-cart-drawer] {
   }
 
   .admin-main {
-    padding: 1.15rem 1rem 5.5rem;
+    /* Compact top spacing; bottom clears home indicator + occasional sticky bars */
+    padding: 1.25rem 1rem max(1.5rem, var(--admin-sab));
+  }
+
+  .admin-page-header {
+    margin-bottom: 1.25rem;
+  }
+
+  .admin-settings-stack {
+    gap: 1.25rem;
+  }
+
+  .admin-settings-stack .admin-section {
+    margin-bottom: 0;
+  }
+
+  .admin-editor-layout {
+    padding-bottom: max(5rem, calc(var(--admin-sab) + 4rem));
   }
 
   .admin-form-grid,

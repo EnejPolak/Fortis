@@ -2,7 +2,7 @@
  * Online-only administration: never cache private HTML/API/auth data.
  */
 const CACHE_PREFIX = "fortis-admin-";
-const STATIC_CACHE = "fortis-admin-static-v4";
+const STATIC_CACHE = "fortis-admin-static-v5";
 
 /** Explicit allowlist of safe local static assets only. */
 const PRECACHE_URLS = [
@@ -164,35 +164,44 @@ function isSafeAdminPath(path) {
 }
 
 self.addEventListener("push", (event) => {
-  let data = {
-    title: "Novo plačano naročilo",
-    body: "Odprite skrbništvo za podrobnosti.",
-    url: "/admin/narocila",
-    tag: "fortis-order",
-    icon: "/admin/icons/icon-192.png",
-    badge: "/admin/icons/icon-192.png",
-  };
-  try {
-    if (event.data) {
-      const parsed = event.data.json();
-      data = { ...data, ...parsed };
+  // iOS / userVisibleOnly require a shown notification for every push.
+  const show = async () => {
+    let data = {
+      title: "Novo plačano naročilo",
+      body: "Odprite skrbništvo za podrobnosti.",
+      url: "/admin/narocila",
+      tag: "fortis-order",
+      icon: "/admin/icons/icon-192.png",
+      badge: "/admin/icons/icon-192.png",
+    };
+    try {
+      if (event.data) {
+        const parsed = event.data.json();
+        data = { ...data, ...parsed };
+      }
+    } catch {
+      try {
+        if (event.data) {
+          const text = await event.data.text();
+          if (text) data.body = String(text).slice(0, 180);
+        }
+      } catch {
+        // keep defaults — still show a notification
+      }
     }
-  } catch {
-    // keep defaults
-  }
 
-  const target = isSafeAdminPath(data.url) ? data.url : "/admin/narocila";
-
-  event.waitUntil(
-    self.registration.showNotification(String(data.title || "Fortis"), {
-      body: String(data.body || ""),
+    const target = isSafeAdminPath(data.url) ? data.url : "/admin/narocila";
+    await self.registration.showNotification(String(data.title || "Fortis Admin"), {
+      body: String(data.body || "Novo obvestilo"),
       icon: data.icon || "/admin/icons/icon-192.png",
       badge: data.badge || "/admin/icons/icon-192.png",
       tag: String(data.tag || "fortis-order"),
       renotify: true,
       data: { url: target },
-    })
-  );
+    });
+  };
+
+  event.waitUntil(show());
 });
 
 self.addEventListener("notificationclick", (event) => {

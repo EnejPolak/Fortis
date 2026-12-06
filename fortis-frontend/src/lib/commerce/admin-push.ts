@@ -294,9 +294,55 @@ export async function enqueueTestPushForAdmin(
   return { ok: true, enqueued };
 }
 
-type PushSendResult =
-  | { ok: true }
-  | { ok: false; permanent: boolean; error: string };
+export type PushSendResult =
+  | { ok: true; statusCode: number }
+  | {
+      ok: false;
+      permanent: boolean;
+      error: string;
+      statusCode: number | null;
+      needsResubscribe: boolean;
+    };
+
+function isApplePushEndpoint(endpoint: string): boolean {
+  try {
+    const host = new URL(endpoint).hostname.toLowerCase();
+    return host === "web.push.apple.com" || host.endsWith(".push.apple.com");
+  } catch {
+    return false;
+  }
+}
+
+async function loadWebPush() {
+  // Named ESM interop — avoid relying on a missing default export.
+  const mod = await import("web-push");
+  return {
+    setVapidDetails: mod.setVapidDetails,
+    sendNotification: mod.sendNotification,
+  };
+}
+
+function extractPushError(error: unknown): {
+  statusCode: number | null;
+  message: string;
+  body: string;
+} {
+  const statusCode =
+    error && typeof error === "object" && "statusCode" in error
+      ? Number((error as { statusCode?: number }).statusCode)
+      : NaN;
+  const body =
+    error && typeof error === "object" && "body" in error
+      ? String((error as { body?: unknown }).body ?? "").slice(0, 240)
+      : "";
+  const message =
+    error instanceof Error ? error.message.slice(0, 240) : "Push failed";
+  return {
+    statusCode: Number.isFinite(statusCode) ? statusCode : null,
+    message: body ? `${message} (${body})` : message,
+    body,
+  };
+}
 
 async function sendWebPush(opts: {
   endpoint: string;
@@ -309,11 +355,23 @@ async function sendWebPush(opts: {
 }): Promise<PushSendResult> {
   const vapid = vapidDetails();
   if (!vapid) {
-    return { ok: false, permanent: false, error: "VAPID ni nastavljen." };
+    return {
+      ok: false,
+      permanent: false,
+      error: "VAPID ni nastavljen.",
+      statusCode: null,
+      needsResubscribe: false,
+    };
   }
 
   if (!isSafeAdminTargetPath(opts.targetPath)) {
-    return { ok: false, permanent: true, error: "Neveljavna ciljna pot." };
+    return {
+      ok: false,
+      permanent: true,
+      error: "Neveljavna ciljna pot.",
+      statusCode: null,
+      needsResubscribe: false,
+    };
   }
 
   const payload = JSON.stringify({
@@ -326,10 +384,12 @@ async function sendWebPush(opts: {
   });
 
   try {
-    // web-push is CJS without a default export — load only when sending.
-    const webpush = await import("web-push");
+    const webpush = await loadWebPush();
     webpush.setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey);
-    await webpush.sendNotification(
+
+    // Apple Web Push is picky about extra headers (e.g. FCM Topic).
+    const apple = isApplePushEndpoint(opts.endpoint);
+    const result = await webpush.sendNotification(
       {
         endpoint: opts.endpoint,
         keys: { p256dh: opts.p256dh, auth: opts.auth },
@@ -338,26 +398,154 @@ async function sendWebPush(opts: {
       {
         TTL: 60 * 60,
         urgency: "high",
-        headers: opts.tag ? { Topic: opts.tag.slice(0, 32) } : undefined,
+        contentEncoding: "aes128gcm",
+        headers:
+          !apple && opts.tag
+            ? { Topic: opts.tag.replace(/[^a-zA-Z0-9-_]/g, "").slice(0, 32) }
+            : undefined,
       }
     );
-    return { ok: true };
+    return { ok: true, statusCode: result.statusCode ?? 201 };
   } catch (error) {
-    const statusCode =
-      error && typeof error === "object" && "statusCode" in error
-        ? Number((error as { statusCode?: number }).statusCode)
-        : NaN;
-    const message =
-      error instanceof Error ? error.message.slice(0, 240) : "Push failed";
-    const permanent = statusCode === 404 || statusCode === 410;
+    const extracted = extractPushError(error);
+    const permanent =
+      extracted.statusCode === 404 || extracted.statusCode === 410;
     console.error(
       "web-push send",
       permanent ? "gone" : "transient",
-      statusCode || "n/a",
+      extracted.statusCode ?? "n/a",
       endpointFingerprint(opts.endpoint)
     );
-    return { ok: false, permanent, error: message };
+    return {
+      ok: false,
+      permanent,
+      error: extracted.message,
+      statusCode: extracted.statusCode,
+      needsResubscribe: permanent,
+    };
   }
+}
+
+/**
+ * Send a single-device admin test push immediately (not via durable outbox worker).
+ * Order notifications stay on push_outbox + processPushOutbox / cron.
+ */
+export async function sendImmediateTestPushForAdmin(
+  supabase: SupabaseClient,
+  opts: { userId: string; email: string; endpoint: string }
+): Promise<
+  | {
+      ok: true;
+      providerAccepted: true;
+      statusCode: number;
+      subscriptionId: string;
+    }
+  | {
+      ok: false;
+      error: string;
+      needsResubscribe?: boolean;
+      statusCode?: number | null;
+    }
+> {
+  if (!isEmailAdminAllowlisted(opts.email)) {
+    return { ok: false, error: "Nimate skrbniških pravic." };
+  }
+  if (!isWebPushConfigured()) {
+    return { ok: false, error: "Web Push ni konfiguriran na strežniku." };
+  }
+  if (!opts.endpoint.trim()) {
+    return {
+      ok: false,
+      error: "Na tej napravi ni lokalne push naročnine. Najprej omogočite obvestila.",
+      needsResubscribe: true,
+    };
+  }
+
+  const { data: sub } = await supabase
+    .from("admin_push_subscriptions")
+    .select("id, endpoint, p256dh, auth, enabled, revoked_at, admin_email")
+    .eq("user_id", opts.userId)
+    .eq("endpoint", opts.endpoint)
+    .maybeSingle();
+
+  if (!sub || !sub.enabled || sub.revoked_at) {
+    return {
+      ok: false,
+      error:
+        "Naročnina te naprave ni shranjena ali je potekla. Znova omogočite obvestila.",
+      needsResubscribe: true,
+    };
+  }
+  if (!isEmailAdminAllowlisted(sub.admin_email)) {
+    return { ok: false, error: "Nimate skrbniških pravic." };
+  }
+
+  const stamp = Date.now();
+  const title = "Testno obvestilo";
+  const body = "Obvestila o naročilih so omogočena.";
+  const targetPath = "/admin/nastavitve";
+  const tag = `fortis-test-${stamp}`;
+
+  const result = await sendWebPush({
+    endpoint: sub.endpoint,
+    p256dh: sub.p256dh,
+    auth: sub.auth,
+    title,
+    body,
+    targetPath,
+    tag,
+  });
+
+  // Audit row (sent/failed) — does not rely on cron for delivery.
+  const auditStatus = result.ok ? "sent" : result.permanent ? "skipped" : "failed";
+  await supabase.from("push_outbox").insert({
+    dedupe_key: `test:${opts.userId}:${sub.id}:${stamp}`,
+    subscription_id: sub.id,
+    order_id: null,
+    template: "test",
+    title,
+    body,
+    target_path: targetPath,
+    tag,
+    payload: { test: true, immediate: true },
+    status: auditStatus,
+    attempts: 1,
+    sent_at: result.ok ? new Date().toISOString() : null,
+    last_error: result.ok ? null : result.error,
+    updated_at: new Date().toISOString(),
+  });
+
+  if (result.ok) {
+    return {
+      ok: true,
+      providerAccepted: true,
+      statusCode: result.statusCode,
+      subscriptionId: sub.id,
+    };
+  }
+
+  if (result.permanent) {
+    await supabase
+      .from("admin_push_subscriptions")
+      .update({
+        enabled: false,
+        revoked_at: new Date().toISOString(),
+        last_error: result.error,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", sub.id);
+  }
+
+  return {
+    ok: false,
+    error: result.permanent
+      ? "Naročnina naprave ni več veljavna (410/404). Znova omogočite obvestila."
+      : `Ponudnik push ni sprejel obvestila${
+          result.statusCode ? ` (${result.statusCode})` : ""
+        }. Poskusite znova.`,
+    needsResubscribe: result.needsResubscribe,
+    statusCode: result.statusCode,
+  };
 }
 
 /** Process pending/failed push outbox rows. Never throws. */

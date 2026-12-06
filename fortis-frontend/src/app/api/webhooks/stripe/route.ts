@@ -1,9 +1,6 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
-import {
-  enqueueOrderPaidPushJobs,
-  processPushOutbox,
-} from "@/lib/commerce/admin-push";
+import { enqueueOrderPaidPushJobs } from "@/lib/commerce/admin-push";
 import {
   ASYNC_PAYMENT_HOLD_MS,
   paymentStatusAfterTerminalEvent,
@@ -11,16 +8,18 @@ import {
 import {
   enqueueMerchantOrderEmail,
   enqueueOrderEmail,
-  processEmailOutbox,
 } from "@/lib/commerce/email";
 import {
   commitReservations,
   releaseReservations,
 } from "@/lib/commerce/inventory";
+import { scheduleCommerceOutboxDrain } from "@/lib/commerce/outbox-drain";
 import { getStripe } from "@/stripe";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
+/** Allow Next.js `after()` outbox drain to finish after Stripe gets 200. */
+export const maxDuration = 60;
 
 async function loadOrderEmailContext(orderId: string) {
   const supabase = getServiceSupabase();
@@ -178,9 +177,10 @@ async function markPaid(
       await enqueueOrderPaidPushJobs(supabase, ctx).catch((error) => {
         console.error("enqueue order_paid push", error);
       });
-      // Best-effort drain; cron retries remaining rows.
-      await processEmailOutbox(supabase, 8).catch(() => undefined);
-      await processPushOutbox(supabase, 20).catch(() => undefined);
+      // Durable rows are already in outbox. Prompt drain via after() so the
+      // platform keeps working after the webhook response (not bare void).
+      // Daily cron remains retry/recovery (Vercel Hobby: once per day).
+      scheduleCommerceOutboxDrain({ emailLimit: 8, pushLimit: 20 });
     }
   }
 

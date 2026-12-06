@@ -227,20 +227,14 @@ export function AdminShell({
             aria-modal="true"
             aria-label="Navigacija"
           >
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                marginBottom: "0.35rem",
-              }}
-            >
+            <div className="admin-mobile-drawer-head">
               <button
                 type="button"
-                className="admin-panel-close"
-                aria-label="Zapri"
+                className="admin-icon-btn"
+                aria-label="Zapri meni"
                 onClick={closeMobile}
               >
-                <X size={18} />
+                <X size={20} strokeWidth={1.75} aria-hidden />
               </button>
             </div>
             <SidebarChrome
@@ -254,29 +248,31 @@ export function AdminShell({
 
       <div className="admin-main-wrap">
         <header className="admin-topbar">
-          <button
-            type="button"
-            className="admin-topbar-menu"
-            aria-label="Odpri meni"
-            onClick={() => setMobileOpen(true)}
-          >
-            <Menu size={18} />
-          </button>
-          <nav className="admin-topbar-crumbs" aria-label="Pot">
-            <Link href="/admin">Admin</Link>
-            {crumbs.map((c, i) => (
-              <span key={`${c.label}-${i}`} style={{ display: "contents" }}>
-                <span className="admin-topbar-sep" aria-hidden>
-                  /
+          <div className="admin-topbar-inner">
+            <button
+              type="button"
+              className="admin-topbar-menu admin-icon-btn"
+              aria-label="Odpri meni"
+              onClick={() => setMobileOpen(true)}
+            >
+              <Menu size={20} strokeWidth={1.75} aria-hidden />
+            </button>
+            <nav className="admin-topbar-crumbs" aria-label="Pot">
+              <Link href="/admin">Admin</Link>
+              {crumbs.map((c, i) => (
+                <span key={`${c.label}-${i}`} style={{ display: "contents" }}>
+                  <span className="admin-topbar-sep" aria-hidden>
+                    /
+                  </span>
+                  {c.href ? (
+                    <Link href={c.href}>{c.label}</Link>
+                  ) : (
+                    <span aria-current="page">{c.label}</span>
+                  )}
                 </span>
-                {c.href ? (
-                  <Link href={c.href}>{c.label}</Link>
-                ) : (
-                  <span aria-current="page">{c.label}</span>
-                )}
-              </span>
-            ))}
-          </nav>
+              ))}
+            </nav>
+          </div>
         </header>
         <main className="admin-main">{children}</main>
       </div>

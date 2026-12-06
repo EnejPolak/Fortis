@@ -1,16 +1,13 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/commerce/admin";
-import {
-  enqueueTestPushForAdmin,
-  processPushOutbox,
-} from "@/lib/commerce/admin-push";
+import { sendImmediateTestPushForAdmin } from "@/lib/commerce/admin-push";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 
 /**
- * Queues a test push for the requesting admin's device only.
- * Does not create an order or send merchant email.
+ * Immediately sends a test push to the requesting admin's current device only.
+ * Does not create an order. Order pushes stay on the durable outbox + cron.
  */
 export async function POST(request: Request) {
   const admin = await requireAdmin();
@@ -23,27 +20,50 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Supabase ni na voljo." }, { status: 503 });
   }
 
-  let endpoint: string | null = null;
+  let endpoint = "";
   try {
     const json = (await request.json()) as { endpoint?: string };
-    endpoint = typeof json.endpoint === "string" ? json.endpoint : null;
+    endpoint = typeof json.endpoint === "string" ? json.endpoint.trim() : "";
   } catch {
-    endpoint = null;
+    endpoint = "";
   }
 
-  const queued = await enqueueTestPushForAdmin(supabase, {
+  if (!endpoint) {
+    return NextResponse.json(
+      {
+        error:
+          "Na tej napravi ni lokalne push naročnine. Najprej omogočite obvestila v nameščeni Admin PWA.",
+        needsResubscribe: true,
+      },
+      { status: 400 }
+    );
+  }
+
+  const result = await sendImmediateTestPushForAdmin(supabase, {
     userId: admin.userId,
     email: admin.email,
     endpoint,
   });
-  if (!queued.ok) {
-    return NextResponse.json({ error: queued.error }, { status: 400 });
+
+  if (!result.ok) {
+    return NextResponse.json(
+      {
+        error: result.error,
+        needsResubscribe: Boolean(result.needsResubscribe),
+        statusCode: result.statusCode ?? null,
+        providerAccepted: false,
+      },
+      { status: result.needsResubscribe ? 409 : 502 }
+    );
   }
 
-  const processed = await processPushOutbox(supabase, 10);
+  // Provider accepted the message (e.g. Apple 201). Device display is not confirmed here.
   return NextResponse.json({
     ok: true,
-    enqueued: queued.enqueued,
-    processed,
+    providerAccepted: true,
+    statusCode: result.statusCode,
+    deviceDisplayConfirmed: false,
+    acceptedAt: new Date().toISOString(),
+    path: "immediate",
   });
 }

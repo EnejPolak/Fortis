@@ -39,6 +39,12 @@ npm run db:seed-catalog   # idempotent; skips admin-revised rows
 - Cache names use prefix `fortis-admin-`; logout clears only those caches
 - iOS can still “Add to Home Screen” any URL without a manifest; install from `/admin/` for the correct app
 
+## Web Push dispatch timing
+
+- **Test (“Pošlji testno obvestilo”)** — immediate send on `/api/admin/push/test` to the current device endpoint (not the outbox worker). UI reports provider acceptance only, not confirmed on-device display.
+- **Paid-order pushes** — durable `push_outbox` insert in the Stripe webhook, then **Next.js `after()`** drains the outbox in the same invocation (platform-supported; not bare fire-and-forget). Deduped by `order_paid:{orderId}:{subscriptionId}`.
+- **Cron** `/api/cron/commerce` — retry/recovery only. On Vercel Hobby the schedule is **once daily** (`0 4 * * *` UTC in `vercel.json`). Transient failures that miss `after()` may wait until that run.
+
 ## Outstanding before real sales
 
 **Full Stripe Checkout verification** (signed webhooks, browser payment, account order visibility) remains outstanding and intentionally postponed. Admin inventory and fulfillment work without completing that path. Payment status in admin is display-only.
