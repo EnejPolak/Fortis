@@ -21,8 +21,10 @@ const appearance: Appearance = {
   labels: "above",
   inputs: "condensed",
   variables: {
-    fontFamily: "Inter, sans-serif",
+    fontFamily: "Inter, system-ui, sans-serif",
     fontSizeBase: "16px",
+    fontLineHeight: "1.4",
+    spacingUnit: "4px",
     borderRadius: "2px",
     colorPrimary: "#A3A078",
     colorBackground: "#121211",
@@ -41,13 +43,21 @@ const appearance: Appearance = {
       border: "1px solid rgba(167, 174, 167, 0.35)",
       boxShadow: "none",
       color: "#F3F3ED",
+      padding: "12px",
     },
     ".Input:focus": {
       borderColor: "#A3A078",
       boxShadow: "none",
+      outline: "none",
     },
     ".Label": {
       color: "#A7AEA7",
+      fontWeight: "500",
+      marginBottom: "6px",
+    },
+    ".Error": {
+      color: "#e8b4b4",
+      fontSize: "13px",
     },
     ".Tab": {
       backgroundColor: "#121211",

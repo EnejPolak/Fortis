@@ -2,6 +2,7 @@ export const ADMIN_NAV_LINKS = [
   { href: "/admin", label: "Pregled", exact: true },
   { href: "/admin/narocila", label: "Naročila" },
   { href: "/admin/zaloga", label: "Zaloga" },
+  { href: "/admin/dostava", label: "Dostava" },
   { href: "/admin/izdelki", label: "Izdelki" },
   { href: "/admin/najbolj-prodajani", label: "Najbolj prodajani" },
   { href: "/admin/znamke", label: "Znamke" },

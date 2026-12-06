@@ -28,7 +28,8 @@ export function CartDrawer() {
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
-  useScrollLock(isOpen);
+  // Allow touch/wheel scroll inside the drawer; block only background page scroll.
+  useScrollLock(isOpen, panelRef);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -103,6 +104,9 @@ export function CartDrawer() {
           >
             <X size={20} strokeWidth={1.5} aria-hidden="true" />
           </button>
+          <div className="sr-only" aria-live="polite">
+            {announce}
+          </div>
         </header>
 
         <div className="cart-drawer-body">
@@ -194,11 +198,9 @@ export function CartDrawer() {
               Nadaljuj z ogledom
             </button>
           </footer>
-        ) : null}
-
-        <div className="sr-only" aria-live="polite">
-          {announce}
-        </div>
+        ) : (
+          <div className="cart-drawer-footer cart-drawer-footer--empty" aria-hidden="true" />
+        )}
       </div>
     </>
   );

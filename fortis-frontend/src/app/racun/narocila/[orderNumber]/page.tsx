@@ -148,7 +148,9 @@ export default async function OrderDetailPage({ params }: Props) {
           </div>
           <div className="account-total-row">
             <span>
-              {order.fulfillment === "pickup" ? "Prevzem" : "Dostava"}
+              {order.fulfillment === "pickup"
+                ? "Osebni prevzem"
+                : order.shipping_service_label || "Dostava na naslov"}
             </span>
             <span>{formatEurFromCents(order.shipping_cents)}</span>
           </div>
@@ -161,7 +163,7 @@ export default async function OrderDetailPage({ params }: Props) {
 
       <section className="account-section" aria-labelledby="order-fulfill-heading">
         <h2 id="order-fulfill-heading" className="account-section-title">
-          {order.fulfillment === "pickup" ? "Prevzem" : "Dostava"}
+          {order.fulfillment === "pickup" ? "Osebni prevzem" : "Dostava"}
         </h2>
         <p className="account-body">
           {order.full_name}

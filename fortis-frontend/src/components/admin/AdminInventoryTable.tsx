@@ -17,6 +17,7 @@ export type AdminInventoryRow = {
   catalogueCents: number;
   sku: string;
   unitCentsOverride: number | null;
+  shippingWeightGrams: number | null;
   isActive: boolean;
   available: number;
   reserved: number;
@@ -139,6 +140,7 @@ export function AdminInventoryTable({ rows }: { rows: AdminInventoryRow[] }) {
                   <th data-align="right">Rezervirano</th>
                   <th data-align="right">Na voljo</th>
                   <th data-align="right">Čakajoči</th>
+                  <th data-align="right">Teža (g)</th>
                   <th>Status</th>
                   <th></th>
                 </tr>
@@ -199,6 +201,11 @@ export function AdminInventoryTable({ rows }: { rows: AdminInventoryRow[] }) {
                       ) : (
                         "0"
                       )}
+                    </td>
+                    <td data-align="right" className="admin-num">
+                      {row.shippingWeightGrams != null
+                        ? row.shippingWeightGrams
+                        : "—"}
                     </td>
                     <td>
                       <AdminStatusBadge
@@ -300,6 +307,7 @@ export function AdminInventoryTable({ rows }: { rows: AdminInventoryRow[] }) {
           initialActive={editing.isActive}
           initialSku={editing.sku}
           initialOverrideCents={editing.unitCentsOverride}
+          initialShippingWeightGrams={editing.shippingWeightGrams}
           exists={editing.exists}
           reserved={editing.reserved}
         />

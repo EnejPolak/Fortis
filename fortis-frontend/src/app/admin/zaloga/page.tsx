@@ -18,6 +18,7 @@ export default async function AdminStockPage() {
       unit_cents: number | null;
       is_active: boolean;
       sku: string | null;
+      shipping_weight_grams: number | null;
     }
   >();
   const reservedByVariant = new Map<string, number>();
@@ -28,7 +29,9 @@ export default async function AdminStockPage() {
     if (ids.length) {
       const { data } = await supabase
         .from("product_inventory")
-        .select("variant_id, stock_quantity, unit_cents, is_active, sku")
+        .select(
+          "variant_id, stock_quantity, unit_cents, is_active, sku, shipping_weight_grams"
+        )
         .in("variant_id", ids);
       for (const row of data ?? []) {
         inventory.set(row.variant_id, row);
@@ -77,6 +80,7 @@ export default async function AdminStockPage() {
         catalogueCents: variant.unitCents,
         sku: inv?.sku ?? "",
         unitCentsOverride: inv?.unit_cents ?? null,
+        shippingWeightGrams: inv?.shipping_weight_grams ?? null,
         isActive: inv?.is_active ?? true,
         available,
         reserved,

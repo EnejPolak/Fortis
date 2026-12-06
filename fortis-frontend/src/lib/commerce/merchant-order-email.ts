@@ -103,7 +103,7 @@ export function buildMerchantOrderPaidEmailHtml(
   const fulfillment =
     ctx.fulfillment === "pickup"
       ? `Osebni prevzem · Fortis Niche Atelier · ${ATELIER_ADDRESS_FULL}`
-      : "Dostava";
+      : ctx.shippingServiceLabel?.trim() || "Dostava na naslov";
 
   return `<!DOCTYPE html>
 <html lang="sl" style="margin:0;padding:0;height:auto !important;">
@@ -166,7 +166,7 @@ export function buildMerchantOrderPaidEmailHtml(
                   <td align="right" style="padding:6px 0;font-family:Inter,Helvetica,Arial,sans-serif;font-size:14px;color:${COLORS.text};">${escapeHtml(formatEurFromCents(ctx.subtotalCents))}</td>
                 </tr>
                 <tr>
-                  <td style="padding:6px 0;font-family:Inter,Helvetica,Arial,sans-serif;font-size:14px;color:${COLORS.muted};">${escapeHtml(ctx.fulfillment === "pickup" && ctx.shippingCents === 0 ? "Osebni prevzem — brezplačno" : ctx.fulfillment === "pickup" ? "Osebni prevzem" : "Dostava")}</td>
+                  <td style="padding:6px 0;font-family:Inter,Helvetica,Arial,sans-serif;font-size:14px;color:${COLORS.muted};">${escapeHtml(ctx.fulfillment === "pickup" && ctx.shippingCents === 0 ? "Osebni prevzem — brezplačno" : ctx.fulfillment === "pickup" ? "Osebni prevzem" : (ctx.shippingServiceLabel?.trim() || "Dostava na naslov"))}</td>
                   <td align="right" style="padding:6px 0;font-family:Inter,Helvetica,Arial,sans-serif;font-size:14px;color:${COLORS.text};">${escapeHtml(formatEurFromCents(ctx.shippingCents))}</td>
                 </tr>
                 <tr>

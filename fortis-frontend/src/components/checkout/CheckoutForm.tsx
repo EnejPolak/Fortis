@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ChevronDown, Lock } from "lucide-react";
+import { ChevronDown, Lock, Store, Truck } from "lucide-react";
 import { useCart } from "@/components/cart/CartProvider";
 import { usePublishedCatalog } from "@/components/catalog/CatalogProvider";
 import { saveOrderCartSnapshot } from "@/lib/cart/purchase-reconcile";
@@ -123,13 +123,13 @@ function SectionToggle({
   title,
   open,
   controls,
-  onExpand,
+  onToggle,
   summary,
 }: {
   title: string;
   open: boolean;
   controls: string;
-  onExpand: () => void;
+  onToggle: () => void;
   summary?: ReactNode;
 }) {
   return (
@@ -139,12 +139,15 @@ function SectionToggle({
         className="checkout-section-toggle"
         aria-expanded={open}
         aria-controls={controls}
-        onClick={() => {
-          if (!open) onExpand();
-        }}
+        onClick={onToggle}
       >
         <span className="checkout-section-toggle-copy">
-          <span className="checkout-section-title">{title}</span>
+          <span className="checkout-section-title-row">
+            <span className="checkout-section-title">{title}</span>
+            {!open ? (
+              <span className="checkout-section-edit">Uredi</span>
+            ) : null}
+          </span>
           {!open && summary ? (
             <span className="checkout-section-summary">{summary}</span>
           ) : null}
@@ -169,13 +172,14 @@ export function CheckoutForm({
   stripeReady: boolean;
   testMode: boolean;
 }) {
-  const { lines, subtotalCents, ready, openCart } = useCart();
+  const { lines, subtotalCents, ready } = useCart();
   const catalog = usePublishedCatalog();
   const draft = useMemo(() => readDraft(), []);
 
   const [fulfillment, setFulfillment] = useState<FulfillmentMethod>(
-    draft?.fulfillment === "delivery" ? "delivery" : "pickup"
+    draft?.fulfillment ?? "delivery"
   );
+  const preferDeliveryRef = useRef(draft?.fulfillment !== "pickup");
   const [email, setEmail] = useState(draft?.email ?? "");
   const [fullName, setFullName] = useState(draft?.fullName ?? "");
   const [phone, setPhone] = useState(draft?.phone ?? "");
@@ -185,6 +189,7 @@ export function CheckoutForm({
   const [postalCode, setPostalCode] = useState(draft?.postalCode ?? "");
   const [billingSame, setBillingSame] = useState(draft?.billingSame ?? true);
   const [signedIn, setSignedIn] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [paymentError, setPaymentError] = useState<string | null>(null);
@@ -193,29 +198,74 @@ export function CheckoutForm({
   const [session, setSession] = useState<PaymentSession | null>(null);
   const [contactOpen, setContactOpen] = useState(true);
   const [pickupOpen, setPickupOpen] = useState(true);
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const [scrollNonce, setScrollNonce] = useState(0);
+  const [savedAddresses, setSavedAddresses] = useState<
+    Array<{
+      id: string;
+      full_name: string;
+      line1: string;
+      line2: string | null;
+      city: string;
+      postal_code: string;
+      country: string;
+      phone: string | null;
+      is_default: boolean;
+    }>
+  >([]);
+  const [selectedAddressId, setSelectedAddressId] = useState<string>("");
+  const [deliveryQuote, setDeliveryQuote] = useState<{
+    available: boolean;
+    cents: number;
+    label: string;
+    description: string;
+    error?: string;
+  } | null>(null);
   const fieldRefs = useRef<Partial<Record<string, HTMLInputElement | null>>>({});
   const paymentHeadingRef = useRef<HTMLHeadingElement>(null);
   const prefilledRef = useRef(false);
+  const touchedRef = useRef({
+    email: Boolean(draft?.email?.trim()),
+    fullName: Boolean(draft?.fullName?.trim()),
+    phone: Boolean(draft?.phone?.trim()),
+    line1: Boolean(draft?.line1?.trim()),
+    line2: Boolean(draft?.line2?.trim()),
+    city: Boolean(draft?.city?.trim()),
+    postalCode: Boolean(draft?.postalCode?.trim()),
+  });
   const openSeq = useRef(0);
   const openSessionRef = useRef<
     ((nextCartKey: string) => Promise<PaymentSession | null>) | null
   >(null);
 
-  const options = useMemo(() => getFulfillmentOptions(), []);
-  const pickup = options.find((o) => o.id === "pickup")!;
-  const delivery = options.find((o) => o.id === "delivery");
-  const selected = options.find((o) => o.id === fulfillment) ?? pickup;
-  const shippingCents = selected.available ? selected.cents : 0;
+  const pickup = useMemo(() => getFulfillmentOptions().find((o) => o.id === "pickup")!, []);
+  const deliveryAvailable = Boolean(deliveryQuote?.available);
+  const shippingCents =
+    fulfillment === "pickup"
+      ? 0
+      : deliveryAvailable
+        ? deliveryQuote!.cents
+        : 0;
+  const selectedLabel =
+    fulfillment === "pickup"
+      ? pickup.label
+      : deliveryQuote?.label ?? "Pošta Slovenije";
+  const selectedDescription =
+    fulfillment === "pickup"
+      ? pickup.description
+      : deliveryQuote?.description ?? "Dostava na naslov po Sloveniji";
+  const selectedAvailable =
+    fulfillment === "pickup" ? true : deliveryAvailable;
   const totalCents = subtotalCents + shippingCents;
   const cartKey = commercialSnapshot({
     fulfillment,
-    totalCents: 0,
+    totalCents,
     lines: lines.map((line) => ({
       variantId: line.variantId,
       quantity: line.quantity,
     })),
   });
+  const totalsSynced = !session || session.cartKey === cartKey;
   const cartKeyRef = useRef(cartKey);
   cartKeyRef.current = cartKey;
 
@@ -244,7 +294,10 @@ export function CheckoutForm({
   ]);
 
   useEffect(() => {
-    if (!isSupabaseConfigured()) return;
+    if (!isSupabaseConfigured()) {
+      setAuthReady(true);
+      return;
+    }
     let cancelled = false;
     const supabase = createBrowserSupabase();
 
@@ -254,21 +307,55 @@ export function CheckoutForm({
       } = await supabase.auth.getUser();
       if (cancelled) return;
       setSignedIn(Boolean(user));
+      setAuthReady(true);
       if (!user || prefilledRef.current) return;
       prefilledRef.current = true;
 
-      setEmail((prev) => prev || user.email || "");
+      if (!touchedRef.current.email && user.email) {
+        setEmail((prev) => prev || user.email || "");
+      }
+
       const { data: profile } = await supabase
         .from("profiles")
         .select("full_name, phone")
         .eq("id", user.id)
         .maybeSingle();
       if (cancelled) return;
-      if (profile?.full_name) {
+      if (profile?.full_name && !touchedRef.current.fullName) {
         setFullName((prev) => prev || profile.full_name || "");
       }
-      if (profile?.phone) {
+      if (profile?.phone && !touchedRef.current.phone) {
         setPhone((prev) => prev || profile.phone || "");
+      }
+
+      const { data: addresses } = await supabase
+        .from("customer_addresses")
+        .select(
+          "id, full_name, line1, line2, city, postal_code, country, phone, is_default"
+        )
+        .eq("user_id", user.id)
+        .order("is_default", { ascending: false });
+      if (cancelled) return;
+      const list = addresses ?? [];
+      setSavedAddresses(list);
+      const preferred =
+        list.find((a) => a.is_default) ?? list[0] ?? null;
+      if (preferred) {
+        setSelectedAddressId(preferred.id);
+        if (!touchedRef.current.fullName && preferred.full_name) {
+          setFullName((prev) => prev || preferred.full_name);
+        }
+        if (!touchedRef.current.line1) setLine1((prev) => prev || preferred.line1);
+        if (!touchedRef.current.line2 && preferred.line2) {
+          setLine2((prev) => prev || preferred.line2 || "");
+        }
+        if (!touchedRef.current.city) setCity((prev) => prev || preferred.city);
+        if (!touchedRef.current.postalCode) {
+          setPostalCode((prev) => prev || preferred.postal_code);
+        }
+        if (!touchedRef.current.phone && preferred.phone) {
+          setPhone((prev) => prev || preferred.phone || "");
+        }
       }
     }
 
@@ -277,6 +364,7 @@ export function CheckoutForm({
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setSignedIn(Boolean(session?.user));
+      setAuthReady(true);
     });
 
     return () => {
@@ -284,6 +372,79 @@ export function CheckoutForm({
       subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (!ready || lines.length === 0) return;
+    let cancelled = false;
+    const handle = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const res = await fetch("/api/commerce/shipping-quote", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              country: "SI",
+              lines: lines.map((line) => ({
+                variantId: line.variantId,
+                quantity: line.quantity,
+              })),
+            }),
+          });
+          const data = (await res.json().catch(() => ({}))) as {
+            ok?: boolean;
+            available?: boolean;
+            cents?: number;
+            label?: string;
+            description?: string;
+            error?: string;
+          };
+          if (cancelled) return;
+          if (data.ok && data.available) {
+            setDeliveryQuote({
+              available: true,
+              cents: data.cents ?? 490,
+              label: data.label ?? "Pošta Slovenije",
+              description:
+                data.description ?? "Dostava na naslov po Sloveniji",
+            });
+          } else {
+            setDeliveryQuote({
+              available: false,
+              cents: 490,
+              label: "Pošta Slovenije",
+              description: "Dostava na naslov po Sloveniji",
+              error: data.error ?? "Dostava trenutno ni na voljo.",
+            });
+          }
+        } catch {
+          if (cancelled) return;
+          setDeliveryQuote({
+            available: false,
+            cents: 490,
+            label: "Pošta Slovenije",
+            description: "Dostava na naslov po Sloveniji",
+            error: "Dostave trenutno ni mogoče preveriti.",
+          });
+        }
+      })();
+    }, 200);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(handle);
+    };
+  }, [ready, lines]);
+
+  useEffect(() => {
+    if (!deliveryQuote) return;
+    if (deliveryQuote.available && preferDeliveryRef.current) {
+      preferDeliveryRef.current = false;
+      setFulfillment("delivery");
+      return;
+    }
+    if (fulfillment === "delivery" && !deliveryQuote.available) {
+      setFulfillment("pickup");
+    }
+  }, [fulfillment, deliveryQuote]);
 
   useEffect(() => {
     if (contactOpen || pickupOpen) return;
@@ -358,8 +519,10 @@ export function CheckoutForm({
       if (!city.trim()) nextErrors.city = "Vnesite kraj.";
       if (!postalCode.trim()) nextErrors.postalCode = "Vnesite poštno številko.";
     }
-    if (!selected.available) {
-      setFormError(selected.unavailableReason ?? "Način prevzema ni na voljo.");
+    if (!selectedAvailable) {
+      setFormError(
+        deliveryQuote?.error ?? "Način prevzema ni na voljo."
+      );
       setErrors(nextErrors);
       return false;
     }
@@ -543,15 +706,80 @@ export function CheckoutForm({
           ? `Plačaj ${verifiedTotal}`
           : "Plačaj";
     const pickupPrice =
-      !selected.available
-        ? "—"
-        : selected.cents === 0
-          ? "Brezplačno"
-          : formatEurFromCents(selected.cents);
+      fulfillment === "pickup"
+        ? "Brezplačno"
+        : !deliveryAvailable
+          ? "—"
+          : shippingCents === 0
+            ? "Brezplačno"
+            : formatEurFromCents(shippingCents);
     const pickupDetail =
       fulfillment === "delivery"
         ? [line1, postalCode, city].map((part) => part.trim()).filter(Boolean).join(", ")
-        : selected.description;
+        : selectedDescription;
+
+    const displayTotal = verifiedTotal ?? formatEurFromCents(totalCents);
+
+    const payDisabled =
+      submitting ||
+      confirming ||
+      !stripeReady ||
+      !totalsSynced ||
+      lines.some((line) => !line.available) ||
+      (paying && (!api?.ready || !api.emailReady || !verifiedTotal));
+
+    const orderLines = (
+      <ul className="checkout-items">
+        {lines.map((line) => (
+          <li key={line.variantId} className="checkout-item">
+            <div className="checkout-item-media">
+              {line.imageSrc ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={line.imageSrc} alt="" />
+              ) : null}
+            </div>
+            <div className="checkout-item-copy">
+              <p className="checkout-item-brand">{line.brand}</p>
+              <p className="checkout-item-name">{line.name}</p>
+              <p className="checkout-item-meta">
+                {line.volumeLabel
+                  ? `${line.volumeLabel} × ${line.quantity}`
+                  : `× ${line.quantity}`}
+              </p>
+              {!line.available && line.unavailableReason ? (
+                <p className="checkout-field-error">{line.unavailableReason}</p>
+              ) : null}
+            </div>
+            <p className="checkout-item-total">
+              {formatEurFromCents(line.lineCents)}
+            </p>
+          </li>
+        ))}
+      </ul>
+    );
+
+    const orderTotals = (
+      <div className="checkout-totals">
+        <div className="checkout-total-line">
+          <span>Vmesna vsota</span>
+          <span>{formatEurFromCents(subtotalCents)}</span>
+        </div>
+        <div className="checkout-total-line">
+          <span>{selectedLabel}</span>
+          <span>
+            {fulfillment === "pickup" || deliveryAvailable
+              ? shippingCents === 0
+                ? "0 €"
+                : formatEurFromCents(shippingCents)
+              : "—"}
+          </span>
+        </div>
+        <div className="checkout-total-final">
+          <span>Skupaj</span>
+          <span>{displayTotal}</span>
+        </div>
+      </div>
+    );
 
     return (
     <main className="checkout-page">
@@ -559,13 +787,9 @@ export function CheckoutForm({
         <Link href="/" className="checkout-logo">
           FORTIS
         </Link>
-        <button
-          type="button"
-          className="checkout-back-cart"
-          onClick={openCart}
-        >
-          Nazaj v košarico
-        </button>
+        <Link href="/kolekcija" className="checkout-back-cart">
+          Nazaj na kolekcijo
+        </Link>
       </header>
 
       <div className="checkout-split">
@@ -597,6 +821,39 @@ export function CheckoutForm({
               </div>
             ) : null}
 
+            <div className="checkout-summary-mobile">
+              <button
+                type="button"
+                className="checkout-summary-mobile-toggle"
+                aria-expanded={summaryOpen}
+                aria-controls="checkout-summary-mobile-panel"
+                onClick={() => setSummaryOpen((open) => !open)}
+              >
+                <span className="checkout-summary-mobile-title">
+                  Vaše naročilo
+                </span>
+                <span className="checkout-summary-mobile-end">
+                  <span className="checkout-summary-mobile-total">
+                    {displayTotal}
+                  </span>
+                  <ChevronDown
+                    className={`checkout-section-chevron${summaryOpen ? " checkout-section-chevron--open" : ""}`}
+                    aria-hidden="true"
+                    size={20}
+                    strokeWidth={1.5}
+                  />
+                </span>
+              </button>
+              <div
+                id="checkout-summary-mobile-panel"
+                className="checkout-summary-mobile-panel"
+                hidden={!summaryOpen}
+              >
+                {orderLines}
+                {orderTotals}
+              </div>
+            </div>
+
             <form
               id="checkout-form"
               className="checkout-form"
@@ -608,10 +865,10 @@ export function CheckoutForm({
                   title="Kontakt"
                   open={contactOpen}
                   controls="checkout-contact-panel"
-                  onExpand={() => setContactOpen(true)}
+                  onToggle={() => setContactOpen((open) => !open)}
                   summary={`${fullName.trim()} · ${email.trim()}`}
                 />
-                {contactOpen && !signedIn ? (
+                {contactOpen && authReady && !signedIn ? (
                   <Link
                     href={`/prijava?next=${encodeURIComponent("/checkout")}`}
                     className="checkout-login-link"
@@ -635,7 +892,10 @@ export function CheckoutForm({
                     name="email"
                     autoComplete="email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      touchedRef.current.email = true;
+                      setEmail(e.target.value);
+                    }}
                     required
                     disabled={submitting}
                   />
@@ -644,59 +904,44 @@ export function CheckoutForm({
                   ) : null}
                 </div>
 
-                <div className="checkout-field-row">
-                  <div className="checkout-field">
-                    <label className="checkout-label" htmlFor="checkout-name">
-                      Ime in priimek
-                    </label>
-                    <input
-                      ref={(node) => {
-                        fieldRefs.current.fullName = node;
-                      }}
-                      id="checkout-name"
-                      className="checkout-input"
-                      type="text"
-                      name="name"
-                      autoComplete="name"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      required
-                      disabled={submitting}
-                    />
-                    {errors.fullName ? (
-                      <p className="checkout-field-error">{errors.fullName}</p>
-                    ) : null}
-                  </div>
-                  <div className="checkout-field">
-                    <label className="checkout-label" htmlFor="checkout-phone">
-                      Telefon{" "}
-                      <span className="checkout-optional">(neobvezno)</span>
-                    </label>
-                    <input
-                      id="checkout-phone"
-                      className="checkout-input"
-                      type="tel"
-                      name="phone"
-                      autoComplete="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      disabled={submitting}
-                    />
-                  </div>
+                <div className="checkout-field">
+                  <label className="checkout-label" htmlFor="checkout-name">
+                    Ime in priimek
+                  </label>
+                  <input
+                    ref={(node) => {
+                      fieldRefs.current.fullName = node;
+                    }}
+                    id="checkout-name"
+                    className="checkout-input"
+                    type="text"
+                    name="name"
+                    autoComplete="name"
+                    value={fullName}
+                    onChange={(e) => {
+                      touchedRef.current.fullName = true;
+                      setFullName(e.target.value);
+                    }}
+                    required
+                    disabled={submitting}
+                  />
+                  {errors.fullName ? (
+                    <p className="checkout-field-error">{errors.fullName}</p>
+                  ) : null}
                 </div>
                 </div>
               </div>
 
               <div className="checkout-section">
                 <SectionToggle
-                  title="Prevzem"
+                  title="Način prevzema"
                   open={pickupOpen}
                   controls="checkout-pickup-panel"
-                  onExpand={() => setPickupOpen(true)}
+                  onToggle={() => setPickupOpen((open) => !open)}
                   summary={
                     <>
                       <span className="checkout-section-summary-line">
-                        {selected.label} · {pickupPrice}
+                        {selectedLabel} · {pickupPrice}
                       </span>
                       {pickupDetail ? (
                         <span className="checkout-section-summary-line">{pickupDetail}</span>
@@ -706,6 +951,7 @@ export function CheckoutForm({
                 />
                 <div id="checkout-pickup-panel" className="checkout-section-panel" hidden={!pickupOpen}>
 
+                <div className="checkout-method-list" role="radiogroup" aria-label="Način prevzema">
                 <label
                   className={`checkout-method${fulfillment === "pickup" ? " checkout-method--selected" : ""}`}
                 >
@@ -717,54 +963,108 @@ export function CheckoutForm({
                     onChange={() => setFulfillment("pickup")}
                     disabled={submitting}
                   />
-                  <span className="checkout-method-radio" aria-hidden="true" />
+                  <Store
+                    className="checkout-method-icon"
+                    size={22}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
                   <span className="checkout-method-copy">
                     <span className="checkout-method-title">Osebni prevzem</span>
                     <span className="checkout-method-desc">
                       {pickup.description}
                     </span>
                   </span>
-                  <span className="checkout-method-price">
-                    {pickup.cents === 0
-                      ? "Brezplačno"
-                      : formatEurFromCents(pickup.cents)}
-                  </span>
-                </label>
-
-                {delivery && !delivery.available ? (
-                  <p className="checkout-delivery-note">
-                    Dostava trenutno ni na voljo.
-                  </p>
-                ) : null}
-
-                {delivery?.available ? (
-                  <label
-                    className={`checkout-method${fulfillment === "delivery" ? " checkout-method--selected" : ""}`}
-                  >
-                    <input
-                      type="radio"
-                      name="fulfillment"
-                      value="delivery"
-                      checked={fulfillment === "delivery"}
-                      onChange={() => setFulfillment("delivery")}
-                      disabled={submitting}
-                    />
+                  <span className="checkout-method-aside">
+                    <span className="checkout-method-price">Brezplačno</span>
                     <span className="checkout-method-radio" aria-hidden="true" />
-                    <span className="checkout-method-copy">
-                      <span className="checkout-method-title">Dostava</span>
-                      <span className="checkout-method-desc">
-                        {delivery.description}
-                      </span>
-                    </span>
-                    <span className="checkout-method-price">
-                      {formatEurFromCents(delivery.cents)}
                   </span>
                 </label>
-                ) : null}
 
-              {fulfillment === "delivery" && delivery?.available ? (
+                <label
+                  className={`checkout-method${
+                    fulfillment === "delivery" && deliveryAvailable
+                      ? " checkout-method--selected"
+                      : ""
+                  }${!deliveryAvailable ? " checkout-method--disabled" : ""}`}
+                >
+                  <input
+                    type="radio"
+                    name="fulfillment"
+                    value="delivery"
+                    checked={fulfillment === "delivery" && deliveryAvailable}
+                    onChange={() => {
+                      if (deliveryAvailable) setFulfillment("delivery");
+                    }}
+                    disabled={submitting || !deliveryAvailable}
+                  />
+                  <Truck
+                    className="checkout-method-icon"
+                    size={22}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                  <span className="checkout-method-copy">
+                    <span className="checkout-method-title">Pošta Slovenije</span>
+                    <span className="checkout-method-desc">
+                      {deliveryAvailable
+                        ? deliveryQuote?.description ??
+                          "Dostava na naslov po Sloveniji"
+                        : "Dostava bo na voljo kmalu."}
+                    </span>
+                  </span>
+                  <span className="checkout-method-aside">
+                    <span className="checkout-method-price">
+                      {deliveryAvailable
+                        ? formatEurFromCents(deliveryQuote?.cents ?? 490)
+                        : "—"}
+                    </span>
+                    <span className="checkout-method-radio" aria-hidden="true" />
+                  </span>
+                </label>
+                </div>
+
+              {fulfillment === "delivery" && deliveryAvailable ? (
                 <div className="checkout-address">
                   <h3 className="checkout-section-title checkout-address-title">Naslov za dostavo</h3>
+                  {savedAddresses.length > 1 ? (
+                    <div className="checkout-field">
+                      <label className="checkout-label" htmlFor="checkout-saved-address">
+                        Shranjen naslov
+                      </label>
+                      <select
+                        id="checkout-saved-address"
+                        className="checkout-input"
+                        value={selectedAddressId}
+                        disabled={submitting}
+                        onChange={(e) => {
+                          const id = e.target.value;
+                          setSelectedAddressId(id);
+                          const addr = savedAddresses.find((a) => a.id === id);
+                          if (!addr) return;
+                          setFullName(addr.full_name);
+                          setLine1(addr.line1);
+                          setLine2(addr.line2 ?? "");
+                          setCity(addr.city);
+                          setPostalCode(addr.postal_code);
+                          if (addr.phone) setPhone(addr.phone);
+                          touchedRef.current.fullName = true;
+                          touchedRef.current.line1 = true;
+                          touchedRef.current.line2 = true;
+                          touchedRef.current.city = true;
+                          touchedRef.current.postalCode = true;
+                          if (addr.phone) touchedRef.current.phone = true;
+                        }}
+                      >
+                        {savedAddresses.map((addr) => (
+                          <option key={addr.id} value={addr.id}>
+                            {addr.line1}, {addr.postal_code} {addr.city}
+                            {addr.is_default ? " (privzeto)" : ""}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : null}
                   <div className="checkout-field">
                     <label className="checkout-label" htmlFor="checkout-line1">
                       Ulica in hišna številka
@@ -775,28 +1075,17 @@ export function CheckoutForm({
                       }}
                       id="checkout-line1"
                       className="checkout-input"
-                      autoComplete="address-line1"
+                      autoComplete="shipping address-line1"
                       value={line1}
-                      onChange={(e) => setLine1(e.target.value)}
+                      onChange={(e) => {
+                        touchedRef.current.line1 = true;
+                        setLine1(e.target.value);
+                      }}
                       disabled={submitting}
                     />
                     {errors.line1 ? (
                       <p className="checkout-field-error">{errors.line1}</p>
                     ) : null}
-                  </div>
-                  <div className="checkout-field">
-                    <label className="checkout-label" htmlFor="checkout-line2">
-                      Dodatno{" "}
-                      <span className="checkout-optional">(neobvezno)</span>
-                    </label>
-                    <input
-                      id="checkout-line2"
-                      className="checkout-input"
-                      autoComplete="address-line2"
-                      value={line2}
-                      onChange={(e) => setLine2(e.target.value)}
-                      disabled={submitting}
-                    />
                   </div>
                   <div className="checkout-field-row">
                     <div className="checkout-field">
@@ -812,9 +1101,12 @@ export function CheckoutForm({
                         }}
                         id="checkout-postal"
                         className="checkout-input"
-                        autoComplete="postal-code"
+                        autoComplete="shipping postal-code"
                         value={postalCode}
-                        onChange={(e) => setPostalCode(e.target.value)}
+                        onChange={(e) => {
+                          touchedRef.current.postalCode = true;
+                          setPostalCode(e.target.value);
+                        }}
                         disabled={submitting}
                       />
                       {errors.postalCode ? (
@@ -833,15 +1125,38 @@ export function CheckoutForm({
                         }}
                         id="checkout-city"
                         className="checkout-input"
-                        autoComplete="address-level2"
+                        autoComplete="shipping address-level2"
                         value={city}
-                        onChange={(e) => setCity(e.target.value)}
+                        onChange={(e) => {
+                          touchedRef.current.city = true;
+                          setCity(e.target.value);
+                        }}
                         disabled={submitting}
                       />
                       {errors.city ? (
                         <p className="checkout-field-error">{errors.city}</p>
                       ) : null}
                     </div>
+                  </div>
+                  <input type="hidden" name="country" value="SI" autoComplete="shipping country" />
+                  <div className="checkout-field">
+                    <label className="checkout-label" htmlFor="checkout-phone">
+                      Telefon{" "}
+                      <span className="checkout-optional">(neobvezno)</span>
+                    </label>
+                    <input
+                      id="checkout-phone"
+                      className="checkout-input"
+                      type="tel"
+                      name="phone"
+                      autoComplete="shipping tel"
+                      value={phone}
+                      onChange={(e) => {
+                        touchedRef.current.phone = true;
+                        setPhone(e.target.value);
+                      }}
+                      disabled={submitting}
+                    />
                   </div>
                   <label className="checkout-check">
                     <input
@@ -861,15 +1176,11 @@ export function CheckoutForm({
                 <h2
                   ref={paymentHeadingRef}
                   tabIndex={-1}
-                  className="checkout-section-title"
+                  className="sr-only"
                 >
                   Plačilo
                 </h2>
-                {!api ? (
-                  <p className="checkout-payment-hint">
-                    Izpolnite kontakt in prevzem, nato nadaljujte s plačilom.
-                  </p>
-                ) : api.mountError ? (
+                {!api ? null : api.mountError ? (
                   <p className="checkout-field-error" role="alert">
                     {api.mountError}
                   </p>
@@ -885,6 +1196,27 @@ export function CheckoutForm({
                     {paymentError}
                   </p>
                 ) : null}
+                <div className="checkout-pay-mobile">
+                  <button
+                    type="submit"
+                    className="checkout-pay-btn btn-commerce-primary"
+                    disabled={payDisabled}
+                    aria-busy={
+                      submitting ||
+                      confirming ||
+                      Boolean(paying && api && !api.emailReady)
+                    }
+                  >
+                    <span>{payLabel}</span>
+                    <span className="checkout-pay-arrow" aria-hidden="true">
+                      →
+                    </span>
+                  </button>
+                  <p className="checkout-secure">
+                    <Lock size={14} strokeWidth={1.5} aria-hidden="true" />
+                    Varno plačilo preko Stripe.
+                  </p>
+                </div>
               </div>
             </form>
           </div>
@@ -897,74 +1229,33 @@ export function CheckoutForm({
               Vaše naročilo
             </h2>
 
-            <ul className="checkout-items">
-              {lines.map((line) => (
-                <li key={line.variantId} className="checkout-item">
-                  <div className="checkout-item-media">
-                    {line.imageSrc ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={line.imageSrc} alt="" />
-                    ) : null}
-                  </div>
-                  <div className="checkout-item-copy">
-                    <p className="checkout-item-brand">{line.brand}</p>
-                    <p className="checkout-item-name">{line.name}</p>
-                    <p className="checkout-item-meta">
-                      {line.volumeLabel ? `${line.volumeLabel} × ${line.quantity}` : `× ${line.quantity}`}
-                    </p>
-                    {!line.available && line.unavailableReason ? (
-                      <p className="checkout-field-error">{line.unavailableReason}</p>
-                    ) : null}
-                  </div>
-                  <p className="checkout-item-total">
-                    {formatEurFromCents(line.lineCents)}
-                  </p>
-                </li>
-              ))}
-            </ul>
-
-            <div className="checkout-totals">
-              <div className="checkout-total-line">
-                <span>Vmesna vsota</span>
-                <span>{formatEurFromCents(subtotalCents)}</span>
-              </div>
-              <div className="checkout-total-line">
-                <span>{selected.label}</span>
-                <span>
-                  {selected.available
-                    ? shippingCents === 0
-                      ? "0 €"
-                      : formatEurFromCents(shippingCents)
-                    : "—"}
-                </span>
-              </div>
-              <div className="checkout-total-final">
-                <span>Skupaj</span>
-                <span>{verifiedTotal ?? formatEurFromCents(totalCents)}</span>
-              </div>
-            </div>
+            {orderLines}
+            {orderTotals}
 
             <button
-              type="submit"
-              form="checkout-form"
-              className="checkout-pay-btn btn-commerce-primary"
-              disabled={
+              type="button"
+              className="checkout-pay-btn btn-commerce-primary checkout-pay-btn--desktop"
+              disabled={payDisabled}
+              aria-busy={
                 submitting ||
                 confirming ||
-                !stripeReady ||
-                lines.some((line) => !line.available) ||
-                (paying && (!api?.ready || !api.emailReady || !verifiedTotal))
+                Boolean(paying && api && !api.emailReady)
               }
-              aria-busy={submitting || confirming || Boolean(paying && api && !api.emailReady)}
+              onClick={() => {
+                const form = document.getElementById(
+                  "checkout-form"
+                ) as HTMLFormElement | null;
+                form?.requestSubmit();
+              }}
             >
               <span>{payLabel}</span>
               <span className="checkout-pay-arrow" aria-hidden="true">
                 →
               </span>
             </button>
-            <p className="checkout-secure">
+            <p className="checkout-secure checkout-secure--desktop">
               <Lock size={14} strokeWidth={1.5} aria-hidden="true" />
-              Varno plačilo prek Stripe.
+              Varno plačilo preko Stripe.
             </p>
           </div>
         </aside>

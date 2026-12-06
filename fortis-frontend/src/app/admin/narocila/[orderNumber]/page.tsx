@@ -95,17 +95,40 @@ export default async function AdminOrderDetailPage({
           </ul>
           <div
             style={{
-              display: "flex",
-              justifyContent: "space-between",
+              display: "grid",
+              gap: "0.45rem",
               marginTop: "1rem",
               paddingTop: "1rem",
               borderTop: "1px solid var(--admin-border)",
             }}
           >
-            <span className="admin-muted">Skupaj</span>
-            <strong className="admin-num">
-              {formatEurFromCents(order.total_cents)}
-            </strong>
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <span className="admin-muted">Vmesna vsota</span>
+              <span className="admin-num">
+                {formatEurFromCents(order.subtotal_cents)}
+              </span>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <span className="admin-muted">
+                {order.fulfillment === "pickup"
+                  ? "Osebni prevzem"
+                  : order.shipping_service_label || "Dostava"}
+              </span>
+              <span className="admin-num">
+                {formatEurFromCents(order.shipping_cents)}
+              </span>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <span className="admin-muted">Skupaj</span>
+              <strong className="admin-num">
+                {formatEurFromCents(order.total_cents)}
+              </strong>
+            </div>
+            {order.shipping_weight_grams != null ? (
+              <p className="admin-muted" style={{ margin: "0.35rem 0 0" }}>
+                Teža paketa (posnetek): {order.shipping_weight_grams} g
+              </p>
+            ) : null}
           </div>
         </section>
 
@@ -130,7 +153,9 @@ export default async function AdminOrderDetailPage({
               <div>
                 <dt>Način</dt>
                 <dd>
-                  {order.fulfillment === "pickup" ? "Prevzem" : "Dostava"}
+                  {order.fulfillment === "pickup"
+                    ? "Osebni prevzem"
+                    : order.shipping_service_label || "Dostava na naslov"}
                 </dd>
               </div>
               <div>

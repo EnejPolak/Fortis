@@ -21,6 +21,7 @@ import {
   ShoppingBag,
   Sparkles,
   Tags,
+  Truck,
   UserRound,
   X,
 } from "lucide-react";
@@ -31,6 +32,7 @@ const ICONS = {
   "/admin": LayoutDashboard,
   "/admin/narocila": ShoppingBag,
   "/admin/zaloga": Boxes,
+  "/admin/dostava": Truck,
   "/admin/izdelki": Package,
   "/admin/najbolj-prodajani": Sparkles,
   "/admin/znamke": Tags,
@@ -49,6 +51,7 @@ function crumbsForPath(pathname: string): Array<{ href?: string; label: string }
   }
   if (pathname === "/admin/narocila") return [{ label: "Naročila" }];
   if (pathname === "/admin/zaloga") return [{ label: "Zaloga" }];
+  if (pathname === "/admin/dostava") return [{ label: "Dostava" }];
   if (pathname === "/admin/izdelki/nov") {
     return [
       { href: "/admin/izdelki", label: "Izdelki" },

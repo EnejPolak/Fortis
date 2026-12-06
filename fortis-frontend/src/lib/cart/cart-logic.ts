@@ -304,7 +304,8 @@ export function parseStoredCart(
   }
 
   return {
-    lines,
+    // Collapse duplicate variant rows (corrupt storage / old clients).
+    lines: mergeCartLines([], lines),
     updatedAt:
       typeof obj.updatedAt === "string" ? obj.updatedAt : new Date().toISOString(),
   };

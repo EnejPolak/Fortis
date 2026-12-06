@@ -1,7 +1,7 @@
 import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
-import { getFulfillmentOption } from "@/lib/commerce/shipping";
+import { resolveCheckoutFulfillment } from "@/lib/commerce/shipping";
 import { validateCartLines } from "@/lib/commerce/validate-cart";
 import {
   checkoutRequestSchema,
@@ -93,7 +93,11 @@ export async function POST(request: Request) {
   const originGate = assertSameOriginMutation(request);
   if (!originGate.ok) {
     return NextResponse.json(
-      { error: originGate.error },
+      {
+        error: originGate.error,
+        code: "ORIGIN_REJECTED",
+        ...(originGate.debug ? { debug: originGate.debug } : {}),
+      },
       { status: originGate.status }
     );
   }
@@ -145,18 +149,6 @@ export async function POST(request: Request) {
     request.headers.get("idempotency-key")?.trim() ||
     null;
 
-  const fulfillment = getFulfillmentOption(data.fulfillment);
-  if (!fulfillment?.available) {
-    return NextResponse.json(
-      {
-        error:
-          fulfillment?.unavailableReason ??
-          "Izbrani način prevzema ni na voljo.",
-      },
-      { status: 400 }
-    );
-  }
-
   if (data.fulfillment === "delivery" && !data.shippingAddress) {
     return NextResponse.json(
       { error: "Za dostavo je potreben naslov." },
@@ -172,7 +164,27 @@ export async function POST(request: Request) {
     );
   }
 
-  const shippingCents = fulfillment.cents;
+  const country =
+    data.fulfillment === "delivery"
+      ? data.shippingAddress?.country ?? "SI"
+      : "SI";
+
+  const fulfillment = await resolveCheckoutFulfillment(
+    supabaseAdmin,
+    data.fulfillment,
+    validated.lines.map((line) => ({
+      variantId: line.variantId,
+      quantity: line.quantity,
+    })),
+    country
+  );
+
+  if (!fulfillment.ok) {
+    return NextResponse.json({ error: fulfillment.error }, { status: 400 });
+  }
+
+  // Ignore any client-implied shipping amount — server quote only.
+  const shippingCents = fulfillment.shippingCents;
   const subtotalCents = validated.subtotalCents;
   const taxCents = 0;
   const totalCents = subtotalCents + shippingCents + taxCents;
@@ -215,6 +227,7 @@ export async function POST(request: Request) {
     taxCents,
     totalCents,
     fulfillmentLabel: fulfillment.label,
+    shippingSnapshot: fulfillment.snapshot,
   });
 }
 
@@ -512,6 +525,14 @@ async function createElementsCheckout(args: {
   taxCents: number;
   totalCents: number;
   fulfillmentLabel: string;
+  shippingSnapshot: {
+    serviceId: string;
+    label: string;
+    cents: number;
+    weightGrams: number | null;
+    packagingGrams: number | null;
+    countryCode: string;
+  } | null;
 }) {
   const {
     stripe,
@@ -526,6 +547,7 @@ async function createElementsCheckout(args: {
     taxCents,
     totalCents,
     fulfillmentLabel,
+    shippingSnapshot,
   } = args;
 
   const orderNumber = createOrderNumber();
@@ -559,6 +581,10 @@ async function createElementsCheckout(args: {
       currency: "eur",
       payment_status: "pending",
       fulfillment_status: "unfulfilled",
+      shipping_service_id: shippingSnapshot?.serviceId ?? null,
+      shipping_service_label: shippingSnapshot?.label ?? null,
+      shipping_weight_grams: shippingSnapshot?.weightGrams ?? null,
+      shipping_snapshot: shippingSnapshot,
       guest_access_token_hash: guestTokenHash,
       guest_access_token_expires_at: guestExpires.toISOString(),
       checkout_idempotency_key: idempotencyKey,

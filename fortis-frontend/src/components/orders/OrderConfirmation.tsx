@@ -37,6 +37,7 @@ type OrderPayload = {
     payment_status: string;
     fulfillment_status: string;
     tracking_url?: string | null;
+    shipping_service_label?: string | null;
     is_account_order?: boolean;
   };
   items: Array<{
@@ -225,7 +226,9 @@ export function OrderConfirmation({
   const checking = view === "checking";
   const showAccountOrders = signedIn && Boolean(order.is_account_order);
   const fulfillmentLabel =
-    order.fulfillment === "pickup" ? "Osebni prevzem" : "Dostava";
+    order.fulfillment === "pickup"
+      ? "Osebni prevzem"
+      : order.shipping_service_label?.trim() || "Dostava na naslov";
 
   const statusHeading = paid
     ? "Hvala za tvoje naročilo."

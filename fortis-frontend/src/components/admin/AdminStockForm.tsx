@@ -16,6 +16,7 @@ export function AdminStockForm({
   initialActive,
   initialSku,
   initialOverrideCents,
+  initialShippingWeightGrams = null,
   exists,
   reserved = 0,
   open,
@@ -31,6 +32,7 @@ export function AdminStockForm({
   initialActive: boolean;
   initialSku: string;
   initialOverrideCents: number | null;
+  initialShippingWeightGrams?: number | null;
   exists: boolean;
   reserved?: number;
   open: boolean;
@@ -42,6 +44,11 @@ export function AdminStockForm({
   const [sku, setSku] = useState(initialSku);
   const [overrideEur, setOverrideEur] = useState(
     initialOverrideCents != null ? (initialOverrideCents / 100).toFixed(2) : ""
+  );
+  const [shippingWeight, setShippingWeight] = useState(
+    initialShippingWeightGrams != null
+      ? String(initialShippingWeightGrams)
+      : ""
   );
   const [reason, setReason] = useState("");
   const [pending, setPending] = useState(false);
@@ -58,6 +65,11 @@ export function AdminStockForm({
         ? (initialOverrideCents / 100).toFixed(2)
         : ""
     );
+    setShippingWeight(
+      initialShippingWeightGrams != null
+        ? String(initialShippingWeightGrams)
+        : ""
+    );
     setReason("");
     setMsg(null);
     setError(null);
@@ -67,6 +79,7 @@ export function AdminStockForm({
     initialActive,
     initialSku,
     initialOverrideCents,
+    initialShippingWeightGrams,
   ]);
 
   useEffect(() => {
@@ -119,6 +132,19 @@ export function AdminStockForm({
       return;
     }
 
+    const weightRaw = shippingWeight.trim();
+    const shippingWeightGrams =
+      weightRaw === "" ? null : Number.parseInt(weightRaw, 10);
+    if (
+      weightRaw !== "" &&
+      (!Number.isInteger(shippingWeightGrams) ||
+        (shippingWeightGrams as number) <= 0)
+    ) {
+      setError("Teža za pošiljanje mora biti pozitivno celo število (g).");
+      setPending(false);
+      return;
+    }
+
     try {
       const res = await fetch("/api/admin/inventory", {
         method: "POST",
@@ -130,6 +156,7 @@ export function AdminStockForm({
           isActive: active,
           sku: sku.trim() || null,
           unitCents: Number.isFinite(override as number) ? override : null,
+          shippingWeightGrams,
           catalogueCents,
           note: reason.trim(),
         }),
@@ -264,6 +291,22 @@ export function AdminStockForm({
               />
               <span className="admin-helper">
                 Prazno = katalog. Če je nastavljena, velja v trgovini.
+              </span>
+            </label>
+            <label className="admin-field">
+              <span className="admin-label">Teža za pošiljanje (g)</span>
+              <input
+                className="admin-input admin-num"
+                type="number"
+                min={1}
+                step={1}
+                inputMode="numeric"
+                value={shippingWeight}
+                onChange={(e) => setShippingWeight(e.target.value)}
+                placeholder="izdelek + maloprodajna embalaža"
+              />
+              <span className="admin-helper">
+                Prazno = dostava ni na voljo za to različico. Ne izpelji iz ml.
               </span>
             </label>
             <label className="admin-check">

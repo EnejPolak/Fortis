@@ -184,8 +184,33 @@ export function CartProvider({ children }: { children: ReactNode }) {
     // otherwise lines stay as the pre-catalogue placeholders.
     [state, stockByVariant, catalog.ready, catalog.entries]
   );
-  const itemCount = useMemo(() => cartItemCount(state), [state]);
+  // Count displayed units (after stock clamp), not raw persisted qty which can
+  // stay higher until the next explicit update — that made the bag show "4"
+  // while the stepper showed "1".
+  const itemCount = useMemo(
+    () => lines.reduce((sum, line) => sum + line.quantity, 0),
+    [lines]
+  );
   const subtotalCents = useMemo(() => cartSubtotalCents(lines), [lines]);
+
+  // Persist stock clamps so localStorage / badge / stepper stay aligned.
+  useEffect(() => {
+    if (!ready || !catalog.ready) return;
+    let changed = false;
+    const nextLines = state.lines.map((line) => {
+      const hydrated = lines.find((l) => l.variantId === line.variantId);
+      if (!hydrated || !hydrated.available) return line;
+      if (hydrated.quantity === line.quantity) return line;
+      if (hydrated.quantity > line.quantity) return line;
+      changed = true;
+      return { ...line, quantity: hydrated.quantity };
+    });
+    if (!changed) return;
+    setState({
+      lines: nextLines,
+      updatedAt: new Date().toISOString(),
+    });
+  }, [ready, catalog.ready, lines, state.lines]);
 
   const openCart = useCallback(() => {
     closeTriggerRef.current = document.activeElement as HTMLElement | null;

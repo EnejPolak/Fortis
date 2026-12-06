@@ -15,6 +15,8 @@ const bodySchema = z.object({
   sku: z.string().trim().max(64).nullable().optional(),
   unitCents: z.number().int().min(0).nullable().optional(),
   catalogueCents: z.number().int().min(0).optional(),
+  /** Packed retail unit weight in grams. null clears / leaves unshippable. */
+  shippingWeightGrams: z.number().int().positive().max(100000).nullable().optional(),
   note: z.string().trim().min(1).max(500),
 });
 
@@ -99,6 +101,9 @@ export async function POST(request: Request) {
         is_active: data.isActive,
         sku: data.sku ?? null,
         unit_cents: data.unitCents ?? null,
+        ...(data.shippingWeightGrams !== undefined
+          ? { shipping_weight_grams: data.shippingWeightGrams }
+          : {}),
         updated_at: new Date().toISOString(),
       })
       .eq("variant_id", data.variantId);
@@ -114,6 +119,10 @@ export async function POST(request: Request) {
       is_active: data.isActive,
       sku: data.sku ?? null,
       unit_cents: data.unitCents ?? null,
+      shipping_weight_grams:
+        data.shippingWeightGrams !== undefined
+          ? data.shippingWeightGrams
+          : null,
     });
     if (error) {
       console.error("inventory insert", error.message);

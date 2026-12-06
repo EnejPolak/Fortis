@@ -38,6 +38,8 @@ export type OrderEmailContext = {
   email: string;
   fullName: string;
   fulfillment: string;
+  /** Immutable label snapshot when delivery was charged. */
+  shippingServiceLabel?: string | null;
   subtotalCents: number;
   shippingCents: number;
   /** Only shown when > 0 and already stored on the order. */
@@ -258,7 +260,7 @@ function totalsBlockHtml(ctx: OrderEmailContext): string {
     });
   } else {
     rows.push({
-      label: "Dostava",
+      label: ctx.shippingServiceLabel?.trim() || "Dostava na naslov",
       value: formatEurFromCents(ctx.shippingCents),
     });
   }
@@ -443,7 +445,8 @@ export function buildOrderPaidEmailText(ctx: OrderEmailContext): string {
   if (ctx.fulfillment === "pickup" && ctx.shippingCents === 0) {
     lines.push("Osebni prevzem — brezplačno");
   } else if (ctx.fulfillment === "delivery") {
-    lines.push(`Dostava: ${formatEurFromCents(ctx.shippingCents)}`);
+    const label = ctx.shippingServiceLabel?.trim() || "Dostava na naslov";
+    lines.push(`${label}: ${formatEurFromCents(ctx.shippingCents)}`);
   }
   if ((ctx.discountCents ?? 0) > 0) {
     lines.push(`Popust: −${formatEurFromCents(ctx.discountCents!)}`);
