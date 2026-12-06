@@ -2,7 +2,7 @@
  * Online-only administration: never cache private HTML/API/auth data.
  */
 const CACHE_PREFIX = "fortis-admin-";
-const STATIC_CACHE = "fortis-admin-static-v3";
+const STATIC_CACHE = "fortis-admin-static-v4";
 
 /** Explicit allowlist of safe local static assets only. */
 const PRECACHE_URLS = [

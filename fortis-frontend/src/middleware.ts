@@ -55,7 +55,7 @@ export async function middleware(request: NextRequest) {
     const redirect = new URL("/prijava", request.url);
     redirect.searchParams.set(
       "next",
-      path === "/admin" || path === "/admin/" ? "/admin" : path
+      path === "/admin" || path === "/admin/" ? "/admin/" : path
     );
     return NextResponse.redirect(redirect);
   }

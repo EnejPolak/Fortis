@@ -57,8 +57,10 @@ export default async function AdminLayout({
   const admin = await requireAdmin();
   if (!admin.ok) {
     if (admin.status === 401) {
-      redirect("/prijava?next=/admin");
+      // Preserve admin destination through email / Google login → /admin/
+      redirect("/prijava?next=/admin/");
     }
+    // Signed-in but outside ADMIN_EMAILS (or misconfigured) — stay out of admin UI.
     redirect("/");
   }
 

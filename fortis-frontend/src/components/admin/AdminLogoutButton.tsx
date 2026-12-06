@@ -69,7 +69,7 @@ export function AdminLogoutButton({
     const supabase = createBrowserSupabase();
     await supabase.auth.signOut();
     onDone?.();
-    router.replace("/prijava?next=/admin");
+    router.replace("/prijava?next=/admin/");
     router.refresh();
   }
 

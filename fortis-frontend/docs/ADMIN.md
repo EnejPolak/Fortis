@@ -28,14 +28,16 @@ npm run db:seed-catalog   # idempotent; skips admin-revised rows
 
 ## Admin-only PWA
 
-- Name: **Fortis Admin** · short: **Fortis** · `id` / `start_url` / `scope`: `/admin/`
-- Manifest: `/admin/manifest.webmanifest` (linked only from admin layout)
+- Name / short_name: **Fortis Admin** · `id` / `start_url` / `scope`: `/admin/`
+- Manifest: `/admin/manifest.webmanifest` (linked **only** from admin layout metadata)
 - Service worker: `/admin/sw.js` registered with `{ scope: "/admin/" }` only from admin layout
 - Offline page: `/admin/offline.html` — no private data
-- Icons: `/admin/icons/` (192, 512, maskable, Apple touch)
-- Public storefront keeps `src/app/manifest.ts` (start `/`) and does **not** register this worker
+- Icons: `/admin/icons/` (192, 512, maskable, Apple touch) — Home Screen title “Fortis Admin”
+- Storefront has **no** web manifest and does **not** register a service worker
+- Unsigned launch of `/admin/` → `/prijava?next=/admin/` (email or Google), then back to dashboard
 - Cache policy: network-only for admin HTML / API / auth; static allowlist only; no offline mutations
 - Cache names use prefix `fortis-admin-`; logout clears only those caches
+- iOS can still “Add to Home Screen” any URL without a manifest; install from `/admin/` for the correct app
 
 ## Outstanding before real sales
 

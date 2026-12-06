@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { authCallbackPath, safeAuthNextPath } from "@/lib/auth/safe-next";
 
 assert.equal(safeAuthNextPath("/checkout"), "/checkout");
+assert.equal(safeAuthNextPath("/admin/"), "/admin/");
 assert.equal(safeAuthNextPath("/racun/narocila"), "/racun/narocila");
 assert.equal(safeAuthNextPath(null), "/racun");
 assert.equal(safeAuthNextPath(""), "/racun");

@@ -166,7 +166,9 @@ export function AdminInstallPanel() {
         </button>
       ) : iosHint ? (
         <p className="admin-helper">
-          Na iPhone/iPad: tapnite Deli, nato »Dodaj na začetni zaslon«.
+          Na iPhone/iPad odprite to stran (/admin/), tapnite Deli, nato »Dodaj
+          na začetni zaslon«. Ne nameščajte z javne trgovine — dobili bi
+          storefront, ne Fortis Admin.
         </p>
       ) : (
         <p className="admin-helper">

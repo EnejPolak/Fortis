@@ -45,6 +45,10 @@ export const metadata: Metadata = {
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
+  // Storefront is not a PWA — only /admin/ ships a web manifest + SW.
+  appleWebApp: {
+    capable: false,
+  },
   keywords: [
     "Fortis",
     "nišna parfumerija",
