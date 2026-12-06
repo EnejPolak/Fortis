@@ -426,14 +426,7 @@ async function sendWebPush(opts: {
   }
 }
 
-/**
- * Send a single-device admin test push immediately (not via durable outbox worker).
- * Order notifications stay on push_outbox + processPushOutbox / cron.
- */
-export async function sendImmediateTestPushForAdmin(
-  supabase: SupabaseClient,
-  opts: { userId: string; email: string; endpoint: string }
-): Promise<
+export type ImmediateAdminPushResult =
   | {
       ok: true;
       providerAccepted: true;
@@ -445,8 +438,28 @@ export async function sendImmediateTestPushForAdmin(
       error: string;
       needsResubscribe?: boolean;
       statusCode?: number | null;
-    }
-> {
+    };
+
+/**
+ * Send a single-device admin push immediately (not via durable outbox worker).
+ * Verifies subscription ownership for the requesting admin. Audit row only —
+ * order notifications stay on push_outbox + processPushOutbox / cron.
+ */
+export async function sendImmediateAdminDevicePush(
+  supabase: SupabaseClient,
+  opts: {
+    userId: string;
+    email: string;
+    endpoint: string;
+    title: string;
+    body: string;
+    targetPath: string;
+    template: string;
+    dedupeKey: string;
+    tag: string;
+    payload?: Record<string, unknown>;
+  }
+): Promise<ImmediateAdminPushResult> {
   if (!isEmailAdminAllowlisted(opts.email)) {
     return { ok: false, error: "Nimate skrbniških pravic." };
   }
@@ -456,9 +469,13 @@ export async function sendImmediateTestPushForAdmin(
   if (!opts.endpoint.trim()) {
     return {
       ok: false,
-      error: "Na tej napravi ni lokalne push naročnine. Najprej omogočite obvestila.",
+      error:
+        "Na tej napravi ni lokalne push naročnine. Najprej omogočite obvestila.",
       needsResubscribe: true,
     };
+  }
+  if (!isSafeAdminTargetPath(opts.targetPath)) {
+    return { ok: false, error: "Neveljavna ciljna pot obvestila." };
   }
 
   const { data: sub } = await supabase
@@ -480,34 +497,32 @@ export async function sendImmediateTestPushForAdmin(
     return { ok: false, error: "Nimate skrbniških pravic." };
   }
 
-  const stamp = Date.now();
-  const title = "Testno obvestilo";
-  const body = "Obvestila o naročilih so omogočena.";
-  const targetPath = "/admin/nastavitve";
-  const tag = `fortis-test-${stamp}`;
-
   const result = await sendWebPush({
     endpoint: sub.endpoint,
     p256dh: sub.p256dh,
     auth: sub.auth,
-    title,
-    body,
-    targetPath,
-    tag,
+    title: opts.title,
+    body: opts.body,
+    targetPath: opts.targetPath,
+    tag: opts.tag,
   });
 
   // Audit row (sent/failed) — does not rely on cron for delivery.
-  const auditStatus = result.ok ? "sent" : result.permanent ? "skipped" : "failed";
+  const auditStatus = result.ok
+    ? "sent"
+    : result.permanent
+      ? "skipped"
+      : "failed";
   await supabase.from("push_outbox").insert({
-    dedupe_key: `test:${opts.userId}:${sub.id}:${stamp}`,
+    dedupe_key: opts.dedupeKey,
     subscription_id: sub.id,
     order_id: null,
-    template: "test",
-    title,
-    body,
-    target_path: targetPath,
-    tag,
-    payload: { test: true, immediate: true },
+    template: opts.template,
+    title: opts.title,
+    body: opts.body,
+    target_path: opts.targetPath,
+    tag: opts.tag,
+    payload: { ...(opts.payload ?? {}), immediate: true },
     status: auditStatus,
     attempts: 1,
     sent_at: result.ok ? new Date().toISOString() : null,
@@ -546,6 +561,29 @@ export async function sendImmediateTestPushForAdmin(
     needsResubscribe: result.needsResubscribe,
     statusCode: result.statusCode,
   };
+}
+
+/**
+ * Send a single-device admin test push immediately (not via durable outbox worker).
+ * Order notifications stay on push_outbox + processPushOutbox / cron.
+ */
+export async function sendImmediateTestPushForAdmin(
+  supabase: SupabaseClient,
+  opts: { userId: string; email: string; endpoint: string }
+): Promise<ImmediateAdminPushResult> {
+  const stamp = Date.now();
+  return sendImmediateAdminDevicePush(supabase, {
+    userId: opts.userId,
+    email: opts.email,
+    endpoint: opts.endpoint,
+    title: "Testno obvestilo",
+    body: "Obvestila o naročilih so omogočena.",
+    targetPath: "/admin/nastavitve",
+    template: "test",
+    dedupeKey: `test:${opts.userId}:${stamp}`,
+    tag: `fortis-test-${stamp}`,
+    payload: { test: true },
+  });
 }
 
 /** Process pending/failed push outbox rows. Never throws. */

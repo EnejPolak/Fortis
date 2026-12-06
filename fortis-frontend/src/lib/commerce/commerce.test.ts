@@ -37,6 +37,11 @@ import {
   merchantOrderPaidSubject,
 } from "@/lib/commerce/merchant-order-email";
 import {
+  buildSampleMerchantOrderContext,
+  SAMPLE_ORDER_REF,
+  SAMPLE_ORDER_TEST_NOTICE,
+} from "@/lib/commerce/sample-order-notification";
+import {
   isSafeAdminTargetPath,
   parsePushSubscription,
 } from "@/lib/commerce/admin-push";
@@ -166,6 +171,23 @@ function testMerchantAndPushHelpers() {
   assert.doesNotMatch(html, /style="[^"]*overflow\s*:/i);
   assert.doesNotMatch(html, /davčni račun|invoice/i);
   assert.match(html, /ni davčni dokument/);
+
+  const sample = buildSampleMerchantOrderContext("req-test-1");
+  assert.equal(sample.orderNumber, SAMPLE_ORDER_REF);
+  assert.equal(
+    sample.subtotalCents + sample.shippingCents,
+    sample.totalCents
+  );
+  assert.equal(sample.adminCtaHref?.includes("/admin/nastavitve"), true);
+  assert.equal(sample.testNotice, SAMPLE_ORDER_TEST_NOTICE);
+  const sampleHtml = buildMerchantOrderPaidEmailHtml(sample);
+  assert.match(sampleHtml, /Odpri nastavitve/);
+  assert.match(sampleHtml, /TESTNO OBVESTILO/);
+  assert.doesNotMatch(sampleHtml, /\/admin\/narocila\//);
+  assert.match(
+    merchantOrderPaidSubject(SAMPLE_ORDER_REF),
+    /TEST — ni pravo naročilo/
+  );
 
   assert.equal(isSafeAdminTargetPath("/admin/narocila/FT-1"), true);
   assert.equal(isSafeAdminTargetPath("/admin/nastavitve"), true);

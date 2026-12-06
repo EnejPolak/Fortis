@@ -529,3 +529,105 @@ export async function processEmailOutbox(
 
   return { sent, failed, skipped, deferred };
 }
+
+/**
+ * Claim + send a single outbox row by dedupe key (immediate path for admin tests).
+ * Does not throw. Never exposes provider credentials.
+ */
+export async function processEmailOutboxByDedupeKey(
+  supabase: SupabaseClient,
+  dedupeKey: string
+): Promise<
+  | { status: "sent"; providerMessageId: string }
+  | { status: "failed"; error: string }
+  | { status: "skipped"; error: string }
+  | { status: "queued"; error: string }
+  | { status: "missing" }
+> {
+  const { data: row } = await supabase
+    .from("email_outbox")
+    .select("id, to_email, subject, payload, attempts, status, template, dedupe_key")
+    .eq("dedupe_key", dedupeKey)
+    .maybeSingle();
+
+  if (!row) return { status: "missing" };
+
+  const { data: claimed } = await supabase
+    .from("email_outbox")
+    .update({
+      status: "sending",
+      attempts: (row.attempts ?? 0) + 1,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", row.id)
+    .in("status", ["pending", "failed"])
+    .select("id")
+    .maybeSingle();
+
+  if (!claimed) {
+    if (row.status === "sent") {
+      const payload = (row.payload ?? {}) as { provider_message_id?: string };
+      return {
+        status: "sent",
+        providerMessageId:
+          typeof payload.provider_message_id === "string"
+            ? payload.provider_message_id
+            : "already-sent",
+      };
+    }
+    return { status: "queued", error: "Vrstica je že v obdelavi." };
+  }
+
+  const payload = (row.payload ?? {}) as Record<string, unknown> & {
+    html?: string;
+    text?: string;
+    attachments?: OutboxAttachment[];
+  };
+
+  const result = await sendViaResend({
+    to_email: row.to_email,
+    subject: row.subject,
+    payload,
+    dedupe_key: row.dedupe_key,
+  });
+
+  if (result.ok) {
+    await supabase
+      .from("email_outbox")
+      .update({
+        status: "sent",
+        provider_message_id: result.id,
+        sent_at: new Date().toISOString(),
+        last_error: null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", row.id);
+    return { status: "sent", providerMessageId: result.id };
+  }
+
+  if (result.skip) {
+    await supabase
+      .from("email_outbox")
+      .update({
+        status: "pending",
+        last_error: result.error,
+        scheduled_at: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", row.id);
+    return { status: "skipped", error: result.error };
+  }
+
+  const attempt = (row.attempts ?? 0) + 1;
+  const backoffMin = Math.min(60, 5 * attempt);
+  await supabase
+    .from("email_outbox")
+    .update({
+      status: "failed",
+      last_error: result.error,
+      scheduled_at: new Date(Date.now() + backoffMin * 60 * 1000).toISOString(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", row.id);
+  return { status: "failed", error: result.error };
+}

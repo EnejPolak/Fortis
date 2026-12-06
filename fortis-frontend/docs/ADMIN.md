@@ -42,6 +42,7 @@ npm run db:seed-catalog   # idempotent; skips admin-revised rows
 ## Web Push dispatch timing
 
 - **Test (“Pošlji testno obvestilo”)** — immediate send on `/api/admin/push/test` to the current device endpoint (not the outbox worker). UI reports provider acceptance only, not confirmed on-device display.
+- **Sample order (“Pošlji test naročila”)** — `/api/admin/notifications/sample-order` sends a `[TEST]` merchant email (same template + `email_outbox`, `order_id` null, unique `merchant_order_paid_test:{requestId}` dedupe) and an immediate `[TEST]` push to the current device only. No order rows, inventory, Stripe, or customer mail. Channels run independently; UI separates email vs push and never claims inbox/device delivery from provider acceptance.
 - **Paid-order pushes** — durable `push_outbox` insert in the Stripe webhook, then **Next.js `after()`** drains the outbox in the same invocation (platform-supported; not bare fire-and-forget). Deduped by `order_paid:{orderId}:{subscriptionId}`.
 - **Cron** `/api/cron/commerce` — retry/recovery only. On Vercel Hobby the schedule is **once daily** (`0 4 * * *` UTC in `vercel.json`). Transient failures that miss `after()` may wait until that run.
 

@@ -17,6 +17,45 @@ type StatusPayload = {
   }>;
 };
 
+type SampleChannelStatus =
+  | "provider_accepted"
+  | "queued"
+  | "failed"
+  | "skipped";
+
+type SampleEmailResult = {
+  attempted: boolean;
+  status: SampleChannelStatus;
+  intendedMerchantEmail: string | null;
+  deliveredTo: string | null;
+  testRedirectActive: boolean;
+  subject: string | null;
+  inboxDeliveryConfirmed: false;
+  error: string | null;
+};
+
+type SamplePushResult = {
+  attempted: boolean;
+  status: SampleChannelStatus;
+  providerAccepted: boolean;
+  deviceDisplayConfirmed: false;
+  needsEnable: boolean;
+  error: string | null;
+};
+
+function sampleStatusLabel(status: SampleChannelStatus): string {
+  switch (status) {
+    case "provider_accepted":
+      return "ponudnik sprejel";
+    case "queued":
+      return "v vrsti";
+    case "failed":
+      return "neuspešno";
+    case "skipped":
+      return "preskočeno";
+  }
+}
+
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
@@ -52,7 +91,11 @@ export function AdminOrderNotificationsPanel() {
   const [standalone, setStandalone] = useState(false);
   const [localEndpoint, setLocalEndpoint] = useState<string | null>(null);
   const [swReady, setSwReady] = useState(false);
+  const [sampleBusy, setSampleBusy] = useState(false);
+  const [sampleEmail, setSampleEmail] = useState<SampleEmailResult | null>(null);
+  const [samplePush, setSamplePush] = useState<SamplePushResult | null>(null);
   const inFlightRef = useRef(false);
+  const sampleInFlightRef = useRef(false);
 
   const refreshLocalSubscription = useCallback(async () => {
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
@@ -111,7 +154,7 @@ export function AdminOrderNotificationsPanel() {
   }
 
   async function enableNotifications() {
-    if (busy || inFlightRef.current) return;
+    if (busy || sampleBusy || inFlightRef.current) return;
     inFlightRef.current = true;
     setBusy(true);
     setMessage(null);
@@ -204,7 +247,7 @@ export function AdminOrderNotificationsPanel() {
   }
 
   async function disableNotifications() {
-    if (busy || inFlightRef.current) return;
+    if (busy || sampleBusy || inFlightRef.current) return;
     inFlightRef.current = true;
     setBusy(true);
     setMessage(null);
@@ -238,7 +281,7 @@ export function AdminOrderNotificationsPanel() {
   }
 
   async function sendTest() {
-    if (busy || inFlightRef.current) return;
+    if (busy || sampleBusy || inFlightRef.current) return;
     inFlightRef.current = true;
     setBusy(true);
     setMessage(null);
@@ -304,6 +347,66 @@ export function AdminOrderNotificationsPanel() {
     }
   }
 
+  async function sendSampleOrder() {
+    if (busy || sampleBusy || sampleInFlightRef.current) return;
+    sampleInFlightRef.current = true;
+    setSampleBusy(true);
+    setSampleEmail(null);
+    setSamplePush(null);
+    setMessage(null);
+    try {
+      let endpoint: string | null = localEndpoint;
+      try {
+        const reg = await navigator.serviceWorker.getRegistration("/admin/");
+        const existing = await reg?.pushManager.getSubscription();
+        endpoint = existing?.endpoint ?? endpoint;
+        if (endpoint) setLocalEndpoint(endpoint);
+      } catch {
+        // Push is optional for the sample — email can still run.
+      }
+
+      const res = await fetch("/api/admin/notifications/sample-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ endpoint }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        rateLimited?: boolean;
+        email?: SampleEmailResult;
+        push?: SamplePushResult;
+      };
+
+      if (json.email) setSampleEmail(json.email);
+      if (json.push) setSamplePush(json.push);
+
+      if (res.status === 429) {
+        setStatusMessage(
+          "error",
+          json.error ?? "Preveč zahtevkov. Poskusite znova čez minuto."
+        );
+        return;
+      }
+
+      if (!res.ok && !json.email && !json.push) {
+        setStatusMessage(
+          "error",
+          json.error ?? "Test naročila ni uspel."
+        );
+        return;
+      }
+
+      if (json.push?.needsEnable) {
+        await refreshLocalSubscription();
+      }
+    } catch {
+      setStatusMessage("error", "Test naročila ni uspel (omrežna napaka).");
+    } finally {
+      sampleInFlightRef.current = false;
+      setSampleBusy(false);
+    }
+  }
+
   return (
     <div>
       <h2 className="admin-section-title">Obvestila o naročilih</h2>
@@ -339,7 +442,7 @@ export function AdminOrderNotificationsPanel() {
             type="button"
             className="admin-btn admin-btn--primary"
             onClick={() => void enableNotifications()}
-            disabled={busy || permission === "unsupported"}
+            disabled={busy || sampleBusy || permission === "unsupported"}
           >
             {staleServerOnly ? "Znova omogoči obvestila" : "Omogoči obvestila"}
           </button>
@@ -349,7 +452,7 @@ export function AdminOrderNotificationsPanel() {
               type="button"
               className="admin-btn admin-btn--secondary"
               onClick={() => void disableNotifications()}
-              disabled={busy}
+              disabled={busy || sampleBusy}
             >
               Onemogoči na tej napravi
             </button>
@@ -357,7 +460,7 @@ export function AdminOrderNotificationsPanel() {
               type="button"
               className="admin-btn admin-btn--primary"
               onClick={() => void sendTest()}
-              disabled={busy}
+              disabled={busy || sampleBusy}
             >
               {busy ? "Pošiljam…" : "Pošlji testno obvestilo"}
             </button>
@@ -400,6 +503,59 @@ export function AdminOrderNotificationsPanel() {
           {message}
         </p>
       ) : null}
+
+      <div style={{ marginTop: "1.5rem", paddingTop: "1.25rem", borderTop: "1px solid var(--admin-border, #34342F)" }}>
+        <h3 className="admin-section-title" style={{ fontSize: "1.05rem" }}>
+          Test naročila
+        </h3>
+        <p className="admin-helper" style={{ marginBottom: "0.85rem" }}>
+          Pošlje vzorčno e-pošto in potisno obvestilo. Ne ustvari naročila in ne
+          spremeni zaloge.
+        </p>
+        <button
+          type="button"
+          className="admin-btn admin-btn--secondary"
+          onClick={() => void sendSampleOrder()}
+          disabled={busy || sampleBusy}
+        >
+          {sampleBusy ? "Pošiljam…" : "Pošlji test naročila"}
+        </button>
+
+        {sampleEmail || samplePush ? (
+          <div
+            style={{ marginTop: "0.85rem", display: "grid", gap: "0.65rem" }}
+            role="status"
+          >
+            {sampleEmail ? (
+              <p className="admin-helper" style={{ margin: 0 }}>
+                E-pošta: {sampleStatusLabel(sampleEmail.status)}
+                {sampleEmail.testRedirectActive
+                  ? ` · EMAIL_TEST_RECIPIENT aktiven → ${sampleEmail.deliveredTo ?? "—"} (namenjeno ${sampleEmail.intendedMerchantEmail ?? "—"})`
+                  : sampleEmail.deliveredTo
+                    ? ` · za ${sampleEmail.deliveredTo}`
+                    : ""}
+                {sampleEmail.subject ? ` · zadeva: ${sampleEmail.subject}` : ""}
+                {sampleEmail.status === "provider_accepted"
+                  ? " · sprejem v nabiralnik ni potrjen tukaj"
+                  : ""}
+                {sampleEmail.error ? ` · ${sampleEmail.error}` : ""}
+              </p>
+            ) : null}
+            {samplePush ? (
+              <p className="admin-helper" style={{ margin: 0 }}>
+                Push: {sampleStatusLabel(samplePush.status)}
+                {samplePush.status === "provider_accepted"
+                  ? " · prikaz na napravi ni potrjen tukaj"
+                  : ""}
+                {samplePush.needsEnable
+                  ? " · omogočite obvestila na tej napravi (gumb zgoraj), nato lahko ponovite test"
+                  : ""}
+                {samplePush.error ? ` · ${samplePush.error}` : ""}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

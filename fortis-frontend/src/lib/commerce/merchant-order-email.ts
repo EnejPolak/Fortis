@@ -26,6 +26,13 @@ const COLORS = {
 export type MerchantOrderEmailContext = OrderEmailContext & {
   phone?: string | null;
   notes?: string | null;
+  /**
+   * Override admin CTA href. Use `null` to hide the button (e.g. sample tests).
+   * Omit to keep the default `/admin/narocila/{orderNumber}` link.
+   */
+  adminCtaHref?: string | null;
+  /** Optional banner for sample/test notifications (no real purchase). */
+  testNotice?: string | null;
 };
 
 export function getMerchantOrderEmail(): string | null {
@@ -97,9 +104,19 @@ export function buildMerchantOrderPaidEmailHtml(
   const when =
     formatOrderDateTimeLjubljana(ctx.paidAt ?? ctx.createdAt) ||
     formatOrderDateLjubljana(ctx.paidAt ?? ctx.createdAt);
-  const cta = adminOrderUrl(ctx.orderNumber);
+  const cta =
+    ctx.adminCtaHref === null
+      ? null
+      : typeof ctx.adminCtaHref === "string" && ctx.adminCtaHref.trim()
+        ? ctx.adminCtaHref.trim()
+        : adminOrderUrl(ctx.orderNumber);
+  const ctaLabel =
+    ctx.adminCtaHref && ctx.adminCtaHref.includes("/admin/nastavitve")
+      ? "Odpri nastavitve"
+      : "Odpri naročilo";
   const note = ctx.notes?.trim() || "";
   const phone = ctx.phone?.trim() || "";
+  const testNotice = ctx.testNotice?.trim() || "";
   const fulfillment =
     ctx.fulfillment === "pickup"
       ? `Osebni prevzem · Fortis Niche Atelier · ${ATELIER_ADDRESS_FULL}`
@@ -124,6 +141,11 @@ export function buildMerchantOrderPaidEmailHtml(
           <tr>
             <td align="center" style="padding:0 0 28px;">${logoHtml()}</td>
           </tr>
+          ${
+            testNotice
+              ? `<tr><td style="padding:12px 14px 20px;font-family:Inter,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.5;color:${COLORS.olive};border:1px solid ${COLORS.divider};">${escapeHtml(testNotice)}</td></tr>`
+              : ""
+          }
           <tr>
             <td style="padding:0 0 12px;font-family:Georgia,'Times New Roman',serif;font-size:28px;line-height:1.25;color:${COLORS.text};">
               Novo naročilo.
@@ -193,7 +215,7 @@ export function buildMerchantOrderPaidEmailHtml(
           }
           ${
             cta
-              ? `<tr><td align="center" style="padding:28px 0 8px;"><a href="${escapeHtml(cta)}" style="display:inline-block;min-height:44px;line-height:44px;padding:0 28px;background:${COLORS.olive};color:${COLORS.oliveText};font-family:Inter,Helvetica,Arial,sans-serif;font-size:15px;font-weight:600;text-decoration:none;border-radius:2px;">Odpri naročilo</a></td></tr>`
+              ? `<tr><td align="center" style="padding:28px 0 8px;"><a href="${escapeHtml(cta)}" style="display:inline-block;min-height:44px;line-height:44px;padding:0 28px;background:${COLORS.olive};color:${COLORS.oliveText};font-family:Inter,Helvetica,Arial,sans-serif;font-size:15px;font-weight:600;text-decoration:none;border-radius:2px;">${escapeHtml(ctaLabel)}</a></td></tr>`
               : ""
           }
           <tr>
@@ -219,8 +241,14 @@ export function buildMerchantOrderPaidEmailText(
     `Skupaj: ${formatEurFromCents(ctx.totalCents)}`,
     `Fulfillment: ${ctx.fulfillment}`,
   ];
+  if (ctx.testNotice?.trim()) lines.unshift(ctx.testNotice.trim());
   if (ctx.notes?.trim()) lines.push(`Opomba: ${ctx.notes.trim()}`);
-  const cta = adminOrderUrl(ctx.orderNumber);
+  const cta =
+    ctx.adminCtaHref === null
+      ? null
+      : typeof ctx.adminCtaHref === "string" && ctx.adminCtaHref.trim()
+        ? ctx.adminCtaHref.trim()
+        : adminOrderUrl(ctx.orderNumber);
   if (cta) lines.push(cta);
   return lines.join("\n");
 }
