@@ -57,7 +57,7 @@ function dbUrl() {
 }
 
 async function main() {
-  const { listSellableProducts } = await import("../src/lib/commerce/catalog.ts");
+  const { listSellableProductsAsync } = await import("../src/lib/commerce/catalog.ts");
   const { validateCartLines } = await import("../src/lib/commerce/validate-cart.ts");
   const {
     commitReservations,
@@ -73,7 +73,7 @@ async function main() {
   const { getServiceSupabase } = await import("../src/lib/supabase/admin.ts");
   const { getStripe, isStripeTestMode } = await import("../src/stripe.ts");
 
-  const products = listSellableProducts();
+  const products = await listSellableProductsAsync();
   assert.ok(products.length > 0, "catalogue empty");
   const fixture = products[0]!.variants[0]!;
   const variantId = fixture.id;
@@ -199,7 +199,7 @@ async function main() {
     assert.equal(afterReserve.rows[0].stock_quantity, 0);
     pass("available_decremented_on_reserve");
 
-    // Second customer cannot reserve last unit
+    // Second customer cannot reserve last unit (sequential)
     const orderNumber2 = createOrderNumber();
     const { rows: orderRows2 } = await client.query(
       `insert into orders (
@@ -219,7 +219,157 @@ async function main() {
       reservationExpiresAt()
     );
     assert.equal(race.ok, false);
+    assert.match(
+      race.ok ? "" : race.error,
+      /ni več na voljo|Posodobi košarico/i
+    );
     pass("concurrent_last_unit_blocked", race.ok ? undefined : race.error);
+
+    // --- True parallel race: restore 1 unit, two customers reserve concurrently ---
+    await commitReservations(supabase, orderId); // clear active reservation state
+    await client.query(
+      `update product_inventory set stock_quantity=1 where variant_id=$1`,
+      [variantId]
+    );
+    const orderNumberA = createOrderNumber();
+    const orderNumberB = createOrderNumber();
+    const { rows: rowsA } = await client.query(
+      `insert into orders (
+         order_number, email, full_name, fulfillment,
+         subtotal_cents, shipping_cents, tax_cents, total_cents, currency,
+         payment_status, fulfillment_status
+       ) values ($1,$2,$3,'pickup',$4,0,0,$4,'eur','pending','unfulfilled')
+       returning id`,
+      [orderNumberA, "fortis-race-a@example.com", "Race A", total]
+    );
+    const { rows: rowsB } = await client.query(
+      `insert into orders (
+         order_number, email, full_name, fulfillment,
+         subtotal_cents, shipping_cents, tax_cents, total_cents, currency,
+         payment_status, fulfillment_status
+       ) values ($1,$2,$3,'pickup',$4,0,0,$4,'eur','pending','unfulfilled')
+       returning id`,
+      [orderNumberB, "fortis-race-b@example.com", "Race B", total]
+    );
+    const raceOrderA = rowsA[0].id as string;
+    const raceOrderB = rowsB[0].id as string;
+    orderIds.push(raceOrderA, raceOrderB);
+
+    const [resA, resB] = await Promise.all([
+      reserveStockForOrder(
+        supabase,
+        raceOrderA,
+        [{ variantId, quantity: 1 }],
+        reservationExpiresAt()
+      ),
+      reserveStockForOrder(
+        supabase,
+        raceOrderB,
+        [{ variantId, quantity: 1 }],
+        reservationExpiresAt()
+      ),
+    ]);
+    const wins = [resA, resB].filter((r) => r.ok).length;
+    const losses = [resA, resB].filter((r) => !r.ok);
+    assert.equal(wins, 1, `expected exactly one winner, got ${wins}`);
+    assert.equal(losses.length, 1);
+    assert.match(losses[0]!.ok ? "" : losses[0]!.error, /ni več na voljo/i);
+    const stockRace = await client.query(
+      `select stock_quantity from product_inventory where variant_id=$1`,
+      [variantId]
+    );
+    assert.equal(stockRace.rows[0].stock_quantity, 0);
+    assert.ok(stockRace.rows[0].stock_quantity >= 0);
+    pass("parallel_last_unit_exactly_one_wins");
+
+    // Same customer, two tabs (same-order double reserve must not double-decrement)
+    // Release winner first, then same order twice in parallel after restock=1
+    const winnerId = resA.ok ? raceOrderA : raceOrderB;
+    await releaseReservations(supabase, winnerId, "release");
+    await client.query(
+      `update product_inventory set stock_quantity=1 where variant_id=$1`,
+      [variantId]
+    );
+    const tabOrderNumber = createOrderNumber();
+    const { rows: tabRows } = await client.query(
+      `insert into orders (
+         order_number, email, full_name, fulfillment,
+         subtotal_cents, shipping_cents, tax_cents, total_cents, currency,
+         payment_status, fulfillment_status
+       ) values ($1,$2,$3,'pickup',$4,0,0,$4,'eur','pending','unfulfilled')
+       returning id`,
+      [tabOrderNumber, "fortis-tabs@example.com", "Tabs", total]
+    );
+    const tabOrderId = tabRows[0].id as string;
+    orderIds.push(tabOrderId);
+    const [tab1, tab2] = await Promise.all([
+      reserveStockForOrder(
+        supabase,
+        tabOrderId,
+        [{ variantId, quantity: 1 }],
+        reservationExpiresAt()
+      ),
+      reserveStockForOrder(
+        supabase,
+        tabOrderId,
+        [{ variantId, quantity: 1 }],
+        reservationExpiresAt()
+      ),
+    ]);
+    // Both may succeed if RPC is not idempotent per order — stock must never go negative.
+    const stockTabs = await client.query(
+      `select stock_quantity from product_inventory where variant_id=$1`,
+      [variantId]
+    );
+    assert.ok(
+      stockTabs.rows[0].stock_quantity >= 0,
+      `stock went negative: ${stockTabs.rows[0].stock_quantity}`
+    );
+    const reservedQty = await client.query(
+      `select coalesce(sum(quantity),0)::int as q from inventory_reservations
+       where order_id=$1 and status='active'`,
+      [tabOrderId]
+    );
+    assert.ok(
+      reservedQty.rows[0].q <= 1,
+      `over-reserved same order: ${reservedQty.rows[0].q}`
+    );
+    pass(
+      "same_checkout_parallel_tabs_no_negative",
+      `tab_ok=${[tab1.ok, tab2.ok].join(",")} reserved=${reservedQty.rows[0].q} stock=${stockTabs.rows[0].stock_quantity}`
+    );
+
+    // processing hold: stale release must not restore stock
+    await client.query(
+      `update orders set payment_status='processing',
+         reservation_expires_at=now() - interval '1 hour'
+       where id=$1`,
+      [tabOrderId]
+    );
+    await client.query(
+      `update inventory_reservations set expires_at=now() - interval '1 hour'
+       where order_id=$1 and status='active'`,
+      [tabOrderId]
+    );
+    const beforeHold = await client.query(
+      `select stock_quantity from product_inventory where variant_id=$1`,
+      [variantId]
+    );
+    await client.query(`select public.release_stale_reservations(50)`);
+    const afterHold = await client.query(
+      `select stock_quantity from product_inventory where variant_id=$1`,
+      [variantId]
+    );
+    assert.equal(
+      afterHold.rows[0].stock_quantity,
+      beforeHold.rows[0].stock_quantity
+    );
+    const stillActive = await client.query(
+      `select status from inventory_reservations where order_id=$1`,
+      [tabOrderId]
+    );
+    assert.equal(stillActive.rows[0]?.status, "active");
+    pass("processing_hold_blocks_stale_release");
 
     // Idempotent payment commit (simulate webhook mark paid once)
     await client.query(

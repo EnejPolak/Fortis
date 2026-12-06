@@ -411,7 +411,15 @@ export function CheckoutForm({
     });
     const data = (await res.json().catch(() => ({}))) as SessionResponse;
     if (!res.ok && data.code !== "CHECKOUT_CONSUMED") {
-      setFormError(data.error ?? "Blagajne ni bilo mogoče začeti.");
+      // Keep cart lines — explain unavailability instead of deleting items.
+      const stockGone =
+        data.code === "INSUFFICIENT_STOCK" || data.code === "NO_INVENTORY";
+      setFormError(
+        stockGone
+          ? data.error ??
+              "Ta parfum medtem ni več na voljo. Posodobi košarico."
+          : (data.error ?? "Blagajne ni bilo mogoče začeti.")
+      );
     }
     return data;
   }

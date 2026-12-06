@@ -20,10 +20,21 @@ import {
   reserveStockForOrder,
 } from "@/lib/commerce/inventory";
 import { rateLimit } from "@/lib/commerce/rate-limit";
+import { assertSameOriginMutation } from "@/lib/commerce/request-origin";
 import { getStripe, stripeCheckoutCredentials } from "@/stripe";
 import { getSiteUrl } from "@/lib/site";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
+
+function checkoutOwnerPrincipal(opts: {
+  userId: string | null;
+  email: string;
+}): string {
+  const raw = opts.userId
+    ? `user:${opts.userId}`
+    : `guest:${opts.email.trim().toLowerCase()}`;
+  return createHash("sha256").update(raw).digest("hex");
+}
 
 const GUEST_TOKEN_TTL_MS = 1000 * 60 * 60 * 24 * 30;
 /** Stable dashboard label. Suffix is 8 letters, shared by this integration. */
@@ -78,6 +89,14 @@ export async function POST(request: Request) {
   const stripe = getStripe();
   const supabaseAdmin = getServiceSupabase();
   const credentials = stripeCheckoutCredentials();
+
+  const originGate = assertSameOriginMutation(request);
+  if (!originGate.ok) {
+    return NextResponse.json(
+      { error: originGate.error },
+      { status: originGate.status }
+    );
+  }
 
   const ip =
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
@@ -234,21 +253,61 @@ async function resolveExistingCheckout(args: {
   const { stripe, supabaseAdmin, idempotencyKey, snapshot, data, userId } = args;
   const { data: existingKey } = await supabaseAdmin
     .from("checkout_idempotency_keys")
-    .select("order_id, stripe_checkout_session_id")
+    .select("order_id, stripe_checkout_session_id, owner_principal")
     .eq("key", idempotencyKey)
     .maybeSingle();
 
   if (!existingKey?.order_id) return null;
 
+  const principal = checkoutOwnerPrincipal({
+    userId,
+    email: data.email,
+  });
+  // Prefer durable owner_principal; fall back to order identity for older rows.
+  if (
+    existingKey.owner_principal &&
+    existingKey.owner_principal !== principal
+  ) {
+    return NextResponse.json(
+      {
+        error: "Ta blagajna pripada drugi seji. Začni znova.",
+        code: "CHECKOUT_OWNERSHIP",
+      },
+      { status: 403 }
+    );
+  }
+
   const { data: order } = await supabaseAdmin
     .from("orders")
     .select(
-      "id, order_number, payment_status, total_cents, fulfillment, stripe_checkout_session_id"
+      "id, order_number, payment_status, total_cents, fulfillment, stripe_checkout_session_id, user_id, email"
     )
     .eq("id", existingKey.order_id)
     .maybeSingle();
 
   if (!order) return null;
+
+  const orderEmail = String(order.email ?? "").trim().toLowerCase();
+  const requestEmail = data.email.trim().toLowerCase();
+  if (order.user_id) {
+    if (!userId || userId !== order.user_id) {
+      return NextResponse.json(
+        {
+          error: "Ta blagajna pripada drugemu računu. Začni znova.",
+          code: "CHECKOUT_OWNERSHIP",
+        },
+        { status: 403 }
+      );
+    }
+  } else if (orderEmail && orderEmail !== requestEmail) {
+    return NextResponse.json(
+      {
+        error: "Ta blagajna pripada drugi seji. Začni znova.",
+        code: "CHECKOUT_OWNERSHIP",
+      },
+      { status: 403 }
+    );
+  }
 
   const { data: items } = await supabaseAdmin
     .from("order_items")
@@ -321,19 +380,26 @@ async function resolveExistingCheckout(args: {
       data.billingSameAsShipping !== false
         ? shippingAddress
         : data.billingAddress ?? shippingAddress;
+    // Same principal only — never reassign user_id to a different account.
     await supabaseAdmin
       .from("orders")
       .update({
         email: data.email.toLowerCase(),
         full_name: data.fullName,
         phone: data.phone || null,
-        ...(userId ? { user_id: userId } : {}),
         shipping_address: shippingAddress,
         billing_address: billingAddress,
         updated_at: new Date().toISOString(),
       })
       .eq("id", order.id)
       .neq("payment_status", "paid");
+    // Backfill owner_principal on legacy keys.
+    if (!existingKey.owner_principal) {
+      await supabaseAdmin
+        .from("checkout_idempotency_keys")
+        .update({ owner_principal: principal })
+        .eq("key", idempotencyKey);
+    }
     return NextResponse.json({
       clientSecret: session.client_secret,
       orderNumber: order.order_number,
@@ -372,6 +438,14 @@ async function resolveExistingCheckout(args: {
       paymentState: "paid",
     });
   }
+  if (fresh?.payment_status === "processing") {
+    return NextResponse.json({
+      orderNumber: order.order_number,
+      testMode: stripeCheckoutCredentials().testMode,
+      idempotent: true,
+      paymentState: "processing",
+    });
+  }
 
   await releaseReservations(supabaseAdmin, order.id, "release");
   await supabaseAdmin
@@ -383,7 +457,7 @@ async function resolveExistingCheckout(args: {
       updated_at: new Date().toISOString(),
     })
     .eq("id", order.id)
-    .neq("payment_status", "paid");
+    .eq("payment_status", "pending");
 
   return null;
 }
@@ -555,6 +629,10 @@ async function createElementsCheckout(args: {
       key: idempotencyKey,
       order_id: order.id,
       stripe_checkout_session_id: null,
+      owner_principal: checkoutOwnerPrincipal({
+        userId,
+        email: data.email,
+      }),
     });
   }
 

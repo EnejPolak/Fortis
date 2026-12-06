@@ -7,6 +7,8 @@ import {
   type BrandFilterOption,
   type KolekcijaFilterState,
 } from "@/lib/kolekcija-filter";
+import { perfumeCountLabel } from "@/lib/sl-plural";
+import { SlidersHorizontal, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { FilterCheckbox } from "./FilterCheckbox";
 
@@ -24,7 +26,12 @@ function toggleInList<T extends string>(list: T[], value: T, on: boolean): T[] {
   return list.filter((v) => v !== value);
 }
 
-export function CollectionFilters({ filters, onChange, brandOptions, resultCount }: Props) {
+export function CollectionFilters({
+  filters,
+  onChange,
+  brandOptions,
+  resultCount,
+}: Props) {
   const baseId = useId();
   const barRef = useRef<HTMLDivElement>(null);
   const mobileTriggerRef = useRef<HTMLButtonElement>(null);
@@ -38,6 +45,11 @@ export function CollectionFilters({ filters, onChange, brandOptions, resultCount
   const closeAll = useCallback(() => {
     setOpenPanel(null);
     setMobileOpen(false);
+  }, []);
+
+  const openMobile = useCallback(() => {
+    window.dispatchEvent(new CustomEvent("fortis:filters-opened"));
+    setMobileOpen(true);
   }, []);
 
   useEffect(() => {
@@ -72,6 +84,13 @@ export function CollectionFilters({ filters, onChange, brandOptions, resultCount
     };
   }, [mobileOpen]);
 
+  // Close filters when navigation menu opens (and vice versa via Navbar).
+  useEffect(() => {
+    const onMenuOpened = () => closeAll();
+    window.addEventListener("fortis:menu-opened", onMenuOpened);
+    return () => window.removeEventListener("fortis:menu-opened", onMenuOpened);
+  }, [closeAll]);
+
   const reset = () => onChange({ brands: [], families: [] });
 
   const setBrand = (slug: string, checked: boolean) => {
@@ -97,7 +116,12 @@ export function CollectionFilters({ filters, onChange, brandOptions, resultCount
   const brandTriggerLabel =
     filters.brands.length > 0 ? `Znamka · ${filters.brands.length}` : "Znamka";
   const familyTriggerLabel =
-    filters.families.length > 0 ? `Družina vonja · ${filters.families.length}` : "Družina vonja";
+    filters.families.length > 0
+      ? `Družina vonja · ${filters.families.length}`
+      : "Družina vonja";
+
+  const mobileFilterLabel =
+    activeCount > 0 ? `Filtri (${activeCount})` : "Filtri";
 
   const checkboxGroups = (
     <>
@@ -122,7 +146,10 @@ export function CollectionFilters({ filters, onChange, brandOptions, resultCount
         </div>
       </div>
       <div className="kolekcija-filter-group">
-        <p className="kolekcija-filter-group-title" id={`${baseId}-group-family`}>
+        <p
+          className="kolekcija-filter-group-title"
+          id={`${baseId}-group-family`}
+        >
           Družina vonja
         </p>
         <div
@@ -155,7 +182,9 @@ export function CollectionFilters({ filters, onChange, brandOptions, resultCount
               className={`kolekcija-filter-trigger${openPanel === "brand" ? " kolekcija-filter-trigger--open" : ""}${filters.brands.length ? " kolekcija-filter-trigger--active" : ""}`}
               aria-expanded={openPanel === "brand"}
               aria-controls={`${baseId}-panel-brand`}
-              onClick={() => setOpenPanel((p) => (p === "brand" ? null : "brand"))}
+              onClick={() =>
+                setOpenPanel((p) => (p === "brand" ? null : "brand"))
+              }
             >
               {brandTriggerLabel}
             </button>
@@ -186,7 +215,9 @@ export function CollectionFilters({ filters, onChange, brandOptions, resultCount
               className={`kolekcija-filter-trigger${openPanel === "family" ? " kolekcija-filter-trigger--open" : ""}${filters.families.length ? " kolekcija-filter-trigger--active" : ""}`}
               aria-expanded={openPanel === "family"}
               aria-controls={`${baseId}-panel-family`}
-              onClick={() => setOpenPanel((p) => (p === "family" ? null : "family"))}
+              onClick={() =>
+                setOpenPanel((p) => (p === "family" ? null : "family"))
+              }
             >
               {familyTriggerLabel}
             </button>
@@ -214,26 +245,49 @@ export function CollectionFilters({ filters, onChange, brandOptions, resultCount
         </div>
         <div className="kolekcija-filters-bar-end">
           {hasFilters ? (
-            <button type="button" className="kolekcija-filter-reset" onClick={reset}>
+            <button
+              type="button"
+              className="kolekcija-filter-reset"
+              onClick={reset}
+            >
               Vse znamke
             </button>
           ) : null}
         </div>
       </div>
 
-      <button
-        ref={mobileTriggerRef}
-        type="button"
-        className="kolekcija-filters-mobile-trigger"
-        aria-expanded={mobileOpen}
-        aria-controls={`${baseId}-drawer`}
-        onClick={() => setMobileOpen(true)}
-      >
-        <span>Filtri</span>
-        {activeCount > 0 ? (
-          <span className="kolekcija-filters-mobile-badge">{activeCount}</span>
-        ) : null}
-      </button>
+      <div className="kolekcija-filters-toolbar">
+        <button
+          ref={mobileTriggerRef}
+          type="button"
+          className="kolekcija-filters-toolbar-btn"
+          aria-expanded={mobileOpen}
+          aria-controls={`${baseId}-drawer`}
+          onClick={openMobile}
+        >
+          <SlidersHorizontal
+            className="kolekcija-filters-toolbar-icon"
+            size={16}
+            strokeWidth={1.5}
+            aria-hidden="true"
+          />
+          <span>{mobileFilterLabel}</span>
+        </button>
+        <div className="kolekcija-filters-toolbar-meta">
+          <span className="kolekcija-filters-toolbar-count">
+            {perfumeCountLabel(resultCount)}
+          </span>
+          {hasFilters ? (
+            <button
+              type="button"
+              className="kolekcija-filters-toolbar-clear"
+              onClick={reset}
+            >
+              Počisti
+            </button>
+          ) : null}
+        </div>
+      </div>
 
       {hasFilters ? (
         <div className="kolekcija-filter-tags" aria-label="Aktivni filtri">
@@ -281,19 +335,28 @@ export function CollectionFilters({ filters, onChange, brandOptions, resultCount
                 ref={drawerCloseRef}
                 type="button"
                 className="kolekcija-filter-drawer-close"
+                aria-label="Zapri filtre"
                 onClick={closeAll}
               >
-                ×
+                <X size={20} strokeWidth={1.5} aria-hidden="true" />
               </button>
             </div>
             <div className="kolekcija-filter-drawer-body">{checkboxGroups}</div>
             <div className="kolekcija-filter-drawer-foot">
-              <button type="button" className="kolekcija-filter-drawer-apply" onClick={closeAll}>
-                Prikaži {resultCount} {resultCount === 1 ? "parfum" : "parfumov"}
+              <button
+                type="button"
+                className="kolekcija-filter-drawer-apply"
+                onClick={closeAll}
+              >
+                Prikaži {perfumeCountLabel(resultCount)}
               </button>
               {hasFilters ? (
-                <button type="button" className="kolekcija-filter-drawer-reset" onClick={reset}>
-                  Vse znamke
+                <button
+                  type="button"
+                  className="kolekcija-filter-drawer-reset"
+                  onClick={reset}
+                >
+                  Počisti filtre
                 </button>
               ) : null}
             </div>

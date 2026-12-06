@@ -2,8 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { CartButton } from "@/components/cart/CartButton";
 import { AccountButton } from "@/components/navbar/AccountButton";
+import {
+  clearNavbarForceShow,
+  isNavbarForceShown,
+  subscribeNavbarForceShow,
+} from "@/components/navbar/navbar-visibility";
 import { MenuPanel } from "./MenuPanel";
 
 const MOBILE_MQ = "(max-width: 900px)";
@@ -12,6 +18,7 @@ const SHOW_DELTA = 6;
 const TOP_ALWAYS_SHOW = 28;
 
 export function Navbar() {
+  const pathname = usePathname();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuToggleRef = useRef<HTMLButtonElement>(null);
   const lastYRef = useRef(0);
@@ -38,6 +45,22 @@ export function Navbar() {
     return () => window.removeEventListener("keydown", onKey);
   }, [isMenuOpen]);
 
+  // Close menu when collection filters open so overlays never stack.
+  useEffect(() => {
+    const onFiltersOpened = () => {
+      setIsMenuOpen(false);
+    };
+    window.addEventListener("fortis:filters-opened", onFiltersOpened);
+    return () =>
+      window.removeEventListener("fortis:filters-opened", onFiltersOpened);
+  }, []);
+
+  // Route changes must fully dismiss the menu (no leftover fragments).
+  useEffect(() => {
+    setIsMenuOpen(false);
+    clearNavbarForceShow();
+  }, [pathname]);
+
   // Keep logo / icons visible while the full-screen menu is open.
   useEffect(() => {
     document.body.classList.toggle("navbar-menu-open", isMenuOpen);
@@ -51,18 +74,35 @@ export function Navbar() {
   }, [isMenuOpen]);
 
   // Mobile only: hide on scroll down, show on scroll up.
+  // Temporary add-to-cart pin (navbar-force-show) always wins over hide.
   useEffect(() => {
     const mq = window.matchMedia(MOBILE_MQ);
     lastYRef.current = window.scrollY || 0;
 
     const setHidden = (next: boolean) => {
+      if (next && isNavbarForceShown()) return;
       if (hiddenRef.current === next) return;
       hiddenRef.current = next;
       document.body.classList.toggle("navbar-scroll-hidden", next);
     };
 
+    const onForceShow = (forced: boolean) => {
+      if (forced) {
+        hiddenRef.current = false;
+        // Baseline scroll so releasing the pin does not instantly re-hide
+        // from a stale downward delta.
+        lastYRef.current = window.scrollY || 0;
+      }
+    };
+
     const onScroll = () => {
       if (!mq.matches || isMenuOpen) {
+        setHidden(false);
+        lastYRef.current = window.scrollY || 0;
+        return;
+      }
+
+      if (isNavbarForceShown()) {
         setHidden(false);
         lastYRef.current = window.scrollY || 0;
         return;
@@ -82,11 +122,13 @@ export function Navbar() {
       lastYRef.current = y;
     };
 
+    const unsubscribe = subscribeNavbarForceShow(onForceShow);
     window.addEventListener("scroll", onScroll, { passive: true });
     mq.addEventListener?.("change", onScroll);
     onScroll();
 
     return () => {
+      unsubscribe();
       window.removeEventListener("scroll", onScroll);
       mq.removeEventListener?.("change", onScroll);
       document.body.classList.remove("navbar-scroll-hidden");

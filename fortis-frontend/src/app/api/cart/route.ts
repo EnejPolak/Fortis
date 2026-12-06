@@ -104,7 +104,9 @@ export async function GET() {
     return NextResponse.json({ lines: [], updatedAt: new Date().toISOString() });
   }
   const cart = await getUserCart(user.id);
-  return NextResponse.json(cart);
+  return NextResponse.json(cart, {
+    headers: { "Cache-Control": "private, no-store" },
+  });
 }
 
 /**
@@ -159,8 +161,11 @@ export async function PUT(request: Request) {
   lines = validated;
 
   await saveUserCart(user.id, lines);
-  return NextResponse.json({
-    lines,
-    updatedAt: new Date().toISOString(),
-  });
+  return NextResponse.json(
+    {
+      lines,
+      updatedAt: new Date().toISOString(),
+    },
+    { headers: { "Cache-Control": "private, no-store" } }
+  );
 }

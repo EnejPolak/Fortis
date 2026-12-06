@@ -83,6 +83,11 @@ export function decideCheckoutReuse(input: {
   if (paid && same) return { action: "paid" };
   if (paid) return { action: "consumed" };
 
+  // Async/delayed payment hold — never replace or release while processing.
+  if (input.paymentStatus === "processing") {
+    return same ? { action: "processing" } : { action: "blocked_processing" };
+  }
+
   if (input.sessionStatus === "complete") {
     return same ? { action: "processing" } : { action: "blocked_processing" };
   }
@@ -102,15 +107,23 @@ export function decideCheckoutReuse(input: {
   return { action: "replace" };
 }
 
-/** Late expire/fail events must not demote a paid order. */
+/** Late expire/fail events must not demote a paid order.
+ *  `processing` (async payment in flight) is only cleared by fail — never by expire alone,
+ *  so cleanup cannot release stock while Stripe still may succeed. */
 export function paymentStatusAfterTerminalEvent(
   current: string,
   event: "expire" | "fail"
 ): string {
   if (current === "paid") return "paid";
+  if (current === "processing") {
+    return event === "fail" ? "failed" : "processing";
+  }
   if (current !== "pending") return current;
   return event === "expire" ? "cancelled" : "failed";
 }
+
+/** Reservation hold while delayed/async Stripe methods settle. */
+export const ASYNC_PAYMENT_HOLD_MS = 1000 * 60 * 60 * 24 * 10; // 10 days
 
 export type ConfirmationView = "checking" | "paid" | "failed" | "cancelled" | "unknown";
 

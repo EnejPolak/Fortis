@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/commerce/admin";
 import { getVariantByIdAsync } from "@/lib/commerce/catalog";
+import { assertSameOriginMutation } from "@/lib/commerce/request-origin";
 import { enqueueRestockJobIfNeeded } from "@/lib/commerce/stock-alerts";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 
@@ -23,6 +24,14 @@ const bodySchema = z.object({
  * Never modifies inventory_reservations.
  */
 export async function POST(request: Request) {
+  const originGate = assertSameOriginMutation(request);
+  if (!originGate.ok) {
+    return NextResponse.json(
+      { error: originGate.error },
+      { status: originGate.status }
+    );
+  }
+
   const admin = await requireAdmin();
   if (!admin.ok) {
     return NextResponse.json({ error: admin.error }, { status: admin.status });

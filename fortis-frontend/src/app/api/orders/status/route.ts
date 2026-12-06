@@ -103,12 +103,19 @@ export async function GET(request: Request) {
     ...safeOrder
   } = order;
 
-  return NextResponse.json({
-    order: {
-      ...safeOrder,
-      is_account_order: Boolean(user_id),
+  return NextResponse.json(
+    {
+      order: {
+        ...safeOrder,
+        is_account_order: Boolean(user_id),
+      },
+      items: items ?? [],
+      confirmation_email_status: emailStatus,
     },
-    items: items ?? [],
-    confirmation_email_status: emailStatus,
-  });
+    {
+      headers: {
+        "Cache-Control": "private, no-store",
+      },
+    }
+  );
 }

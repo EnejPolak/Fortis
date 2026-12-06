@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Inter, Libre_Baskerville } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
+import { AddToCartFeedbackProvider } from "@/components/cart/AddToCartFeedback";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { CartProvider } from "@/components/cart/CartProvider";
 import { CatalogProvider } from "@/components/catalog/CatalogProvider";
@@ -123,10 +124,12 @@ export default function RootLayout({
         <SiteJsonLd />
         <CatalogProvider>
           <CartProvider>
-            <Navbar />
-            {children}
-            <CartDrawer />
-            <CookieConsent />
+            <AddToCartFeedbackProvider>
+              <Navbar />
+              {children}
+              <CartDrawer />
+              <CookieConsent />
+            </AddToCartFeedbackProvider>
           </CartProvider>
         </CatalogProvider>
         <Analytics />

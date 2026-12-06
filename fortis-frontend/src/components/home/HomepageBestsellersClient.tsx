@@ -63,6 +63,7 @@ export function HomepageBestsellersClient({
                 brand={product.brand}
                 priceLabel={product.priceLabel}
                 volumeLabel={product.volumeLabel}
+                imageSrc={product.imageSrc}
                 variants={product.variants}
                 stockByVariant={resolvedStock}
                 stockStatus={stockStatus}

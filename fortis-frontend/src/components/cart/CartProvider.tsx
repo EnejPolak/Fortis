@@ -34,6 +34,7 @@ import {
   type CartState,
   type HydratedCartLine,
 } from "@/lib/cart/types";
+import { unitCountLabel } from "@/lib/sl-plural";
 
 type CartContextValue = {
   ready: boolean;
@@ -52,7 +53,13 @@ type CartContextValue = {
     variantId: string,
     quantity?: number,
     options?: { stock?: number | null }
-  ) => { error?: string };
+  ) => {
+    error?: string;
+    added?: number;
+    lineQuantity?: number;
+    /** Total units in cart after a successful add. */
+    itemCount?: number;
+  };
   updateQuantity: (variantId: string, quantity: number) => { error?: string };
   removeItem: (variantId: string) => void;
   clearCart: () => void;
@@ -197,25 +204,37 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const addItem = useCallback(
     (variantId: string, quantity = 1, options?: { stock?: number | null }) => {
       let error: string | undefined;
+      let added: number | undefined;
+      let lineQuantity: number | undefined;
+      let nextItemCount: number | undefined;
       const stock =
         options && "stock" in options
           ? options.stock
           : stockByVariant[variantId];
       if (options && "stock" in options) {
-        setStockByVariant((prev) => ({ ...prev, [variantId]: options.stock ?? null }));
+        setStockByVariant((prev) => ({
+          ...prev,
+          [variantId]: options.stock ?? null,
+        }));
       }
+      // Synchronous functional update — sequential rapid adds see prior qty.
       setState((prev) => {
         const result = addLine(prev, variantId, quantity, stock);
         error = result.error;
+        added = result.added;
+        lineQuantity = result.lineQuantity;
         if (!error) {
-          setAnnounce("Izdelek dodan v košarico.");
+          nextItemCount = cartItemCount(result.state);
+          setAnnounce(
+            `Dodano v košarico. V košarici: ${unitCountLabel(nextItemCount)}.`
+          );
         }
         return result.state;
       });
       if (!error) {
         setAddSuccessVersion((version) => version + 1);
       }
-      return { error };
+      return { error, added, lineQuantity, itemCount: nextItemCount };
     },
     [stockByVariant]
   );

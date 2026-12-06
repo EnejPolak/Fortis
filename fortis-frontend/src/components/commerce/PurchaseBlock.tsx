@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState, useTransition } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { QuantityStepper } from "@/components/cart/QuantityStepper";
+import { useAddToCartFeedback } from "@/components/cart/AddToCartFeedback";
 import { useCart } from "@/components/cart/CartProvider";
 import { usePublishedCatalog } from "@/components/catalog/CatalogProvider";
 import { BackInStockDialog } from "@/components/commerce/BackInStockDialog";
@@ -48,7 +49,8 @@ export function PurchaseBlock({
     };
   }, [initialProduct, products, slug]);
 
-  const { addItem, openCart, stockByVariant } = useCart();
+  const { addItem, getLineQuantity, stockByVariant } = useCart();
+  const { notifySuccess } = useAddToCartFeedback();
   const hasServerStock = Boolean(initialStock && Object.keys(initialStock).length);
   const [localStock, setLocalStock] = useState<Record<string, number | null>>(
     () => (initialStock ? { ...initialStock } : {})
@@ -68,7 +70,8 @@ export function PurchaseBlock({
   const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
   const [notifyOpen, setNotifyOpen] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const [pending, setPending] = useState(false);
+  const successTimer = useRef<number | null>(null);
   const qtyId = useId();
   const variantGroupId = useId();
 
@@ -158,34 +161,71 @@ export function PurchaseBlock({
 
   const stock = resolvedStock(variant.id);
   const loading = !stockReady || stock < 0;
+  const inCart = getLineQuantity(variant.id);
+  const remaining =
+    loading || stock < 0 ? 0 : Math.max(0, stock - inCart);
   const max =
     loading || stock <= 0
       ? 0
-      : Math.max(0, Math.min(CART_MAX_LINE_QTY, stock));
-  const unavailable = !loading && max <= 0;
+      : Math.max(0, Math.min(CART_MAX_LINE_QTY, remaining));
+  const soldOut = !loading && stock <= 0;
+  const cartHoldsAll = !loading && stock > 0 && remaining <= 0;
   const qtyValue = Math.min(quantity, Math.max(1, max || 1));
 
   const availabilityNote = loading
     ? "Preverjam zalogo…"
-    : unavailable
+    : soldOut
       ? "Trenutno ni na zalogi."
-      : null;
+      : cartHoldsAll
+        ? stock === 1
+          ? "Edini razpoložljivi kos je že v tvoji košarici."
+          : `V košarici je že največja možna količina.`
+        : null;
+
+  useEffect(() => {
+    return () => {
+      if (successTimer.current) window.clearTimeout(successTimer.current);
+    };
+  }, []);
 
   const onAdd = () => {
-    if (pending || unavailable || loading) return;
+    if (pending || soldOut || cartHoldsAll || loading) return;
     setStatus("idle");
     setMessage(null);
-    startTransition(() => {
-      const result = addItem(variant.id, qtyValue);
-      if (result.error) {
-        setStatus("error");
-        setMessage(result.error);
-        return;
-      }
-      setStatus("success");
-      setMessage("Dodano v košarico.");
-      openCart();
+    setPending(true);
+
+    const stock =
+      stockByVariant[variant.id] ?? localStock[variant.id] ?? null;
+    const result = addItem(variant.id, qtyValue, {
+      stock: stock == null ? null : Math.max(0, stock),
     });
+
+    if (result.error) {
+      setStatus("error");
+      setMessage(result.error);
+      setPending(false);
+      return;
+    }
+
+    const sourceEl =
+      (document.querySelector(
+        ".parfum-detail-gallery-img"
+      ) as HTMLElement | null) ?? null;
+
+    notifySuccess({
+      lineQuantity: result.lineQuantity ?? getLineQuantity(variant.id),
+      itemCount: result.itemCount ?? 0,
+      imageSrc: product?.imageSrc ?? null,
+      sourceEl,
+    });
+
+    setStatus("success");
+    setMessage(null);
+    if (successTimer.current) window.clearTimeout(successTimer.current);
+    successTimer.current = window.setTimeout(() => {
+      setStatus("idle");
+      setPending(false);
+    }, 1600);
   };
 
   return (
@@ -233,7 +273,7 @@ export function PurchaseBlock({
           <p className="purchase-summary-volume">{variant.volumeLabel}</p>
         )}
         <p className="parfum-price parfum-price--detail purchase-price" aria-live="polite">
-          {unavailable ? "Ni na zalogi" : formatEurFromCents(variant.unitCents)}
+          {soldOut ? "Ni na zalogi" : formatEurFromCents(variant.unitCents)}
         </p>
       </div>
 
@@ -243,7 +283,7 @@ export function PurchaseBlock({
         </p>
       ) : null}
 
-      {unavailable ? (
+      {soldOut ? (
         <div className="purchase-actions">
           <button
             type="button"
@@ -253,7 +293,7 @@ export function PurchaseBlock({
             Obvesti me
           </button>
         </div>
-      ) : (
+      ) : cartHoldsAll ? null : (
         <div className="purchase-actions">
           <div className="purchase-qty">
             <label htmlFor={qtyId} className="sr-only">
@@ -264,7 +304,7 @@ export function PurchaseBlock({
               className="qty-stepper--purchase"
               value={qtyValue}
               max={Math.max(1, max)}
-              disabled={pending || loading}
+              disabled={pending || loading || status === "success"}
               onChange={(next) => {
                 setQuantity(next);
                 setStatus("idle");
@@ -280,7 +320,13 @@ export function PurchaseBlock({
             onClick={onAdd}
           >
             <span className="purchase-add-label">
-              {pending ? "Dodajam…" : loading ? "Preverjam…" : "Dodaj v košarico"}
+              {pending && status !== "success"
+                ? "Dodajamo …"
+                : loading
+                  ? "Preverjam…"
+                  : status === "success"
+                    ? "Dodano ✓"
+                    : "Dodaj v košarico"}
             </span>
           </button>
         </div>

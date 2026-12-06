@@ -4,7 +4,10 @@ import {
   enqueueOrderPaidPushJobs,
   processPushOutbox,
 } from "@/lib/commerce/admin-push";
-import { paymentStatusAfterTerminalEvent } from "@/lib/commerce/checkout-payment";
+import {
+  ASYNC_PAYMENT_HOLD_MS,
+  paymentStatusAfterTerminalEvent,
+} from "@/lib/commerce/checkout-payment";
 import {
   enqueueMerchantOrderEmail,
   enqueueOrderEmail,
@@ -80,7 +83,9 @@ async function markPaid(
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, payment_status, total_cents, currency")
+    .select(
+      "id, payment_status, total_cents, currency, stripe_checkout_session_id, stripe_payment_intent_id"
+    )
     .eq("id", orderId)
     .maybeSingle();
 
@@ -94,10 +99,30 @@ async function markPaid(
     return { ok: false as const, reason: "payment_not_paid" };
   }
 
+  // Bind Stripe objects to the order — reject cross-order association.
   if (
-    opts.amountTotal != null &&
-    opts.amountTotal !== order.total_cents
+    opts.sessionId &&
+    order.stripe_checkout_session_id &&
+    opts.sessionId !== order.stripe_checkout_session_id
   ) {
+    console.error("stripe session mismatch", { orderId });
+    return { ok: false as const, reason: "session_mismatch" };
+  }
+  if (
+    opts.paymentIntentId &&
+    order.stripe_payment_intent_id &&
+    opts.paymentIntentId !== order.stripe_payment_intent_id
+  ) {
+    console.error("stripe payment_intent mismatch", { orderId });
+    return { ok: false as const, reason: "payment_intent_mismatch" };
+  }
+
+  // Fail closed: never mark paid without an authoritative Stripe amount/currency.
+  if (opts.amountTotal == null) {
+    console.error("stripe amount missing", { orderId });
+    return { ok: false as const, reason: "amount_missing" };
+  }
+  if (opts.amountTotal !== order.total_cents) {
     console.error("stripe amount mismatch", {
       orderId,
       expected: order.total_cents,
@@ -106,10 +131,11 @@ async function markPaid(
     return { ok: false as const, reason: "amount_mismatch" };
   }
 
-  if (
-    opts.currency &&
-    opts.currency.toLowerCase() !== (order.currency ?? "eur").toLowerCase()
-  ) {
+  if (!opts.currency) {
+    console.error("stripe currency missing", orderId);
+    return { ok: false as const, reason: "currency_missing" };
+  }
+  if (opts.currency.toLowerCase() !== (order.currency ?? "eur").toLowerCase()) {
     console.error("stripe currency mismatch", orderId);
     return { ok: false as const, reason: "currency_mismatch" };
   }
@@ -119,8 +145,10 @@ async function markPaid(
     .update({
       payment_status: "paid",
       paid_at: new Date().toISOString(),
-      stripe_payment_intent_id: opts.paymentIntentId,
-      stripe_checkout_session_id: opts.sessionId,
+      stripe_payment_intent_id:
+        opts.paymentIntentId ?? order.stripe_payment_intent_id,
+      stripe_checkout_session_id:
+        opts.sessionId ?? order.stripe_checkout_session_id,
       updated_at: new Date().toISOString(),
     })
     .eq("id", orderId)
@@ -156,6 +184,56 @@ async function markPaid(
   }
 
   return { ok: true as const, already: false };
+}
+
+/**
+ * Stripe async/delayed methods: session completes before funds clear.
+ * Hold inventory (payment_status=processing) and extend reservation TTL.
+ */
+async function holdAsyncPayment(orderId: string, sessionId: string) {
+  const supabase = getServiceSupabase();
+  if (!supabase) return;
+
+  const { data: order } = await supabase
+    .from("orders")
+    .select("id, payment_status, stripe_checkout_session_id")
+    .eq("id", orderId)
+    .maybeSingle();
+
+  if (!order) return;
+  if (order.payment_status === "paid") {
+    await commitReservations(supabase, orderId);
+    return;
+  }
+  if (
+    order.stripe_checkout_session_id &&
+    order.stripe_checkout_session_id !== sessionId
+  ) {
+    console.error("async hold session mismatch", { orderId });
+    return;
+  }
+
+  const holdUntil = new Date(Date.now() + ASYNC_PAYMENT_HOLD_MS).toISOString();
+
+  await supabase
+    .from("orders")
+    .update({
+      payment_status: "processing",
+      stripe_checkout_session_id: sessionId,
+      reservation_expires_at: holdUntil,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", orderId)
+    .in("payment_status", ["pending", "processing"]);
+
+  await supabase
+    .from("inventory_reservations")
+    .update({
+      expires_at: holdUntil,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("order_id", orderId)
+    .eq("status", "active");
 }
 
 export async function POST(request: Request) {
@@ -201,7 +279,29 @@ export async function POST(request: Request) {
 
   try {
     switch (event.type) {
-      case "checkout.session.completed":
+      case "checkout.session.completed": {
+        const session = event.data.object as Stripe.Checkout.Session;
+        const orderId =
+          session.metadata?.order_id || session.client_reference_id || null;
+        if (!orderId) break;
+
+        if (session.payment_status === "paid") {
+          await markPaid(orderId, {
+            paymentIntentId:
+              typeof session.payment_intent === "string"
+                ? session.payment_intent
+                : session.payment_intent?.id ?? null,
+            sessionId: session.id,
+            amountTotal: session.amount_total,
+            currency: session.currency,
+            paymentStatus: session.payment_status,
+          });
+        } else {
+          // Delayed/async method: hold stock until succeed/fail (do not oversell).
+          await holdAsyncPayment(orderId, session.id);
+        }
+        break;
+      }
       case "checkout.session.async_payment_succeeded": {
         const session = event.data.object as Stripe.Checkout.Session;
         const orderId =
@@ -215,7 +315,7 @@ export async function POST(request: Request) {
             sessionId: session.id,
             amountTotal: session.amount_total,
             currency: session.currency,
-            paymentStatus: session.payment_status,
+            paymentStatus: "paid",
           });
         }
         break;
@@ -242,7 +342,7 @@ export async function POST(request: Request) {
                 updated_at: new Date().toISOString(),
               })
               .eq("id", orderId)
-              .eq("payment_status", "pending");
+              .in("payment_status", ["pending", "processing"]);
             await releaseReservations(supabase, orderId, "release");
           }
         }
@@ -276,6 +376,7 @@ export async function POST(request: Request) {
               .eq("payment_status", "pending");
             await releaseReservations(supabase, orderId, "expired");
           }
+          // processing → leave held until async fail/succeed (session expire alone is not enough)
         }
         break;
       }
@@ -314,7 +415,9 @@ export async function POST(request: Request) {
                 updated_at: new Date().toISOString(),
               })
               .eq("id", orderId)
-              .eq("payment_status", "pending");
+              .in("payment_status", ["pending", "processing"]);
+            // Card failures usually leave reservation for retry; async holds release on
+            // checkout.session.async_payment_failed. Do not release here for pending cards.
           }
         }
         break;

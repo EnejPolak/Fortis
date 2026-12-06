@@ -160,10 +160,33 @@ function testAddAndMerge() {
   assert.equal(result.error, undefined);
   state = result.state;
   assert.equal(state.lines[0]?.quantity, 3);
+  assert.equal(result.added, 2);
+  assert.equal(result.lineQuantity, 3);
 
   result = addLine(state, variantB, 1);
   state = result.state;
   assert.equal(state.lines.length, 2);
+
+  // Stock limit: no silent clamp; reject when requested exceeds remaining.
+  result = addLine(state, variantA, 1, 5);
+  assert.equal(result.error, undefined);
+  state = result.state;
+  assert.equal(state.lines.find((l) => l.variantId === variantA)?.quantity, 4);
+
+  result = addLine(state, variantA, 2, 5);
+  assert.match(result.error ?? "", /Dodaš lahko še 1/);
+  assert.equal(state.lines.find((l) => l.variantId === variantA)?.quantity, 4);
+
+  result = addLine(emptyCart(), variantA, 1, 1);
+  assert.equal(result.error, undefined);
+  const oneLeft = result.state;
+  result = addLine(oneLeft, variantA, 1, 1);
+  assert.match(result.error ?? "", /Edini razpoložljivi kos/);
+  assert.equal(result.state.lines[0]?.quantity, 1);
+
+  result = addLine(emptyCart(), variantA, 3, 2);
+  assert.match(result.error ?? "", /Na zalogi|Izberi manjšo/);
+  assert.equal(result.state.lines.length, 0);
 
   result = setLineQuantity(state, variantA, 1);
   state = result.state;

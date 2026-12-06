@@ -5,11 +5,25 @@ import {
   isClientCatalogLoaded,
 } from "@/lib/commerce/catalog";
 import {
+  stockAlreadyInCartMessage,
+  stockCannotAddRequestedMessage,
+} from "@/lib/cart/stock-messages";
+import { unitCountLabel } from "@/lib/sl-plural";
+import {
   CART_MAX_LINE_QTY,
   type CartLine,
   type CartState,
   type HydratedCartLine,
 } from "@/lib/cart/types";
+
+export type AddLineResult = {
+  state: CartState;
+  error?: string;
+  /** Units actually added on success. */
+  added?: number;
+  /** Line quantity after a successful add. */
+  lineQuantity?: number;
+};
 
 export function emptyCart(): CartState {
   return { lines: [], updatedAt: new Date().toISOString() };
@@ -46,10 +60,15 @@ export function addLine(
   variantId: string,
   quantity: number,
   stock?: number | null
-): { state: CartState; error?: string } {
+): AddLineResult {
   const variant = getVariantById(variantId);
   if (!variant) {
     return { state, error: "Izdelek ni na voljo." };
+  }
+
+  const requested = Math.floor(quantity);
+  if (!Number.isFinite(requested) || requested <= 0) {
+    return { state, error: "Neveljavna količina." };
   }
 
   const max = getMaxQuantityForVariant(variantId, stock);
@@ -58,26 +77,43 @@ export function addLine(
   }
 
   const existing = state.lines.find((l) => l.variantId === variantId);
-  const nextQty = clampQuantity((existing?.quantity ?? 0) + quantity, max);
+  const inCart = existing?.quantity ?? 0;
+  const remaining = Math.max(0, max - inCart);
 
-  if (existing && nextQty === existing.quantity && quantity > 0) {
+  if (remaining <= 0) {
     return {
       state,
-      error: `Na zalogi je največ ${max} kosov.`,
+      error: stockAlreadyInCartMessage(inCart, max),
     };
   }
 
+  // Never silently clamp — reject if the requested add exceeds remaining stock.
+  if (requested > remaining) {
+    return {
+      state,
+      error: stockCannotAddRequestedMessage({
+        requested,
+        remaining,
+        inCart,
+        max,
+      }),
+    };
+  }
+
+  const nextQty = inCart + requested;
   const lines = existing
     ? state.lines.map((l) =>
         l.variantId === variantId ? { ...l, quantity: nextQty } : l
       )
     : [
         ...state.lines,
-        { variantId, slug: variant.slug, quantity: clampQuantity(quantity, max) },
+        { variantId, slug: variant.slug, quantity: nextQty },
       ];
 
   return {
     state: { lines, updatedAt: new Date().toISOString() },
+    added: requested,
+    lineQuantity: nextQty,
   };
 }
 
@@ -104,14 +140,21 @@ export function setLineQuantity(
     };
   }
 
-  const qty = clampQuantity(quantity, max);
+  const requested = Math.floor(quantity);
+  if (requested > max) {
+    return {
+      state,
+      error: `Na zalogi je največ ${unitCountLabel(max)}.`,
+    };
+  }
+
+  const qty = clampQuantity(requested, max);
   const lines = state.lines.map((l) =>
     l.variantId === variantId ? { ...l, quantity: qty } : l
   );
 
   return {
     state: { lines, updatedAt: new Date().toISOString() },
-    error: qty < quantity ? `Na zalogi je največ ${max} kosov.` : undefined,
   };
 }
 

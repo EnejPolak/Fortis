@@ -1,6 +1,7 @@
 import { getVariantByIdFromDb } from "@/lib/catalog/db";
-import { getServiceSupabase } from "@/lib/supabase/admin";
 import { CART_MAX_LINE_QTY } from "@/lib/cart/types";
+import { unitCountLabel } from "@/lib/sl-plural";
+import { getServiceSupabase } from "@/lib/supabase/admin";
 
 export type CartInputLine = {
   variantId: string;
@@ -113,7 +114,7 @@ export async function validateCartLines(
     }
 
     if (quantity > max) {
-      fieldErrors[variantId] = `Za ${product.name} je na zalogi največ ${max} kosov.`;
+      fieldErrors[variantId] = `Za ${product.name} je na zalogi največ ${unitCountLabel(max)}.`;
       continue;
     }
 

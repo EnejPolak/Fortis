@@ -17,7 +17,7 @@ export const runtime = "nodejs";
  * - email outbox retries (incl. back-in-stock + merchant order alerts)
  * - admin push outbox retries
  *
- * Protect with CRON_SECRET (Authorization: Bearer … or ?secret=).
+ * Protect with CRON_SECRET via Authorization: Bearer only (never query string).
  * Local: curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/commerce
  */
 export async function GET(request: Request) {
@@ -30,9 +30,7 @@ export async function GET(request: Request) {
   }
 
   const auth = request.headers.get("authorization");
-  const url = new URL(request.url);
-  const ok =
-    auth === `Bearer ${secret}` || url.searchParams.get("secret") === secret;
+  const ok = auth === `Bearer ${secret}`;
 
   if (!ok) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

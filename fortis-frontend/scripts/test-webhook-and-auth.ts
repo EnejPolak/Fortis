@@ -71,7 +71,7 @@ async function main() {
     isEmailAdminAllowlisted,
     getAdminAllowlist,
   } = await import("../src/lib/commerce/admin.ts");
-  const { listSellableProducts } = await import("../src/lib/commerce/catalog.ts");
+  const { listSellableProductsAsync } = await import("../src/lib/commerce/catalog.ts");
   const {
     reserveStockForOrder,
     commitReservations,
@@ -176,7 +176,8 @@ async function main() {
     }
   }
 
-  const products = listSellableProducts();
+  const products = await listSellableProductsAsync();
+  assert.ok(products.length > 0, "catalogue empty");
   const fixture = products[0]!.variants[0]!;
   const variantId = fixture.id;
   const prior = await client.query(

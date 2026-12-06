@@ -37,7 +37,7 @@ export async function reserveStockForOrder(
     return {
       ok: false,
       code: "INSUFFICIENT_STOCK",
-      error: "Izbrana količina ni več na voljo.",
+      error: "Ta parfum medtem ni več na voljo. Posodobi košarico.",
     };
   }
   if (msg.includes("NO_INVENTORY")) {

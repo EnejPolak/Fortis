@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { ProductCardActions } from "@/components/commerce/ProductCardActions";
 import type { ProductCardVariant } from "@/lib/commerce/product-card-availability";
 
@@ -12,6 +12,7 @@ export type StorefrontProductCardProps = {
   brand: string;
   priceLabel: string | null;
   volumeLabel?: string | null;
+  imageSrc?: string | null;
   image: ReactNode;
   variants: ProductCardVariant[];
   stockByVariant: Record<string, number | null | undefined>;
@@ -28,6 +29,7 @@ export function StorefrontProductCard({
   brand,
   priceLabel,
   volumeLabel = null,
+  imageSrc = null,
   image,
   variants,
   stockByVariant,
@@ -37,10 +39,12 @@ export function StorefrontProductCard({
 }: StorefrontProductCardProps) {
   const href = `/parfum/${encodeURIComponent(slug)}`;
   const isHome = appearance === "bestsellers";
+  const cardRef = useRef<HTMLElement>(null);
 
   return (
     <article
       id={id}
+      ref={cardRef}
       className={isHome ? "home-bestsellers-card" : "kolekcija-item-wrap"}
     >
       <Link
@@ -90,10 +94,12 @@ export function StorefrontProductCard({
           slug={slug}
           name={name}
           brand={brand}
+          imageSrc={imageSrc}
           variants={variants}
           stockByVariant={stockByVariant}
           stockStatus={stockStatus}
           onRetryStock={onRetryStock}
+          cardRef={cardRef}
         />
       </div>
     </article>

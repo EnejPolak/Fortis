@@ -264,12 +264,34 @@ function testCheckoutReuseAndPaymentAuthority() {
     }).action,
     "blocked_processing"
   );
+  assert.equal(
+    decideCheckoutReuse({
+      ...base,
+      paymentStatus: "processing",
+      sessionStatus: "complete",
+      stripePaymentStatus: "unpaid",
+    }).action,
+    "processing"
+  );
+  assert.equal(
+    decideCheckoutReuse({
+      ...base,
+      paymentStatus: "processing",
+      nextSnapshot: "other",
+    }).action,
+    "blocked_processing"
+  );
 
   assert.equal(paymentStatusAfterTerminalEvent("paid", "expire"), "paid");
   assert.equal(paymentStatusAfterTerminalEvent("paid", "fail"), "paid");
   assert.equal(paymentStatusAfterTerminalEvent("pending", "expire"), "cancelled");
   assert.equal(paymentStatusAfterTerminalEvent("pending", "fail"), "failed");
   assert.equal(paymentStatusAfterTerminalEvent("failed", "expire"), "failed");
+  assert.equal(
+    paymentStatusAfterTerminalEvent("processing", "expire"),
+    "processing"
+  );
+  assert.equal(paymentStatusAfterTerminalEvent("processing", "fail"), "failed");
 
   assert.equal(confirmationView("paid"), "paid");
   assert.equal(confirmationView("pending"), "checking");

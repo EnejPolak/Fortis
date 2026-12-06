@@ -6,11 +6,13 @@ import {
   useMemo,
   useRef,
   useState,
-  useTransition,
+  type RefObject,
 } from "react";
+import { useAddToCartFeedback } from "@/components/cart/AddToCartFeedback";
 import { useCart } from "@/components/cart/CartProvider";
 import { BackInStockDialog } from "@/components/commerce/BackInStockDialog";
 import { formatEurFromCents } from "@/lib/commerce/money";
+import { stockAlreadyInCartMessage } from "@/lib/cart/stock-messages";
 import {
   classifyProductCardAvailability,
   type ProductCardVariant,
@@ -20,10 +22,13 @@ type Props = {
   slug: string;
   name: string;
   brand: string;
+  imageSrc?: string | null;
   variants: ProductCardVariant[];
   stockByVariant: Record<string, number | null | undefined>;
   stockStatus: "idle" | "loading" | "ready" | "error";
   onRetryStock?: () => void;
+  /** Card root — used to locate the product image for fly-to-bag. */
+  cardRef?: RefObject<HTMLElement | null>;
 };
 
 function BellIcon() {
@@ -96,13 +101,16 @@ export function ProductCardActions({
   slug,
   name,
   brand,
+  imageSrc = null,
   variants,
   stockByVariant,
   stockStatus,
   onRetryStock,
+  cardRef,
 }: Props) {
   const { addItem, getLineQuantity, stockByVariant: cartStock } = useCart();
-  const [pending, startTransition] = useTransition();
+  const { notifySuccess } = useAddToCartFeedback();
+  const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState<"idle" | "success" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -160,8 +168,9 @@ export function ProductCardActions({
 
   const runAdd = (variant: ProductCardVariant) => {
     if (pending) return;
+    const available = resolveAvailable(variant.id);
     const remaining = remainingFor(variant.id);
-    if (remaining == null) {
+    if (remaining == null || available == null) {
       setFeedback("error");
       setMessage("Zaloge trenutno ni mogoče preveriti.");
       return;
@@ -169,30 +178,45 @@ export function ProductCardActions({
     if (remaining <= 0) {
       setFeedback("error");
       setMessage(
-        resolveAvailable(variant.id) === 0
+        available === 0
           ? "Izdelek trenutno ni na zalogi."
-          : "V košarici je že največja možna količina."
+          : stockAlreadyInCartMessage(getLineQuantity(variant.id), available)
       );
       return;
     }
 
     setFeedback("idle");
     setMessage(null);
-    startTransition(() => {
-      const result = addItem(variant.id, 1, { stock: resolveAvailable(variant.id) });
-      if (result.error) {
-        setFeedback("error");
-        setMessage(result.error);
-        return;
-      }
-      setFeedback("success");
-      setMessage(null);
-      if (successTimer.current) window.clearTimeout(successTimer.current);
-      successTimer.current = window.setTimeout(() => {
-        setFeedback("idle");
-        setMessage(null);
-      }, 1600);
+    setPending(true);
+
+    const result = addItem(variant.id, 1, { stock: available });
+    if (result.error) {
+      setFeedback("error");
+      setMessage(result.error);
+      setPending(false);
+      return;
+    }
+
+    const root = cardRef?.current ?? null;
+    const sourceEl =
+      (root?.querySelector(
+        "img, .kolekcija-image, .home-bestsellers-img"
+      ) as HTMLElement | null) ?? null;
+
+    notifySuccess({
+      lineQuantity: result.lineQuantity ?? getLineQuantity(variant.id),
+      itemCount: result.itemCount ?? 0,
+      imageSrc: imageSrc || sourceEl?.getAttribute("src"),
+      sourceEl,
     });
+
+    setFeedback("success");
+    if (successTimer.current) window.clearTimeout(successTimer.current);
+    successTimer.current = window.setTimeout(() => {
+      setFeedback("idle");
+      setMessage(null);
+      setPending(false);
+    }, 1600);
   };
 
   const openNotify = (variant: ProductCardVariant) => {

@@ -50,7 +50,20 @@ export async function POST(request: Request) {
 
   const form = await request.formData();
   const file = form.get("file");
-  const productId = String(form.get("productId") ?? "").trim();
+  const productIdRaw = String(form.get("productId") ?? "").trim();
+  const productId = productIdRaw
+    ? /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        productIdRaw
+      )
+      ? productIdRaw
+      : null
+    : null;
+  if (productIdRaw && !productId) {
+    return NextResponse.json(
+      { error: "Neveljaven productId." },
+      { status: 400 }
+    );
+  }
   if (!(file instanceof File)) {
     return NextResponse.json({ error: "Datoteka manjka." }, { status: 400 });
   }

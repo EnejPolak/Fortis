@@ -218,6 +218,7 @@ function KolekcijaPageContent() {
                               name={item.name}
                               brand={item.brand}
                               priceLabel={priceLabel}
+                              imageSrc={item.imageSrc}
                               variants={product?.variants ?? []}
                               stockByVariant={stock}
                               stockStatus={stockStatus}
