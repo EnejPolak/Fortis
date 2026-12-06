@@ -19,22 +19,18 @@ import {
   reservationExpiresAt,
   reserveStockForOrder,
 } from "@/lib/commerce/inventory";
+import {
+  checkoutOwnerPrincipal,
+  getReservationCreditsForCheckoutKey,
+  getReservationCreditsForUser,
+  mergeReservationCredits,
+} from "@/lib/commerce/reservation-credits";
 import { rateLimit } from "@/lib/commerce/rate-limit";
 import { assertSameOriginMutation } from "@/lib/commerce/request-origin";
 import { getStripe, stripeCheckoutCredentials } from "@/stripe";
 import { getSiteUrl } from "@/lib/site";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
-
-function checkoutOwnerPrincipal(opts: {
-  userId: string | null;
-  email: string;
-}): string {
-  const raw = opts.userId
-    ? `user:${opts.userId}`
-    : `guest:${opts.email.trim().toLowerCase()}`;
-  return createHash("sha256").update(raw).digest("hex");
-}
 
 const GUEST_TOKEN_TTL_MS = 1000 * 60 * 60 * 24 * 30;
 /** Stable dashboard label. Suffix is 8 letters, shared by this integration. */
@@ -156,7 +152,26 @@ export async function POST(request: Request) {
     );
   }
 
-  const validated = await validateCartLines(data.lines);
+  const userClient = await createServerSupabase();
+  const {
+    data: { user },
+  } = userClient ? await userClient.auth.getUser() : { data: { user: null } };
+
+  // Credit this shopper's active holds so validate does not treat their own
+  // unpaid reservation as sold-out global availability.
+  const reservationCredits = mergeReservationCredits(
+    user?.id
+      ? await getReservationCreditsForUser(supabaseAdmin, user.id)
+      : {},
+    idempotencyKey
+      ? await getReservationCreditsForCheckoutKey(supabaseAdmin, idempotencyKey, {
+          userId: user?.id ?? null,
+          email: data.email,
+        })
+      : {}
+  );
+
+  const validated = await validateCartLines(data.lines, { reservationCredits });
   if (!validated.ok) {
     return NextResponse.json(
       { error: validated.error, fieldErrors: validated.fieldErrors },
@@ -196,11 +211,6 @@ export async function POST(request: Request) {
       quantity: line.quantity,
     })),
   });
-
-  const userClient = await createServerSupabase();
-  const {
-    data: { user },
-  } = userClient ? await userClient.auth.getUser() : { data: { user: null } };
 
   if (idempotencyKey) {
     const existing = await resolveExistingCheckout({

@@ -199,6 +199,19 @@ async function main() {
     assert.equal(afterReserve.rows[0].stock_quantity, 0);
     pass("available_decremented_on_reserve");
 
+    // Own unpaid hold must still validate for the same checkout (not sold-out).
+    const soldOutGlobally = await validateCartLines([
+      { variantId, quantity: 1 },
+    ]);
+    assert.equal(soldOutGlobally.ok, false);
+    pass("global_available_zero_rejects_without_credit");
+
+    const ownHoldOk = await validateCartLines([{ variantId, quantity: 1 }], {
+      reservationCredits: { [variantId]: 1 },
+    });
+    assert.equal(ownHoldOk.ok, true);
+    pass("own_reservation_credit_allows_resume");
+
     // Second customer cannot reserve last unit (sequential)
     const orderNumber2 = createOrderNumber();
     const { rows: orderRows2 } = await client.query(

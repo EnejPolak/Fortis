@@ -1,3 +1,8 @@
+import {
+  CHECKOUT_IDEMPOTENCY_HEADER,
+  CHECKOUT_IDEMPOTENCY_STORAGE_KEY,
+} from "@/lib/commerce/checkout-client-keys";
+
 const STOCK_CHUNK = 50;
 
 export type StockFetchResult = {
@@ -8,9 +13,24 @@ export type StockFetchResult = {
   complete: boolean;
 };
 
+function checkoutKeyHeaders(): HeadersInit {
+  if (typeof window === "undefined") return {};
+  try {
+    const key =
+      window.sessionStorage.getItem(CHECKOUT_IDEMPOTENCY_STORAGE_KEY) ||
+      window.localStorage.getItem(CHECKOUT_IDEMPOTENCY_STORAGE_KEY);
+    if (!key) return {};
+    return { [CHECKOUT_IDEMPOTENCY_HEADER]: key };
+  } catch {
+    return {};
+  }
+}
+
 /**
  * Storefront-safe batched stock lookup via GET /api/commerce/stock.
  * Chunks ids (API max 50) so collection grids stay one logical request batch.
+ * Includes the browser's checkout idempotency key when present so an unpaid
+ * own reservation is credited (temporary available stock, not a sale).
  */
 export async function fetchStockByVariantIds(
   variantIds: string[],
@@ -22,12 +42,13 @@ export async function fetchStockByVariantIds(
     return { stock, tracked: true, complete: true };
   }
 
+  const headers = checkoutKeyHeaders();
   let tracked = false;
   for (let i = 0; i < ids.length; i += STOCK_CHUNK) {
     const chunk = ids.slice(i, i + STOCK_CHUNK);
     const res = await fetch(
       `/api/commerce/stock?ids=${encodeURIComponent(chunk.join(","))}`,
-      { signal }
+      { signal, headers }
     );
     if (!res.ok) {
       throw new Error("Stock request failed");

@@ -6625,6 +6625,15 @@ body:has(.checkout-route) .site-header {
   color: rgba(244, 244, 242, 0.7);
 }
 
+.checkout-check input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--action-primary-bg);
+  cursor: pointer;
+}
+
 .checkout-summary-title {
   margin-bottom: 1.75rem;
 }

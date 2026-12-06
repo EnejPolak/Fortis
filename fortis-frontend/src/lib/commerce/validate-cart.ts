@@ -1,5 +1,6 @@
 import { getVariantByIdFromDb } from "@/lib/catalog/db";
 import { CART_MAX_LINE_QTY } from "@/lib/cart/types";
+import { applyReservationCredits } from "@/lib/commerce/reservation-credits";
 import { unitCountLabel } from "@/lib/sl-plural";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 
@@ -33,14 +34,27 @@ type InventoryRow = {
   sku: string | null;
 };
 
+export type ValidateCartOptions = {
+  /**
+   * Active reservation quantities already held by this checkout owner.
+   * Added to product_inventory.stock_quantity (available) so an unpaid hold
+   * is not treated as sold out for the same customer.
+   */
+  reservationCredits?: Record<string, number>;
+};
+
 /**
  * Server-side cart validation for checkout.
  * Requires an active product_inventory row — missing stock never becomes unlimited.
  * Unit price: inventory.unit_cents if set, otherwise catalogue variant cents (DB).
  * Unpublished products / inactive variants cannot be purchased.
+ *
+ * stock_quantity is available (unreserved) stock. Own active reservations are
+ * credited via reservationCredits — they are temporary holds, not sales.
  */
 export async function validateCartLines(
-  input: CartInputLine[]
+  input: CartInputLine[],
+  options?: ValidateCartOptions
 ): Promise<ValidateCartResult> {
   if (!Array.isArray(input) || input.length === 0) {
     return { ok: false, error: "Košarica je prazna." };
@@ -107,7 +121,11 @@ export async function validateCartLines(
       continue;
     }
 
-    const max = Math.min(CART_MAX_LINE_QTY, Math.max(0, inv.stock_quantity ?? 0));
+    const available = applyReservationCredits(
+      inv.stock_quantity ?? 0,
+      options?.reservationCredits?.[variantId]
+    );
+    const max = Math.min(CART_MAX_LINE_QTY, Math.max(0, available));
     if (max <= 0) {
       fieldErrors[variantId] = `${product.name} ni na zalogi.`;
       continue;

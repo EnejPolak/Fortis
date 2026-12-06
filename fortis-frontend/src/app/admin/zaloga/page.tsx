@@ -97,8 +97,9 @@ export default async function AdminStockPage() {
         <div className="admin-page-header-text">
           <h1 className="admin-title">Zaloga</h1>
           <p className="admin-lead">
-            Razpoložljive količine, rezervacije, aktivnost variant in čakajoča
-            obvestila o zalogi.
+            Fizično = na voljo + rezervirano. Na voljo je zaloga brez aktivnih
+            checkout rezervacij (začasni hold, ne prodaja). Plačilo potrdi
+            rezervacijo; preklic/potek jo sprosti enkrat.
           </p>
         </div>
       </div>

@@ -11,6 +11,10 @@ import {
   type CheckoutElementsApi,
 } from "@/components/checkout/CheckoutElements";
 import { commercialSnapshot } from "@/lib/commerce/checkout-payment";
+import {
+  CHECKOUT_ACCESS_STORAGE_KEY,
+  CHECKOUT_IDEMPOTENCY_STORAGE_KEY,
+} from "@/lib/commerce/checkout-client-keys";
 import { formatEurFromCents } from "@/lib/commerce/money";
 import {
   getFulfillmentOptions,
@@ -22,8 +26,8 @@ import {
 } from "@/lib/supabase/client";
 
 const DRAFT_KEY = "fortis.checkoutDraft.v1";
-const IDEMPOTENCY_KEY = "fortis.checkoutIdempotency";
-const ACCESS_KEY = "fortis.checkoutAccess";
+const IDEMPOTENCY_KEY = CHECKOUT_IDEMPOTENCY_STORAGE_KEY;
+const ACCESS_KEY = CHECKOUT_ACCESS_STORAGE_KEY;
 
 type PaymentSession = {
   clientSecret: string;
@@ -65,20 +69,45 @@ function writeAccess(orderNumber: string, guestToken: string) {
   }
 }
 
+function readIdempotencyKey() {
+  try {
+    return (
+      window.sessionStorage.getItem(IDEMPOTENCY_KEY) ||
+      window.localStorage.getItem(IDEMPOTENCY_KEY)
+    );
+  } catch {
+    return null;
+  }
+}
+
+function writeIdempotencyKey(key: string) {
+  try {
+    window.sessionStorage.setItem(IDEMPOTENCY_KEY, key);
+    window.localStorage.setItem(IDEMPOTENCY_KEY, key);
+  } catch {
+    /* ignore quota */
+  }
+}
+
 function ensureIdempotencyKey() {
-  let key = window.sessionStorage.getItem(IDEMPOTENCY_KEY);
+  let key = readIdempotencyKey();
   if (!key) {
     key =
       typeof crypto !== "undefined" && "randomUUID" in crypto
         ? crypto.randomUUID()
         : `ck-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    window.sessionStorage.setItem(IDEMPOTENCY_KEY, key);
   }
+  writeIdempotencyKey(key);
   return key;
 }
 
 function rotateIdempotencyKey() {
-  window.sessionStorage.removeItem(IDEMPOTENCY_KEY);
+  try {
+    window.sessionStorage.removeItem(IDEMPOTENCY_KEY);
+    window.localStorage.removeItem(IDEMPOTENCY_KEY);
+  } catch {
+    /* ignore */
+  }
   return ensureIdempotencyKey();
 }
 
