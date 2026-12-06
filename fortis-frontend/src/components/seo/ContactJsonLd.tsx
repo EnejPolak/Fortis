@@ -1,3 +1,5 @@
+import { JsonLd } from "@/components/seo/JsonLd";
+import { ATELIER_MAPS_URL } from "@/lib/commerce/atelier";
 import { SITE_NAME } from "@/lib/site-brand";
 import { getSiteUrl } from "@/lib/site";
 
@@ -23,13 +25,22 @@ export function ContactJsonLd() {
           { "@type": "ListItem", position: 2, name: "Kontakt", item: url },
         ],
       },
+      {
+        "@type": "LocalBusiness",
+        "@id": `${base}/#store`,
+        name: SITE_NAME,
+        url: base,
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: "Poljanska cesta 7",
+          addressLocality: "Ljubljana",
+          postalCode: "1000",
+          addressCountry: "SI",
+        },
+        ...(ATELIER_MAPS_URL ? { hasMap: ATELIER_MAPS_URL } : {}),
+      },
     ],
   };
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
-    />
-  );
+  return <JsonLd data={data} />;
 }

@@ -1,20 +1,43 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
+import {
+  AuthDivider,
+  GoogleAuthButton,
+} from "@/components/auth/GoogleAuthButton";
+import { safeAuthNextPath } from "@/lib/auth/safe-next";
 import { createBrowserSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
+
+function authErrorMessage(code: string | null): string | null {
+  if (!code) return null;
+  if (code === "cancelled") {
+    return "Prijava z Googlom je bila preklicana.";
+  }
+  if (code === "session") {
+    return "Seje ni bilo mogoče vzpostaviti. Poskusite znova.";
+  }
+  if (code === "oauth") {
+    return "Prijava z Googlom ni uspela. Poskusite znova ali uporabite e-pošto.";
+  }
+  return null;
+}
 
 export function LoginEditorial() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") || "/racun";
+  const next = safeAuthNextPath(searchParams.get("next"), "/racun");
+  const initialError = useMemo(
+    () => authErrorMessage(searchParams.get("authError")),
+    [searchParams]
+  );
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
   const [pending, setPending] = useState(false);
 
   if (!isSupabaseConfigured()) {
@@ -47,6 +70,7 @@ export function LoginEditorial() {
         setPending(false);
         return;
       }
+      // Guest cart stays in localStorage; CartProvider merges after auth.
       router.replace(next);
       router.refresh();
     } catch {
@@ -82,13 +106,22 @@ export function LoginEditorial() {
           </h2>
           <p className="login-panel-lead">Dobrodošli nazaj.</p>
 
-          <form className="login-form" onSubmit={onSubmit} noValidate>
-            {error ? (
-              <div className="shop-banner shop-banner--error" role="alert">
-                {error}
-              </div>
-            ) : null}
+          {error ? (
+            <div className="shop-banner shop-banner--error" role="alert">
+              {error}
+            </div>
+          ) : null}
 
+          <div className="login-oauth">
+            <GoogleAuthButton
+              next={next}
+              variant="login"
+              onError={(message) => setError(message)}
+            />
+            <AuthDivider className="login-auth-divider" />
+          </div>
+
+          <form className="login-form" onSubmit={onSubmit} noValidate>
             <div className="login-field">
               <label className="login-label" htmlFor="login-email">
                 E-pošta

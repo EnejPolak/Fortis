@@ -23,11 +23,14 @@ export function brandToFilterSlug(brand: string): string {
     .replace(/^-|-$/g, "");
 }
 
-/** Collection URL filtered to one catalogue brand slug. */
+/**
+ * Canonical brand landing (indexable). Collection `?brand=` filters stay as
+ * interactive UX but are noindex’d — use this for crawlable brand links.
+ */
 export function buildKolekcijaBrandHref(brandSlug: string): string {
   const slug = brandSlug.trim();
   if (!slug) return "/kolekcija";
-  return `/kolekcija?${buildKolekcijaFilterSearchParams({ brands: [slug], families: [] })}`;
+  return `/znamka/${encodeURIComponent(slug)}`;
 }
 
 function itemMatchesBrandFilter(

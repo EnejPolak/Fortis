@@ -75,13 +75,16 @@ export function validatePublishRequirements(input: ProductUpsertInput): string[]
   return errors;
 }
 
-export function revalidateCatalogPaths(slug?: string) {
+export function revalidateCatalogPaths(slug?: string, brandSlug?: string) {
   revalidatePath("/");
   revalidatePath("/kolekcija");
   revalidatePath("/sitemap.xml");
+  revalidatePath("/robots.txt");
   revalidatePath("/api/catalog/published");
   if (slug) revalidatePath(`/parfum/${slug}`);
+  if (brandSlug) revalidatePath(`/znamka/${brandSlug}`);
   revalidatePath("/admin/izdelki");
+  revalidatePath("/admin/znamke");
 }
 
 export async function upsertProduct(input: ProductUpsertInput) {
@@ -319,8 +322,8 @@ export async function upsertProduct(input: ProductUpsertInput) {
     }
   }
 
-  revalidateCatalogPaths(input.slug);
   const product = await getProductById(productId!);
+  revalidateCatalogPaths(input.slug, product?.brandSlug);
   return { ok: true as const, product };
 }
 
@@ -427,12 +430,12 @@ export async function upsertBrand(input: z.infer<typeof brandUpsertSchema>) {
   if (input.id) {
     const { error } = await supabase.from("brands").update(payload).eq("id", input.id);
     if (error) return { ok: false as const, error: error.message, status: 500 };
-    revalidateCatalogPaths();
+    revalidateCatalogPaths(undefined, slug);
     return { ok: true as const, id: input.id };
   }
 
   const { data, error } = await supabase.from("brands").insert(payload).select("id").single();
   if (error) return { ok: false as const, error: error.message, status: 500 };
-  revalidateCatalogPaths();
+  revalidateCatalogPaths(undefined, slug);
   return { ok: true as const, id: data.id };
 }

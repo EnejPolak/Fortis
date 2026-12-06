@@ -6,6 +6,14 @@ export async function middleware(request: NextRequest) {
     request: { headers: request.headers },
   });
 
+  const path = request.nextUrl.pathname;
+
+  // Filter/sort query URLs on the collection — interactive UX only.
+  // Canonical brand landings live at /znamka/[slug].
+  if (path === "/kolekcija" && request.nextUrl.searchParams.size > 0) {
+    response.headers.set("X-Robots-Tag", "noindex, follow");
+  }
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
   if (!url || !key) return response;
@@ -20,6 +28,10 @@ export async function middleware(request: NextRequest) {
           request.cookies.set(name, value);
         });
         response = NextResponse.next({ request: { headers: request.headers } });
+        // Re-apply collection noindex after cookie rewrite.
+        if (path === "/kolekcija" && request.nextUrl.searchParams.size > 0) {
+          response.headers.set("X-Robots-Tag", "noindex, follow");
+        }
         cookiesToSet.forEach(({ name, value, options }) => {
           response.cookies.set(name, value, options);
         });
@@ -31,7 +43,11 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const path = request.nextUrl.pathname;
+  // Recovery session must reach the new-password form — never bounce to home/account.
+  if (path === "/novo-geslo") {
+    return response;
+  }
+
   const isAccount = path.startsWith("/racun");
   const isAdmin = path === "/admin" || path.startsWith("/admin/");
 
@@ -48,5 +64,11 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/racun/:path*", "/admin", "/admin/:path*"],
+  matcher: [
+    "/racun/:path*",
+    "/admin",
+    "/admin/:path*",
+    "/kolekcija",
+    "/novo-geslo",
+  ],
 };

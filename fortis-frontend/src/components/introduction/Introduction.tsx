@@ -22,6 +22,12 @@ export function Introduction() {
           </p>
 
           <p className="intro-atelier-body">
+            V ateljeju na Poljanski cesti v Ljubljani izbiramo nišne znamke in
+            dišave, ki imajo jasen značaj — z osebnim svetovanjem, osebnim
+            prevzemom ali dostavo po Sloveniji.
+          </p>
+
+          <p className="intro-atelier-body">
             To niso parfumi za množico. So prisotnost. Podpis. Tiha moč.
           </p>
 

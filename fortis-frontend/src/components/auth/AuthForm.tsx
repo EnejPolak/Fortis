@@ -3,14 +3,23 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import {
+  AuthDivider,
+  GoogleAuthButton,
+} from "@/components/auth/GoogleAuthButton";
+import {
+  getAuthEmailRedirectOrigin,
+  passwordResetRedirectTo,
+} from "@/lib/auth/app-origin";
+import { authCallbackPath, safeAuthNextPath } from "@/lib/auth/safe-next";
 import { createBrowserSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
 
-type Mode = "login" | "register" | "forgot" | "reset";
+type Mode = "login" | "register" | "forgot";
 
 export function AuthForm({ mode }: { mode: Mode }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") || "/racun";
+  const next = safeAuthNextPath(searchParams.get("next"), "/racun");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -61,7 +70,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           password,
           options: {
             data: { full_name: fullName },
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
+            emailRedirectTo: `${getAuthEmailRedirectOrigin(window.location.origin)}${authCallbackPath(next)}`,
           },
         });
         if (authError) {
@@ -80,7 +89,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         const { error: authError } = await supabase.auth.resetPasswordForEmail(
           email,
           {
-            redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/racun/varnost")}`,
+            redirectTo: passwordResetRedirectTo(window.location.origin),
           }
         );
         if (authError) {
@@ -94,20 +103,6 @@ export function AuthForm({ mode }: { mode: Mode }) {
         setPending(false);
         return;
       }
-
-      if (mode === "reset") {
-        const { error: authError } = await supabase.auth.updateUser({
-          password,
-        });
-        if (authError) {
-          setError("Gesla ni bilo mogoče posodobiti. Zahtevajte novo povezavo.");
-          setPending(false);
-          return;
-        }
-        setMessage("Geslo je posodobljeno.");
-        router.replace("/racun");
-        router.refresh();
-      }
     } catch {
       setError("Omrežna napaka.");
       setPending(false);
@@ -119,25 +114,34 @@ export function AuthForm({ mode }: { mode: Mode }) {
       ? "Prijava"
       : mode === "register"
         ? "Ustvari račun"
-        : mode === "forgot"
-          ? "Pozabljeno geslo"
-          : "Novo geslo";
+        : "Pozabljeno geslo";
 
   return (
     <div className="auth-shell">
       <h1 className="shop-title">{title}</h1>
-      <form className="shop-form" onSubmit={onSubmit}>
-        {error ? (
-          <div className="shop-banner shop-banner--error" role="alert">
-            {error}
-          </div>
-        ) : null}
-        {message ? (
-          <div className="shop-banner shop-banner--ok" role="status">
-            {message}
-          </div>
-        ) : null}
+      {error ? (
+        <div className="shop-banner shop-banner--error" role="alert">
+          {error}
+        </div>
+      ) : null}
+      {message ? (
+        <div className="shop-banner shop-banner--ok" role="status">
+          {message}
+        </div>
+      ) : null}
 
+      {mode === "login" || mode === "register" ? (
+        <div className="shop-oauth">
+          <GoogleAuthButton
+            next={next}
+            variant="shop"
+            onError={(msg) => setError(msg)}
+          />
+          <AuthDivider className="shop-auth-divider" />
+        </div>
+      ) : null}
+
+      <form className="shop-form" onSubmit={onSubmit}>
         {mode === "register" ? (
           <div className="shop-field">
             <label className="shop-label" htmlFor="auth-name">
@@ -153,24 +157,22 @@ export function AuthForm({ mode }: { mode: Mode }) {
           </div>
         ) : null}
 
-        {mode !== "reset" ? (
-          <div className="shop-field">
-            <label className="shop-label" htmlFor="auth-email">
-              E-pošta
-            </label>
-            <input
-              id="auth-email"
-              className="shop-input"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-        ) : null}
+        <div className="shop-field">
+          <label className="shop-label" htmlFor="auth-email">
+            E-pošta
+          </label>
+          <input
+            id="auth-email"
+            className="shop-input"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
 
-        {mode === "login" || mode === "register" || mode === "reset" ? (
+        {mode === "login" || mode === "register" ? (
           <div className="shop-field">
             <label className="shop-label" htmlFor="auth-password">
               Geslo

@@ -541,7 +541,7 @@ function testHomepageStorefrontPriceLabel() {
 function testKolekcijaBrandHrefUsesDbSlug() {
   assert.equal(
     buildKolekcijaBrandHref("kinetic-parfums-barcelona"),
-    "/kolekcija?brand=kinetic-parfums-barcelona"
+    "/znamka/kinetic-parfums-barcelona"
   );
   const items = [
     {

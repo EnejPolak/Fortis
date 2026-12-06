@@ -1,13 +1,17 @@
 import Link from "next/link";
 import { formatEurFromCents } from "@/lib/commerce/money";
+import { applyAdminPaidOrdersFilter } from "@/lib/commerce/admin-orders";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 
 const PAYMENT: Record<string, string> = {
   pending: "V teku",
+  processing: "V obdelavi",
   paid: "Plačano",
   failed: "Ni uspelo",
   cancelled: "Preklicano",
+  refunded: "Povrnjeno",
+  partially_refunded: "Delno povrnjeno",
 };
 
 const FULFILLMENT: Record<string, string> = {
@@ -18,10 +22,12 @@ const FULFILLMENT: Record<string, string> = {
   cancelled: "Preklicano",
 };
 
+const PAGE_SIZE = 100;
+
 export default async function AdminOrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; payment?: string }>;
+  searchParams: Promise<{ status?: string; payment?: string; q?: string }>;
 }) {
   const sp = await searchParams;
   const supabase = getServiceSupabase();
@@ -31,18 +37,29 @@ export default async function AdminOrdersPage({
     );
   }
 
-  let query = supabase
-    .from("orders")
-    .select(
-      "order_number, email, full_name, total_cents, payment_status, fulfillment_status, fulfillment, created_at"
-    )
+  const fulfillmentStatus = sp.status?.trim() || null;
+  const search = sp.q?.trim() || "";
+
+  // Paid-only filter first — before search, fulfillment chips, order, limit.
+  let query = applyAdminPaidOrdersFilter(
+    supabase
+      .from("orders")
+      .select(
+        "order_number, email, full_name, total_cents, payment_status, fulfillment_status, fulfillment, paid_at, created_at",
+        { count: "exact" }
+      ),
+    { search }
+  );
+
+  if (fulfillmentStatus) {
+    query = query.eq("fulfillment_status", fulfillmentStatus);
+  }
+
+  const { data: orders, count } = await query
     .order("created_at", { ascending: false })
-    .limit(100);
+    .limit(PAGE_SIZE);
 
-  if (sp.payment) query = query.eq("payment_status", sp.payment);
-  if (sp.status) query = query.eq("fulfillment_status", sp.status);
-
-  const { data: orders } = await query;
+  const total = count ?? (orders ?? []).length;
 
   const chip = (href: string, label: string, active: boolean) => (
     <Link
@@ -53,39 +70,66 @@ export default async function AdminOrdersPage({
     </Link>
   );
 
+  const emptyMessage = search
+    ? "Ni plačanih naročil za to iskanje."
+    : fulfillmentStatus
+      ? "Ni plačanih naročil za ta filter."
+      : "Plačanih naročil še ni.";
+
   return (
     <div>
       <div className="admin-page-header">
         <div className="admin-page-header-text">
           <h1 className="admin-title">Naročila</h1>
           <p className="admin-lead">
-            {(orders ?? []).length} prikazanih (zadnjih 100).
+            {total === 0
+              ? "Samo plačana naročila"
+              : total > (orders?.length ?? 0)
+                ? `${total} plačanih · prikazanih ${orders?.length ?? 0}`
+                : `${total} plačanih`}
           </p>
         </div>
       </div>
 
+      <form className="admin-search" method="get" action="/admin/narocila">
+        {fulfillmentStatus ? (
+          <input type="hidden" name="status" value={fulfillmentStatus} />
+        ) : null}
+        <input
+          className="admin-input"
+          type="search"
+          name="q"
+          defaultValue={search}
+          placeholder="Išči številko, e-pošto ali ime…"
+          aria-label="Iskanje plačanih naročil"
+        />
+        <button type="submit" className="admin-btn admin-btn--secondary">
+          Išči
+        </button>
+      </form>
+
       <div className="admin-filter-chips">
-        {chip("/admin/narocila", "Vsa", !sp.payment && !sp.status)}
+        {chip("/admin/narocila", "Vsa plačana", !fulfillmentStatus)}
         {chip(
-          "/admin/narocila?payment=paid",
-          "Plačana",
-          sp.payment === "paid" && !sp.status
-        )}
-        {chip(
-          "/admin/narocila?status=unfulfilled&payment=paid",
+          "/admin/narocila?status=unfulfilled",
           "Za pripravo",
-          sp.payment === "paid" && sp.status === "unfulfilled"
+          fulfillmentStatus === "unfulfilled"
         )}
         {chip(
           "/admin/narocila?status=ready",
           "Za prevzem",
-          sp.status === "ready"
+          fulfillmentStatus === "ready"
+        )}
+        {chip(
+          "/admin/narocila?status=shipped",
+          "Odposlana",
+          fulfillmentStatus === "shipped"
         )}
       </div>
 
       {!orders?.length ? (
         <div className="admin-empty admin-section">
-          <p>Ni naročil za ta filter.</p>
+          <p>{emptyMessage}</p>
         </div>
       ) : (
         <div className="admin-section" style={{ padding: 0, overflow: "hidden" }}>

@@ -1,8 +1,11 @@
 const TONE: Record<string, string> = {
   pending: "admin-badge--warn",
+  processing: "admin-badge--warn",
   paid: "admin-badge--ok",
   failed: "admin-badge--danger",
   cancelled: "admin-badge--neutral",
+  refunded: "admin-badge--neutral",
+  partially_refunded: "admin-badge--neutral",
   unfulfilled: "admin-badge--warn",
   ready: "admin-badge--olive",
   shipped: "admin-badge--olive",

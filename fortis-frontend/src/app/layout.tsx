@@ -6,11 +6,12 @@ import { AddToCartFeedbackProvider } from "@/components/cart/AddToCartFeedback";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { CartProvider } from "@/components/cart/CartProvider";
 import { CatalogProvider } from "@/components/catalog/CatalogProvider";
+import { AuthRecoveryBridge } from "@/components/auth/AuthRecoveryBridge";
 import { CookieConsent } from "@/components/cookie-consent/CookieConsent";
 import { Navbar } from "@/components/navbar/Navbar";
 import { SiteJsonLd } from "@/components/seo/SiteJsonLd";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site-brand";
-import { getMetadataBase } from "@/lib/site";
+import { getMetadataBase, isSearchIndexableDeployment } from "@/lib/site";
 
 const FAVICON_IMAGE = "/fortis-favicon.png";
 
@@ -70,17 +71,19 @@ export const metadata: Metadata = {
   verification: {
     google: "wdfYRNTPeFt3kF60B7EzfC973OBpScNVlR9IDkDnaGU",
   },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-      "max-video-preview": -1,
-    },
-  },
+  robots: isSearchIndexableDeployment()
+    ? {
+        index: true,
+        follow: true,
+        googleBot: {
+          index: true,
+          follow: true,
+          "max-image-preview": "large",
+          "max-snippet": -1,
+          "max-video-preview": -1,
+        },
+      }
+    : { index: false, follow: false },
   openGraph: {
     type: "website",
     locale: "sl_SI",
@@ -122,6 +125,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} ${libreBaskerville.variable} antialiased`}
       >
         <SiteJsonLd />
+        <AuthRecoveryBridge />
         <CatalogProvider>
           <CartProvider>
             <AddToCartFeedbackProvider>

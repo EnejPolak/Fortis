@@ -1,3 +1,5 @@
+import { JsonLd } from "@/components/seo/JsonLd";
+import { ATELIER_MAPS_URL } from "@/lib/commerce/atelier";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site-brand";
 import { getSameAsUrls, getSiteUrl } from "@/lib/site";
 
@@ -8,6 +10,8 @@ export function SiteJsonLd() {
   const storeId = `${base}/#store`;
 
   const sameAs = getSameAsUrls();
+  if (ATELIER_MAPS_URL) sameAs.push(ATELIER_MAPS_URL);
+
   const organization: Record<string, unknown> = {
     "@type": "Organization",
     "@id": orgId,
@@ -21,7 +25,7 @@ export function SiteJsonLd() {
     },
     description: SITE_DESCRIPTION,
   };
-  if (sameAs.length) organization.sameAs = sameAs;
+  if (sameAs.length) organization.sameAs = [...new Set(sameAs)];
 
   const data = {
     "@context": "https://schema.org",
@@ -35,7 +39,6 @@ export function SiteJsonLd() {
         description: SITE_DESCRIPTION,
         inLanguage: "sl-SI",
         publisher: { "@id": orgId },
-        isPartOf: { "@id": orgId },
       },
       {
         "@type": ["Store", "LocalBusiness"],
@@ -45,6 +48,14 @@ export function SiteJsonLd() {
         url: base,
         image: `${base}/fortis.png`,
         parentOrganization: { "@id": orgId },
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: "Poljanska cesta 7",
+          addressLocality: "Ljubljana",
+          postalCode: "1000",
+          addressCountry: "SI",
+        },
+        ...(ATELIER_MAPS_URL ? { hasMap: ATELIER_MAPS_URL } : {}),
         contactPoint: {
           "@type": "ContactPoint",
           contactType: "customer support",
@@ -52,19 +63,13 @@ export function SiteJsonLd() {
           availableLanguage: ["Slovenian", "English"],
         },
         areaServed: {
-          "@type": "AdministrativeArea",
-          name: "Ljubljana",
-          containedInPlace: { "@type": "Country", name: "Slovenia" },
+          "@type": "Country",
+          name: "Slovenia",
         },
         priceRange: "$$",
       },
     ],
   };
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
-    />
-  );
+  return <JsonLd data={data} />;
 }

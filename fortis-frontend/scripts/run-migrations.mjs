@@ -51,6 +51,7 @@ const FILES = [
   "012_payment_processing_hold.sql",
   "013_shipping_weight_rates.sql",
   "014_reserve_stock_idempotent.sql",
+  "015_profiles_avatar_oauth.sql",
 ];
 
 /** Optional: ONLY=005 npm run db:migrate */

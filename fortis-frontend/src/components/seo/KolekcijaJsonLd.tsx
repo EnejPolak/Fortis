@@ -1,3 +1,4 @@
+import { JsonLd } from "@/components/seo/JsonLd";
 import {
   CatalogUnavailableError,
   listPublishedProducts,
@@ -25,7 +26,7 @@ export async function KolekcijaJsonLd() {
         url: collectionUrl,
         name: `Kolekcija | ${SITE_NAME}`,
         description:
-          "Kolekcija nišnih parfumov v Fortis Niche Atelier, Ljubljana. Prebrskaj znamke in dišave.",
+          "Kolekcija nišnih parfumov v Fortis Niche Atelier v Ljubljani. Prebrskaj znamke in dišave.",
         isPartOf: { "@type": "WebSite", url: base, name: SITE_NAME },
         mainEntity: {
           "@id": `${collectionUrl}#itemlist`,
@@ -38,6 +39,8 @@ export async function KolekcijaJsonLd() {
         itemListElement: products.map((item, index) => ({
           "@type": "ListItem",
           position: index + 1,
+          url: `${base}/parfum/${item.slug}`,
+          name: item.name,
           item: {
             "@type": "Product",
             name: item.name,
@@ -50,10 +53,5 @@ export async function KolekcijaJsonLd() {
     ],
   };
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
-    />
-  );
+  return <JsonLd data={data} />;
 }

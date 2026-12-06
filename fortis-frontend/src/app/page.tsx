@@ -9,7 +9,19 @@ import { HomepageBrandShowcases } from "@/components/home/HomepageBrandShowcases
 import { Footer } from "@/components/footer/Footer";
 
 export const metadata: Metadata = {
+  title: {
+    absolute: "Fortis Niche Atelier | Nišna parfumerija Ljubljana",
+  },
+  description:
+    "Fortis Niche Atelier — nišna parfumerija v Ljubljani. Izbrane znamke, osebno svetovanje, osebni prevzem in dostava po Sloveniji.",
   alternates: { canonical: "/" },
+  openGraph: {
+    title: "Fortis Niche Atelier | Nišna parfumerija Ljubljana",
+    description:
+      "Fortis Niche Atelier — nišna parfumerija v Ljubljani. Izbrane znamke, osebno svetovanje in dostava po Sloveniji.",
+    url: "/",
+    locale: "sl_SI",
+  },
 };
 
 export default function Home() {

@@ -47,6 +47,20 @@ export async function getBrandById(id: string): Promise<CatalogBrand | null> {
   return data ? mapBrand(data) : null;
 }
 
+export async function getBrandBySlug(
+  slug: string
+): Promise<CatalogBrand | null> {
+  const supabase = requireService();
+  const { data, error } = await supabase
+    .from("brands")
+    .select("*")
+    .eq("slug", slug)
+    .eq("is_active", true)
+    .maybeSingle();
+  if (error) throw new CatalogUnavailableError(error.message);
+  return data ? mapBrand(data) : null;
+}
+
 export async function listProducts(opts?: {
   publication?: PublicationStatus | "all";
   brandSlug?: string;

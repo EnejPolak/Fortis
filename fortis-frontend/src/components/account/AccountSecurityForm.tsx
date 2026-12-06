@@ -2,6 +2,7 @@
 
 import { FormEvent, useId, useState } from "react";
 import { useRouter } from "next/navigation";
+import { passwordResetRedirectTo } from "@/lib/auth/app-origin";
 import { createBrowserSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
 
 export function AccountSecurityForm({
@@ -78,7 +79,7 @@ export function AccountSecurityForm({
       const { error: authError } = await supabase.auth.resetPasswordForEmail(
         email,
         {
-          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/racun/varnost")}`,
+          redirectTo: passwordResetRedirectTo(window.location.origin),
         }
       );
       if (authError) {

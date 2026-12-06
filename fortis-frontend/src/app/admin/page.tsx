@@ -1,14 +1,18 @@
 import Link from "next/link";
 import { formatEurFromCents } from "@/lib/commerce/money";
+import { applyAdminPaidOrdersFilter } from "@/lib/commerce/admin-orders";
 import { listSellableProductsAsync } from "@/lib/commerce/catalog";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 
 const PAYMENT: Record<string, string> = {
   pending: "V teku",
+  processing: "V obdelavi",
   paid: "Plačano",
   failed: "Ni uspelo",
   cancelled: "Preklicano",
+  refunded: "Povrnjeno",
+  partially_refunded: "Delno povrnjeno",
 };
 
 const FULFILLMENT: Record<string, string> = {
@@ -52,20 +56,23 @@ export default async function AdminHomePage() {
   }> = [];
 
   if (supabase) {
-    const { count: u } = await supabase
-      .from("orders")
-      .select("id", { count: "exact", head: true })
-      .eq("payment_status", "paid")
-      .eq("fulfillment_status", "unfulfilled");
+    const { count: u } = await applyAdminPaidOrdersFilter(
+      supabase
+        .from("orders")
+        .select("id", { count: "exact", head: true })
+        .eq("fulfillment_status", "unfulfilled")
+    );
     paidUnfulfilled = u ?? 0;
 
-    const { count: r } = await supabase
-      .from("orders")
-      .select("id", { count: "exact", head: true })
-      .eq("payment_status", "paid")
-      .eq("fulfillment_status", "ready");
+    const { count: r } = await applyAdminPaidOrdersFilter(
+      supabase
+        .from("orders")
+        .select("id", { count: "exact", head: true })
+        .eq("fulfillment_status", "ready")
+    );
     readyPickup = r ?? 0;
 
+    // Revenue KPI: currently paid only (not refunded).
     const { data: paid } = await supabase
       .from("orders")
       .select("total_cents")
@@ -101,11 +108,13 @@ export default async function AdminHomePage() {
       .limit(8);
     stockAlerts = lowRows ?? [];
 
-    const { data: recentRows } = await supabase
-      .from("orders")
-      .select(
-        "order_number, full_name, total_cents, payment_status, fulfillment_status, created_at"
-      )
+    const { data: recentRows } = await applyAdminPaidOrdersFilter(
+      supabase
+        .from("orders")
+        .select(
+          "order_number, full_name, total_cents, payment_status, fulfillment_status, created_at"
+        )
+    )
       .order("created_at", { ascending: false })
       .limit(8);
     recent = recentRows ?? [];
@@ -120,7 +129,7 @@ export default async function AdminHomePage() {
         </div>
         <div className="admin-page-actions">
           <Link
-            href="/admin/narocila?payment=paid&status=unfulfilled"
+            href="/admin/narocila?status=unfulfilled"
             className="admin-btn admin-btn--primary"
           >
             Za pripravo
@@ -142,7 +151,7 @@ export default async function AdminHomePage() {
           </span>
         </div>
         <Link
-          href="/admin/narocila?payment=paid&status=unfulfilled"
+          href="/admin/narocila?status=unfulfilled"
           className="admin-kpi"
         >
           <span className="admin-kpi-label">Čaka na pripravo</span>
@@ -176,14 +185,14 @@ export default async function AdminHomePage() {
       <div className="admin-overview-grid">
         <section className="admin-section">
           <div className="admin-section-head">
-            <h2 className="admin-section-title">Zadnja naročila</h2>
+            <h2 className="admin-section-title">Zadnja plačana naročila</h2>
             <Link href="/admin/narocila" className="admin-link">
               Vsa naročila
             </Link>
           </div>
           {!recent.length ? (
             <div className="admin-empty">
-              <p>Ni naročil.</p>
+              <p>Plačanih naročil še ni.</p>
               <Link href="/admin/narocila" className="admin-btn admin-btn--secondary">
                 Odpri naročila
               </Link>
