@@ -32,10 +32,6 @@ export default async function KolekcijaPage() {
     <>
       <header className="kolekcija-seo-intro">
         <h1 className="kolekcija-seo-title">Kolekcija</h1>
-        <p className="kolekcija-seo-lead">
-          Nišni parfumi v Fortis Niche Atelier v Ljubljani. Prebrskaj znamke in
-          dišave — osebni prevzem v ateljeju ali dostava po Sloveniji.
-        </p>
       </header>
 
       {brands.length > 0 ? (
