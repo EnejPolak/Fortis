@@ -2,7 +2,11 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { PASSWORD_RESET_PATH } from "@/lib/auth/app-origin";
+import {
+  PASSWORD_RESET_PATH,
+  getAuthEmailRedirectOrigin,
+  needsAuthHostNormalization,
+} from "@/lib/auth/app-origin";
 import { safeAuthNextPath } from "@/lib/auth/safe-next";
 import { createBrowserSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
 
@@ -10,6 +14,8 @@ import { createBrowserSupabase, isSupabaseConfigured } from "@/lib/supabase/clie
  * If a recovery / auth code lands on the Site URL (often `/`) instead of
  * `/auth/callback`, forward it into the PKCE callback. Also moves legacy
  * hash-based recovery sessions to `/novo-geslo`.
+ *
+ * Does not call exchangeCodeForSession — that runs once in `/auth/callback`.
  */
 export function AuthRecoveryBridge() {
   const router = useRouter();
@@ -30,15 +36,18 @@ export function AuthRecoveryBridge() {
         url.searchParams.get("next"),
         type === "recovery" ? PASSWORD_RESET_PATH : "/racun"
       );
-      const cb = new URL("/auth/callback", window.location.origin);
+      // Keep verifier host aligned with OAuth redirectTo (www canonical).
+      const origin = needsAuthHostNormalization(window.location.origin)
+        ? getAuthEmailRedirectOrigin(window.location.origin)
+        : window.location.origin;
+      const cb = new URL("/auth/callback", origin);
       if (code) cb.searchParams.set("code", code);
       if (tokenHash) cb.searchParams.set("token_hash", tokenHash);
       if (type) cb.searchParams.set("type", type);
       cb.searchParams.set("next", next);
-      // Preserve error params for the form.
       const err = url.searchParams.get("error");
       if (err) cb.searchParams.set("error", err);
-      window.location.replace(`${cb.pathname}${cb.search}`);
+      window.location.replace(cb.toString());
       return;
     }
 
