@@ -120,8 +120,6 @@ export default async function ParfumPage({ params, searchParams }: Props) {
     stock: initialStock[v.id] ?? 0,
   }));
 
-  const anyInStock = offers.some((o) => o.stock > 0);
-
   let relatedItems: ReturnType<typeof rankRelatedByScent> = [];
   try {
     const catalog = await listPublishedProducts();
@@ -196,23 +194,6 @@ export default async function ParfumPage({ params, searchParams }: Props) {
         initialVariantId={variantParam?.trim() || null}
         initialStock={initialStock}
       />
-      {!anyInStock ? (
-        <p className="parfum-stockout-note">
-          Ta dišava je trenutno razprodana. Na strani izdelka lahko pustiš
-          obvestilo, ko bo spet na voljo.{" "}
-          <Link href="/kolekcija">Razišči kolekcijo</Link>
-          {product.brandSlug ? (
-            <>
-              {" "}
-              ali{" "}
-              <Link href={`/znamka/${encodeURIComponent(product.brandSlug)}`}>
-                druge parfume znamke {product.brandName}
-              </Link>
-            </>
-          ) : null}
-          .
-        </p>
-      ) : null}
       <RelatedProducts items={relatedItems} />
       <Footer />
     </>
