@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Footer } from "@/components/footer/Footer";
 import { ParfumJsonLd } from "@/components/seo/ParfumJsonLd";
 import { RelatedProducts } from "@/components/seo/RelatedProducts";
 import { ParfumDetail } from "@/components/parfumdetail/ParfumDetail";
 import {
   catalogHasRows,
   getProductBySlug,
-  listProducts,
   listPublishedProducts,
   CatalogUnavailableError,
 } from "@/lib/catalog/db";
+import { rankRelatedByScent } from "@/lib/catalog/scent-similarity";
 import { getSellableProductAsync } from "@/lib/commerce/catalog";
 import { getStockByVariantIds } from "@/lib/commerce/stock";
 import { productDocumentTitle, toMetaDescription } from "@/lib/seo";
-import { SITE_NAME } from "@/lib/site-brand";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -122,22 +122,26 @@ export default async function ParfumPage({ params, searchParams }: Props) {
 
   const anyInStock = offers.some((o) => o.stock > 0);
 
-  let related: Awaited<ReturnType<typeof listProducts>>["items"] = [];
+  let relatedItems: ReturnType<typeof rankRelatedByScent> = [];
   try {
-    const listed = await listProducts({
-      publication: "published",
-      brandSlug: product.brandSlug,
-      limit: 8,
-    });
-    related = listed.items.filter((item) => item.slug !== product.slug).slice(0, 4);
+    const catalog = await listPublishedProducts();
+    // Score first without stock, then prefer in-stock among scent matches only.
+    const scentShortlist = rankRelatedByScent(product, catalog, { limit: 8 });
+    const relatedVariantIds = scentShortlist.flatMap(({ product: p }) =>
+      p.variants.filter((v) => v.isActive && v.unitCents > 0).map((v) => v.id)
+    );
+    const relatedStock =
+      relatedVariantIds.length > 0
+        ? await getStockByVariantIds(relatedVariantIds)
+        : {};
+    relatedItems = rankRelatedByScent(
+      product,
+      scentShortlist.map((c) => c.product),
+      { limit: 4, stockByVariantId: relatedStock }
+    );
   } catch {
-    related = [];
+    relatedItems = [];
   }
-
-  // Map list items to CatalogProduct-shaped cards for RelatedProducts
-  const relatedProducts = (
-    await Promise.all(related.map((item) => getProductBySlug(item.slug)))
-  ).filter((p): p is NonNullable<typeof p> => Boolean(p));
 
   const notes =
     product.notesTop || product.notesHeart || product.notesBase
@@ -209,19 +213,8 @@ export default async function ParfumPage({ params, searchParams }: Props) {
           .
         </p>
       ) : null}
-      <RelatedProducts
-        products={relatedProducts}
-        heading={
-          anyInStock
-            ? `Drugi parfumi znamke ${product.brandName}`
-            : `Na voljo pri ${product.brandName}`
-        }
-      />
-      <p className="parfum-seo-brand-link">
-        <Link href={`/znamka/${encodeURIComponent(product.brandSlug)}`}>
-          Vsi parfumi {product.brandName} · {SITE_NAME}
-        </Link>
-      </p>
+      <RelatedProducts items={relatedItems} />
+      <Footer />
     </>
   );
 }

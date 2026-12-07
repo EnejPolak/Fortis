@@ -830,6 +830,7 @@ html:has(body.hero-reveal-lock-ui) {
 .kolekcija-page {
   background: transparent;
   min-height: 100vh;
+  /* Clear fixed FORTIS logo — visible h1 is SEO-hidden above. */
   padding-top: 7.5rem;
   padding-bottom: 2.5rem;
 }
@@ -2849,101 +2850,265 @@ button.product-card-picker-option {
   will-change: transform;
 }
 
-/* Footer — normal document flow (avoids overlapping product imagery) */
+/* Footer — shared storefront; scoped so global h2/button styles cannot distort it */
 .footer {
   position: relative;
   width: 100%;
-  max-width: var(--site-max-width);
+  max-width: none;
   margin-inline: auto;
   box-sizing: border-box;
   z-index: 10;
   background: transparent;
-  padding: 1.75rem 16px 1.5rem;
-  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(244, 244, 242, 0.12);
+  padding: 2rem 1.5rem;
+  padding-bottom: max(2rem, env(safe-area-inset-bottom));
 }
 
-/* Ena vrstica: FORTIS + vse povezave – prostor se razdeli med vseh 5 enako */
-.footer-content {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: nowrap;
-  gap: clamp(0.35rem, 1.8vw, 1.5rem);
+.footer-inner {
   width: 100%;
+  max-width: var(--site-max-width);
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1.25rem;
+  row-gap: 1.25rem;
+  margin: 0 0 1.35rem;
+  align-items: start;
+}
+
+.footer-brand {
+  grid-column: 1 / -1;
+  margin-bottom: 0.85rem;
 }
 
 .footer-logo {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin: 0;
   font-family: "JMH Typewriter", "Courier New", monospace;
   font-weight: normal;
   text-transform: uppercase;
-  font-size: 18px;
+  font-size: 1.125rem;
   letter-spacing: 0.05em;
-  color: white;
+  color: rgba(244, 244, 242, 0.96);
   text-decoration: none;
-  cursor: pointer;
   white-space: nowrap;
-  flex: 0 0 auto;
 }
 
-.footer-link {
-  font-family: var(--font-libre-baskerville), serif;
-  font-size: 13px;
-  color: white;
-  cursor: pointer;
-  text-decoration: none;
-  position: relative;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-  flex: 0 0 auto;
-  display: inline-block;
+.footer-logo:focus-visible {
+  outline: 1px solid var(--action-primary-bg);
+  outline-offset: 4px;
 }
 
-.footer-link::after {
-  content: '';
-  position: absolute;
-  width: 0;
-  height: 1px;
-  bottom: -2px;
-  left: 0;
-  background-color: white;
-}
-
-.footer-link:hover::after {
-  width: 100%;
-}
-
-button.footer-link-button {
-  background: none;
-  border: none;
-  padding: 0;
-  margin: 0;
-  font: inherit;
-  line-height: inherit;
-  cursor: pointer;
-  text-align: inherit;
-  vertical-align: baseline;
-  display: inline-block;
+.footer-group {
   min-width: 0;
+}
+
+.footer-group--social {
+  grid-column: 1 / -1;
+  margin-top: 0.85rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid rgba(244, 244, 242, 0.1);
+}
+
+.footer .footer-group-title {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(244, 244, 242, 0.45);
+  line-height: 1.3;
+}
+
+.footer-group-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.footer-social-list {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0.15rem 1.25rem;
+}
+
+.footer .footer-link {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  width: 100%;
+  max-width: 100%;
+  padding: 0.35rem 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-transform: none;
+  color: rgba(244, 244, 242, 0.86);
+  text-decoration: none;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
   appearance: none;
   -webkit-appearance: none;
+  position: relative;
+  transition: color 0.15s ease;
 }
 
-/* Footer – tablet in več */
-@media (min-width: 640px) {
-  .footer {
-    padding: 1.75rem 20px 1.5rem;
-    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+.footer .footer-link:hover {
+  color: rgba(244, 244, 242, 0.98);
+}
+
+.footer .footer-link:focus-visible {
+  outline: 1px solid var(--action-primary-bg);
+  outline-offset: 3px;
+}
+
+.footer .footer-link-button {
+  font: inherit;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.35;
+  color: rgba(244, 244, 242, 0.86);
+}
+
+.footer-social-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.875rem;
+  color: rgba(244, 244, 242, 0.78);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.footer-social-link:hover {
+  color: rgba(244, 244, 242, 0.96);
+}
+
+.footer-social-link:focus-visible {
+  outline: 1px solid var(--action-primary-bg);
+  outline-offset: 3px;
+}
+
+.footer-copy {
+  margin: 0;
+  padding-top: 0.15rem;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: rgba(244, 244, 242, 0.42);
+}
+
+/* Very narrow phones: single column for Nakup / Zasebnost */
+@media (max-width: 359px) {
+  .footer-grid {
+    grid-template-columns: 1fr;
   }
 
-  .footer-link {
-    font-size: 16px;
+  .footer-group--social {
+    grid-column: 1;
   }
 }
 
-@media (min-width: 769px) {
+/* Tablet: keep mobile structure, slightly tighter */
+@media (min-width: 768px) and (max-width: 1023px) {
   .footer {
-    padding-left: 20px;
-    padding-right: 20px;
+    padding: 2rem 1.25rem;
+    padding-bottom: max(2rem, env(safe-area-inset-bottom));
+  }
+
+  .footer .footer-link {
+    font-size: 0.875rem;
+    min-height: 2.5rem;
+  }
+
+  .footer-social-link {
+    min-height: 2.5rem;
+  }
+}
+
+/*
+ * Desktop: four balanced columns inside the storefront max-width —
+ * FORTIS | Nakup | Zasebnost | Spremljajte nas (no viewport-wide stretch).
+ */
+@media (min-width: 1024px) {
+  .footer {
+    padding: 3rem 1.25rem;
+    padding-bottom: max(3rem, env(safe-area-inset-bottom));
+  }
+
+  .footer-grid {
+    grid-template-columns: minmax(9rem, 1.25fr) repeat(3, minmax(0, 1fr));
+    column-gap: clamp(1.5rem, 3vw, 2.75rem);
+    row-gap: 0;
+    margin: 0 0 1.5rem;
+    align-items: start;
+  }
+
+  .footer-brand {
+    grid-column: auto;
+    margin: 0;
+  }
+
+  .footer-logo {
+    min-height: 1.75rem;
+    margin-top: 0.15rem;
+  }
+
+  .footer-group--social {
+    grid-column: auto;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .footer .footer-group-title {
+    margin-bottom: 0.65rem;
+  }
+
+  .footer .footer-link {
+    font-size: 0.875rem;
+    min-height: 2rem;
+    padding: 0.2rem 0;
+  }
+
+  .footer-social-list {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  .footer-social-link {
+    min-height: 2rem;
+    font-size: 0.875rem;
+  }
+
+  .footer-copy {
+    border-top: none;
+    padding-top: 0.35rem;
+    text-align: center;
   }
 }
 
@@ -3176,15 +3341,16 @@ button.footer-link-button {
 
 /* Product detail — match Fortis Weltschmerz mockup */
 .parfum-detail-main {
-  padding-top: 5.75rem;
-  padding-bottom: 5rem;
+  /* Top clearance comes from .parfum-seo-breadcrumbs above this block */
+  padding-top: 0.75rem;
+  padding-bottom: 2rem;
 }
 
 .parfum-detail-shell {
   width: 100%;
   max-width: 1240px;
   margin-inline: auto;
-  padding: 1.5rem clamp(1.25rem, 4vw, 3rem) 4rem;
+  padding: 1.5rem clamp(1.25rem, 4vw, 3rem) 2rem;
   box-sizing: border-box;
 }
 
@@ -8295,55 +8461,9 @@ body:has(.checkout-route) .site-header {
 }
 
 /* —— SEO surfaces: brand pages, related products, crawlable collection —— */
-.kolekcija-seo-intro {
-  width: min(100%, var(--site-max-width));
-  margin: 0 auto;
-  padding: 2rem clamp(1.25rem, 4vw, 2.5rem) 0.5rem;
-}
-
+.kolekcija-seo-intro,
 .kolekcija-seo-title {
-  margin: 0 0 0.65rem;
-  font-family: var(--font-libre-baskerville), serif;
-  font-weight: 400;
-  font-size: clamp(1.75rem, 4vw, 2.35rem);
-}
-
-.kolekcija-seo-lead {
-  margin: 0;
-  max-width: 38rem;
-  font-family: var(--font-inter), sans-serif;
-  font-size: 0.95rem;
-  line-height: 1.55;
-  color: rgba(244, 244, 242, 0.72);
-}
-
-.kolekcija-seo-brands,
-.kolekcija-seo-catalog {
-  width: min(100%, var(--site-max-width));
-  margin: 0 auto;
-  padding: 0.75rem clamp(1.25rem, 4vw, 2.5rem) 0;
-  font-family: var(--font-inter), sans-serif;
-  font-size: 0.875rem;
-}
-
-.kolekcija-seo-brands ul,
-.kolekcija-seo-catalog ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.kolekcija-seo-brands a,
-.kolekcija-seo-catalog a {
-  color: rgba(244, 244, 242, 0.78);
-  text-underline-offset: 0.18em;
-}
-
-.kolekcija-seo-catalog {
-  /* Keep crawlable links in HTML without competing with the visual grid. */
+  /* Keep h1 in HTML for SEO; hide from the visual collection UI. */
   position: absolute;
   width: 1px;
   height: 1px;
@@ -8353,6 +8473,27 @@ body:has(.checkout-route) .site-header {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+.kolekcija-seo-brands,
+.kolekcija-seo-catalog {
+  /* Crawlable brand/product links — not part of the visual collection UI. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.kolekcija-seo-brands ul,
+.kolekcija-seo-catalog ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .brand-page {
@@ -8371,7 +8512,6 @@ body:has(.checkout-route) .site-header {
 
 .brand-page-breadcrumbs a,
 .parfum-seo-breadcrumbs a,
-.parfum-seo-brand-link a,
 .parfum-stockout-note a {
   color: rgba(244, 244, 242, 0.82);
   text-underline-offset: 0.18em;
@@ -8379,8 +8519,15 @@ body:has(.checkout-route) .site-header {
 
 .parfum-seo-breadcrumbs {
   width: min(100%, var(--site-max-width));
-  margin: 1.25rem auto 0;
-  padding: 0 clamp(1.25rem, 4vw, 2.5rem);
+  margin: 0 auto;
+  /* Sit below fixed FORTIS navbar logo, not overlapping it */
+  padding: 5.75rem clamp(1.25rem, 4vw, 2.5rem) 0;
+}
+
+@media (min-width: 900px) {
+  .parfum-seo-breadcrumbs {
+    padding-top: 6.5rem;
+  }
 }
 
 .brand-page-header {
@@ -8457,16 +8604,39 @@ body:has(.checkout-route) .site-header {
 }
 
 .related-products {
-  width: min(100%, var(--site-max-width));
-  margin: 0 auto 3rem;
-  padding: 0 clamp(1.25rem, 4vw, 2.5rem);
+  /* Align with .parfum-detail-shell — before shared storefront footer */
+  width: 100%;
+  max-width: 1240px;
+  margin: 1.5rem auto 4.5rem;
+  padding: 0 clamp(1.25rem, 4vw, 3rem);
+  box-sizing: border-box;
+}
+
+@media (min-width: 900px) {
+  .related-products {
+    margin-bottom: 5.5rem;
+  }
+}
+
+.related-products-header {
+  margin-bottom: 1.5rem;
+  max-width: 36rem;
 }
 
 .related-products-title {
-  margin: 0 0 1.15rem;
+  margin: 0 0 0.45rem;
   font-family: var(--font-libre-baskerville), serif;
   font-weight: 400;
-  font-size: 1.35rem;
+  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+  color: rgba(244, 244, 242, 0.96);
+}
+
+.related-products-lead {
+  margin: 0;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: rgba(244, 244, 242, 0.62);
 }
 
 .related-products-list {
@@ -8474,49 +8644,100 @@ body:has(.checkout-route) .site-header {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
-  gap: 1.25rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.35rem 1rem;
+}
+
+@media (min-width: 900px) {
+  .related-products-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.75rem 1.25rem;
+  }
 }
 
 .related-products-card {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.7rem;
   color: inherit;
   text-decoration: none;
+  border-radius: 2px;
+  outline: none;
+  transition: color 0.15s ease;
+}
+
+.related-products-card:hover .related-products-name {
+  color: rgba(244, 244, 242, 0.92);
+}
+
+.related-products-card:focus-visible {
+  outline: 1px solid var(--action-primary-bg);
+  outline-offset: 4px;
+}
+
+.related-products-media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  background: rgba(255, 255, 255, 0.03);
+  overflow: hidden;
 }
 
 .related-products-image {
   width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 5;
-  object-fit: cover;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+
+.related-products-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
 }
 
 .related-products-brand {
   display: block;
   font-family: var(--font-inter), sans-serif;
-  font-size: 0.6875rem;
+  font-size: 0.625rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(244, 244, 242, 0.5);
+  color: rgba(244, 244, 242, 0.48);
 }
 
 .related-products-name {
   display: block;
   font-family: var(--font-libre-baskerville), serif;
-  font-size: 1rem;
+  font-size: 1.05rem;
+  line-height: 1.25;
+  color: rgba(244, 244, 242, 0.94);
 }
 
-.parfum-stockout-note,
-.parfum-seo-brand-link {
+.related-products-price {
+  display: block;
+  margin-top: 0.15rem;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.8125rem;
+  color: rgba(244, 244, 242, 0.72);
+}
+
+.parfum-stockout-note {
   width: min(100%, var(--site-max-width));
-  margin: 0 auto 1.5rem;
+  margin: 0 auto 1.25rem;
   padding: 0 clamp(1.25rem, 4vw, 2.5rem);
   font-family: var(--font-inter), sans-serif;
   font-size: 0.9rem;
   line-height: 1.55;
   color: rgba(244, 244, 242, 0.7);
+}
+
+/* Product page uses document scroll + in-flow footer (not clipped). */
+.parfum-detail-main,
+.related-products {
+  overflow: visible;
 }
 
 /* Admin styles live in src/app/admin/admin.css (imported by admin layout). */

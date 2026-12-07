@@ -1,45 +1,66 @@
 import Link from "next/link";
 import { CatalogImage } from "@/components/catalog/CatalogImage";
-import type { CatalogProduct } from "@/lib/catalog/types";
+import { formatStorefrontPriceLabel } from "@/lib/catalog/homepage-bestsellers";
+import type { RelatedScentCandidate } from "@/lib/catalog/scent-similarity";
 
 type Props = {
-  products: CatalogProduct[];
-  heading?: string;
+  items: RelatedScentCandidate[];
 };
 
-/** Server-rendered related products — crawlable links, no fabricated claims. */
-export function RelatedProducts({
-  products,
-  heading = "Drugi parfumi te znamke",
-}: Props) {
-  if (!products.length) return null;
+/** Server-rendered scent-similar recommendations — crawlable, no fabricated claims. */
+export function RelatedProducts({ items }: Props) {
+  if (!items.length) return null;
 
   return (
-    <section className="related-products" aria-labelledby="related-products-heading">
-      <h2 id="related-products-heading" className="related-products-title">
-        {heading}
-      </h2>
+    <section
+      className="related-products"
+      aria-labelledby="related-products-heading"
+    >
+      <header className="related-products-header">
+        <h2 id="related-products-heading" className="related-products-title">
+          V podobnem dišavnem svetu
+        </h2>
+        <p className="related-products-lead">
+          Raziščite dišave s sorodnimi notami in značajem.
+        </p>
+      </header>
       <ul className="related-products-list">
-        {products.map((product) => (
-          <li key={product.id}>
-            <Link
-              href={`/parfum/${encodeURIComponent(product.slug)}`}
-              className="related-products-card"
-            >
-              <CatalogImage
-                src={product.imageSrc}
-                alt={product.alt || `${product.name} – ${product.brandName}`}
-                width={320}
-                height={400}
-                className="related-products-image"
-              />
-              <span className="related-products-copy">
-                <span className="related-products-brand">{product.brandName}</span>
-                <span className="related-products-name">{product.name}</span>
-              </span>
-            </Link>
-          </li>
-        ))}
+        {items.map(({ product }) => {
+          const min = product.priceCentsMin;
+          const max = product.priceCentsMax;
+          const priceLabel =
+            min != null && max != null
+              ? formatStorefrontPriceLabel(min, max)
+              : null;
+
+          return (
+            <li key={product.id}>
+              <Link
+                href={`/parfum/${encodeURIComponent(product.slug)}`}
+                className="related-products-card"
+              >
+                <span className="related-products-media">
+                  <CatalogImage
+                    src={product.imageSrc}
+                    alt={product.alt || `${product.name} – ${product.brandName}`}
+                    width={480}
+                    height={600}
+                    className="related-products-image"
+                  />
+                </span>
+                <span className="related-products-copy">
+                  <span className="related-products-brand">
+                    {product.brandDisplayName || product.brandName}
+                  </span>
+                  <span className="related-products-name">{product.name}</span>
+                  {priceLabel ? (
+                    <span className="related-products-price">{priceLabel}</span>
+                  ) : null}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
