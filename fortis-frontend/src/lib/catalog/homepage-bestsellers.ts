@@ -3,6 +3,9 @@ import type { CatalogProduct } from "@/lib/catalog/types";
 import { formatEurFromCents } from "@/lib/commerce/money";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 
+/** Max curated bestsellers on the homepage carousel (scrollable). */
+export const HOMEPAGE_BESTSELLERS_MAX = 24;
+
 export type HomepageBestsellerCard = {
   slug: string;
   name: string;
@@ -39,7 +42,7 @@ export function formatStorefrontPriceLabel(min: number, max: number): string {
 }
 
 /**
- * Load up to 4 manually curated homepage bestsellers with effective prices
+ * Load manually curated homepage bestsellers with effective prices
  * and sold-out state from inventory. Returns [] when none are eligible.
  */
 export async function getHomepageBestsellerCards(): Promise<
@@ -47,7 +50,7 @@ export async function getHomepageBestsellerCards(): Promise<
 > {
   let products: CatalogProduct[] = [];
   try {
-    products = await listHomepageBestsellers(4);
+    products = await listHomepageBestsellers(HOMEPAGE_BESTSELLERS_MAX);
   } catch {
     return [];
   }

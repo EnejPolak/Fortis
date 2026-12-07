@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { HOMEPAGE_BESTSELLERS_MAX } from "@/lib/catalog/homepage-bestsellers";
 
 export type BestsellerOption = {
   id: string;
@@ -65,7 +66,7 @@ export function AdminBestsellersManager({
   }
 
   function add() {
-    if (!addId || selected.length >= 4) return;
+    if (!addId || selected.length >= HOMEPAGE_BESTSELLERS_MAX) return;
     const product = available.find((p) => p.id === addId);
     if (!product || selectedIds.has(product.id)) return;
     setSelected((prev) => [...prev, product]);
@@ -106,8 +107,8 @@ export function AdminBestsellersManager({
         <div className="admin-page-header-text">
           <h1 className="admin-title">Najbolj prodajani</h1>
           <p className="admin-helper">
-            Ročni izbor do 4 parfumov na domači strani. Izberi po imenu znamke
-            in parfuma — brez številk.
+            Ročni izbor do {HOMEPAGE_BESTSELLERS_MAX} parfumov na domači strani
+            (drsnik). Izberi po imenu znamke in parfuma — brez številk.
           </p>
         </div>
         <div className="admin-page-actions">
@@ -185,9 +186,10 @@ export function AdminBestsellersManager({
 
       <section className="admin-section">
         <h2 className="admin-section-title">Dodaj parfum</h2>
-        {selected.length >= 4 ? (
+        {selected.length >= HOMEPAGE_BESTSELLERS_MAX ? (
           <p className="admin-helper">
-            Izbor je poln (4). Odstrani enega, če želiš dodati novega.
+            Izbor je poln ({HOMEPAGE_BESTSELLERS_MAX}). Odstrani enega, če želiš
+            dodati novega.
           </p>
         ) : (
           <div className="admin-bestseller-add">

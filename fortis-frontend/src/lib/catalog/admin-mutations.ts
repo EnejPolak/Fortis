@@ -5,6 +5,7 @@ import { buildVariantId, normalizeVolumeKey, slugifyCatalogLabel } from "@/lib/c
 import { composeNotesField } from "@/lib/catalog/notes";
 import { SCENT_FAMILY_SLUGS } from "@/data/scent-families";
 import { getProductById } from "@/lib/catalog/db";
+import { HOMEPAGE_BESTSELLERS_MAX } from "@/lib/catalog/homepage-bestsellers";
 import { parseEurToCents } from "@/lib/catalog/money-input";
 
 export { parseEurToCents };
@@ -345,7 +346,7 @@ export const brandUpsertSchema = z.object({
 });
 
 /**
- * Replace the manual homepage bestsellers list (max 4).
+ * Replace the manual homepage bestsellers list (scrollable carousel, max 24).
  * Order of productIds becomes homepage_bestseller_rank (0..n).
  */
 export async function replaceHomepageBestsellers(productIds: string[]) {
@@ -353,10 +354,10 @@ export async function replaceHomepageBestsellers(productIds: string[]) {
   if (!supabase) throw new Error("Supabase ni na voljo.");
 
   const uniqueIds = [...new Set(productIds.filter(Boolean))];
-  if (uniqueIds.length > 4) {
+  if (uniqueIds.length > HOMEPAGE_BESTSELLERS_MAX) {
     return {
       ok: false as const,
-      error: "Na domači strani so lahko največ 4 parfumi.",
+      error: `Na domači strani je lahko največ ${HOMEPAGE_BESTSELLERS_MAX} parfumov.`,
       status: 400,
     };
   }

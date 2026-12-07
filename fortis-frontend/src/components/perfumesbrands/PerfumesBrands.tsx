@@ -4,8 +4,6 @@ import { useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { setupCardAnimations } from "./cardAnimations";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import Lenis from "lenis";
 import TrailContainer from "./TrailContainer";
 import type { HomepageBrandShowcase } from "@/data/homepage-brand-showcases";
 
@@ -15,25 +13,21 @@ export type PerfumesBrandCard = HomepageBrandShowcase & {
 };
 
 export function PerfumesBrands({ cards }: { cards: PerfumesBrandCard[] }) {
-  const lenisRef = useRef<Lenis | null>(null);
+  const disposeRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     const timer = setTimeout(() => {
-      const lenis = setupCardAnimations();
-      lenisRef.current = lenis;
+      if (cancelled) return;
+      const { dispose } = setupCardAnimations();
+      disposeRef.current = dispose;
     }, 100);
 
     return () => {
+      cancelled = true;
       clearTimeout(timer);
-      ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
-      if (lenisRef.current) {
-        lenisRef.current.destroy();
-        lenisRef.current = null;
-      }
-      if (typeof window !== "undefined") {
-        (window as unknown as { __fortisLenis?: Lenis | null }).__fortisLenis =
-          null;
-      }
+      disposeRef.current?.();
+      disposeRef.current = null;
     };
   }, []);
 
@@ -61,13 +55,9 @@ export function PerfumesBrands({ cards }: { cards: PerfumesBrandCard[] }) {
               <div className="card-content">
                 <div className="card-title">
                   <h1>
-                    {card.title}
-                    {card.titleLine2 ? (
-                      <>
-                        {" "}
-                        <span className="block sm:inline">{card.titleLine2}</span>
-                      </>
-                    ) : null}
+                    {card.titleLine2
+                      ? `${card.title} ${card.titleLine2}`
+                      : card.title}
                   </h1>
                 </div>
                 <div className="card-description">

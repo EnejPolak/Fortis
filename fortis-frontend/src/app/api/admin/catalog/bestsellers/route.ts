@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/commerce/admin";
 import { replaceHomepageBestsellers } from "@/lib/catalog/admin-mutations";
+import { HOMEPAGE_BESTSELLERS_MAX } from "@/lib/catalog/homepage-bestsellers";
 import { listHomepageBestsellers, listProducts } from "@/lib/catalog/db";
 
 export async function GET() {
@@ -12,7 +13,7 @@ export async function GET() {
 
   try {
     const [selected, catalog] = await Promise.all([
-      listHomepageBestsellers(4),
+      listHomepageBestsellers(HOMEPAGE_BESTSELLERS_MAX),
       listProducts({ publication: "published", limit: 200, offset: 0 }),
     ]);
 
@@ -42,7 +43,7 @@ export async function GET() {
 }
 
 const bodySchema = z.object({
-  productIds: z.array(z.string().uuid()).max(4),
+  productIds: z.array(z.string().uuid()).max(HOMEPAGE_BESTSELLERS_MAX),
 });
 
 export async function POST(request: Request) {
@@ -61,7 +62,7 @@ export async function POST(request: Request) {
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Izberi do 4 parfume." },
+      { error: `Izberi do ${HOMEPAGE_BESTSELLERS_MAX} parfumov.` },
       { status: 400 }
     );
   }

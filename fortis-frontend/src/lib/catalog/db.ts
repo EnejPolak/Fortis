@@ -210,9 +210,10 @@ export async function listFeaturedProducts(): Promise<CatalogProduct[]> {
  * Ordered by homepage_bestseller_rank. Does not invent rankings from sales.
  */
 export async function listHomepageBestsellers(
-  limit = 4
+  limit = 24
 ): Promise<CatalogProduct[]> {
   const supabase = requireService();
+  const capped = Math.max(1, Math.min(limit, 24));
   const { data, error } = await supabase
     .from("products")
     .select(PRODUCT_SELECT)
@@ -220,7 +221,7 @@ export async function listHomepageBestsellers(
     .eq("is_homepage_bestseller", true)
     .order("homepage_bestseller_rank")
     .order("name")
-    .limit(Math.max(1, Math.min(limit, 4)) * 3);
+    .limit(capped * 2);
   if (error) throw new CatalogUnavailableError(error.message);
 
   return (data ?? [])
@@ -230,7 +231,7 @@ export async function listHomepageBestsellers(
         product.brandIsActive &&
         product.variants.some((v) => v.isActive && v.unitCents > 0)
     )
-    .slice(0, Math.max(0, Math.min(limit, 4)));
+    .slice(0, capped);
 }
 
 export async function catalogHasRows(): Promise<boolean> {

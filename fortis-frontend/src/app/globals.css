@@ -584,23 +584,96 @@ html:has(body.hero-reveal-lock-ui) {
   text-align: center;
 }
 
-.home-bestsellers-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.home-bestsellers-carousel {
+  --bs-gap: clamp(0.85rem, 2vw, 1.35rem);
+  --bs-cols: 2;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(1.25rem, 3vw, 2rem) clamp(0.75rem, 2vw, 1.5rem);
+  grid-template-columns: 2rem minmax(0, 1fr) 2rem;
+  align-items: stretch;
+  gap: 0.35rem;
 }
 
-@media (min-width: 900px) {
-  .home-bestsellers-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+.home-bestsellers-viewport {
+  min-width: 0;
+  width: 100%;
+}
+
+.home-bestsellers-track {
+  list-style: none;
+  margin: 0;
+  padding: 0.15rem 0 0.85rem;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc(
+    (100% - (var(--bs-cols) - 1) * var(--bs-gap)) / var(--bs-cols)
+  );
+  gap: var(--bs-gap);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(163, 160, 120, 0.45) transparent;
+}
+
+.home-bestsellers-track:focus-visible {
+  outline: 1px solid var(--focus-ring, #a3a078);
+  outline-offset: 4px;
 }
 
 .home-bestsellers-item {
   min-width: 0;
+  scroll-snap-align: start;
+}
+
+@media (min-width: 700px) {
+  .home-bestsellers-carousel {
+    --bs-cols: 3;
+  }
+}
+
+@media (min-width: 980px) {
+  .home-bestsellers-carousel {
+    --bs-cols: 4;
+    gap: 0.55rem;
+  }
+}
+
+.home-bestsellers-nav {
+  align-self: center;
+  width: 2rem;
+  height: 2.5rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: rgba(243, 243, 237, 0.45);
+  font-size: 1.75rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.2s ease, opacity 0.2s ease;
+}
+
+.home-bestsellers-nav:hover:not(:disabled),
+.home-bestsellers-nav:focus-visible:not(:disabled) {
+  color: rgba(243, 243, 237, 0.9);
+  outline: none;
+}
+
+.home-bestsellers-nav:disabled {
+  opacity: 0.2;
+  cursor: default;
+}
+
+@media (max-width: 639px) {
+  .home-bestsellers-carousel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-bestsellers-nav {
+    display: none;
+  }
 }
 
 .home-bestsellers-card {
@@ -608,8 +681,14 @@ html:has(body.hero-reveal-lock-ui) {
   flex-direction: column;
   align-items: stretch;
   min-width: 0;
+  width: 100%;
   height: 100%;
   color: inherit;
+}
+
+.home-bestsellers-card .product-card-actions {
+  width: 100%;
+  max-width: 100%;
 }
 
 .home-bestsellers-media-link {
