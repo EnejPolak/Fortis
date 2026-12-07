@@ -7,7 +7,11 @@ import gsap from "gsap";
 import { CustomEase } from "gsap/CustomEase";
 import { SplitText } from "gsap/SplitText";
 import { useScrollLock } from "@/hooks/useScrollLock";
-import { hasHeroRevealPlayed, markHeroRevealPlayed } from "@/lib/hero-reveal-session";
+import {
+  hasHeroRevealPlayed,
+  markHeroRevealPlayed,
+  markHeroRevealSeen,
+} from "@/lib/hero-reveal-session";
 import styles from "./HeroReveal.module.css";
 
 gsap.registerPlugin(CustomEase, SplitText);
@@ -78,6 +82,8 @@ export function HeroReveal() {
 
     document.body.classList.add("hero-reveal-lock-ui");
     setIntroAnimating(true);
+    // Persist for this tab so logo / Domov from /račun does not replay the intro.
+    markHeroRevealSeen();
 
     const ctx = gsap.context(() => {
       const split = SplitText.create(heroTitleRef.current, {
