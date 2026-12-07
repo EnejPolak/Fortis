@@ -29,6 +29,14 @@ const nextConfig: NextConfig = {
         destination: "/politika-zasebnosti",
         permanent: true,
       },
+      // Apex and www are both Vercel aliases; PKCE cookies are host-scoped.
+      // Force apex → www before OAuth / email auth so verifier and callback match.
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "fortisniche.com" }],
+        destination: "https://www.fortisniche.com/:path*",
+        permanent: true,
+      },
     ];
   },
   images: {

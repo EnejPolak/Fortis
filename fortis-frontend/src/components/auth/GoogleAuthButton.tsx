@@ -1,8 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { GoogleGMark } from "@/components/auth/GoogleGMark";
-import { getAuthEmailRedirectOrigin } from "@/lib/auth/app-origin";
+import {
+  PENDING_GOOGLE_OAUTH_NEXT_KEY,
+  getAuthEmailRedirectOrigin,
+  needsAuthHostNormalization,
+  toCanonicalAuthHref,
+} from "@/lib/auth/app-origin";
 import { authCallbackPath, safeAuthNextPath } from "@/lib/auth/safe-next";
 import { createBrowserSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
 
@@ -19,22 +24,32 @@ export function GoogleAuthButton({
 }: Props) {
   const [pending, setPending] = useState(false);
 
-  if (!isSupabaseConfigured()) return null;
-
-  async function startGoogle() {
+  async function startGoogle(overrideNext?: string) {
     if (pending) return;
     setPending(true);
     try {
+      const safeNext = safeAuthNextPath(overrideNext ?? next);
+
+      // PKCE verifier cookies are host-scoped. If the user is on apex
+      // (fortisniche.com) while redirectTo is www, bounce first so start
+      // and callback share the same origin.
+      if (typeof window !== "undefined" && needsAuthHostNormalization(window.location.origin)) {
+        try {
+          sessionStorage.setItem(PENDING_GOOGLE_OAUTH_NEXT_KEY, safeNext);
+        } catch {
+          /* ignore */
+        }
+        window.location.replace(toCanonicalAuthHref(window.location.href));
+        return;
+      }
+
       const supabase = createBrowserSupabase();
-      const safeNext = safeAuthNextPath(next);
       const redirectTo = `${getAuthEmailRedirectOrigin(window.location.origin)}${authCallbackPath(safeNext)}`;
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
           redirectTo,
-          // Email + profile scopes are default for Google via Supabase.
           queryParams: {
-            // Avoid forcing re-consent every visit; Google still shows account picker when needed.
             access_type: "online",
           },
         },
@@ -57,6 +72,26 @@ export function GoogleAuthButton({
       setPending(false);
     }
   }
+
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    if (typeof window === "undefined") return;
+    if (needsAuthHostNormalization(window.location.origin)) return;
+
+    let pendingNext: string | null = null;
+    try {
+      pendingNext = sessionStorage.getItem(PENDING_GOOGLE_OAUTH_NEXT_KEY);
+      if (pendingNext) sessionStorage.removeItem(PENDING_GOOGLE_OAUTH_NEXT_KEY);
+    } catch {
+      return;
+    }
+    if (!pendingNext) return;
+    void startGoogle(pendingNext);
+    // Resume once after apex→canonical bounce.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional mount-only resume
+  }, []);
+
+  if (!isSupabaseConfigured()) return null;
 
   return (
     <button

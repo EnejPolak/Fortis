@@ -1,13 +1,13 @@
-import { NextResponse } from "next/server";
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { PASSWORD_RESET_PATH } from "@/lib/auth/app-origin";
 import { fillProfileFromOAuthMetadata } from "@/lib/auth/profile-from-oauth";
 import { safeAuthNextPath } from "@/lib/auth/safe-next";
 import { getSiteUrl } from "@/lib/site";
-import { createServerSupabase } from "@/lib/supabase/server";
 
-function redirectOrigin(request: Request): string {
-  const requestUrl = new URL(request.url);
+function redirectOrigin(request: NextRequest): string {
+  const requestUrl = request.nextUrl;
   const site = getSiteUrl();
   try {
     const siteOrigin = new URL(site).origin;
@@ -54,8 +54,44 @@ function recoveryErrorRedirect(origin: string) {
   return NextResponse.redirect(url);
 }
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
+/** Safe server log — never auth codes, tokens, cookies, or full URLs with secrets. */
+function logAuthCallbackFailure(
+  step: "verifyOtp" | "exchange" | "config",
+  err: { message?: string; status?: number; code?: string } | null
+) {
+  console.error("auth callback", {
+    step,
+    message: err?.message ?? "unknown",
+    status: err?.status ?? null,
+    code: err?.code ?? null,
+  });
+}
+
+/**
+ * Build a redirect and a Supabase client that writes session cookies onto
+ * that same response (so Set-Cookie survives the 302).
+ */
+function createCallbackClient(request: NextRequest, response: NextResponse) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
+  if (!url || !key) return null;
+
+  return createServerClient(url, key, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll(cookiesToSet) {
+        cookiesToSet.forEach(({ name, value, options }) => {
+          response.cookies.set(name, value, options);
+        });
+      },
+    },
+  });
+}
+
+export async function GET(request: NextRequest) {
+  const { searchParams } = request.nextUrl;
   const origin = redirectOrigin(request);
   const code = searchParams.get("code");
   const tokenHash = searchParams.get("token_hash");
@@ -74,8 +110,17 @@ export async function GET(request: Request) {
     return loginErrorRedirect(origin, next, cancelled ? "cancelled" : "oauth");
   }
 
-  const supabase = await createServerSupabase();
+  if (!code && !(tokenHash && type)) {
+    return recoveryFlow
+      ? recoveryErrorRedirect(origin)
+      : loginErrorRedirect(origin, next, "oauth");
+  }
+
+  // Placeholder success URL; cookies are attached to this response object.
+  const successResponse = NextResponse.redirect(new URL(next, origin));
+  const supabase = createCallbackClient(request, successResponse);
   if (!supabase) {
+    logAuthCallbackFailure("config", { message: "supabase_unconfigured" });
     return recoveryFlow
       ? recoveryErrorRedirect(origin)
       : loginErrorRedirect(origin, next, "session");
@@ -87,23 +132,21 @@ export async function GET(request: Request) {
       token_hash: tokenHash,
     });
     if (error) {
-      console.error("auth callback verifyOtp", error.message);
+      logAuthCallbackFailure("verifyOtp", error);
       return recoveryFlow
         ? recoveryErrorRedirect(origin)
         : loginErrorRedirect(origin, next, "session");
     }
   } else if (code) {
+    // Exchange exactly once on this request. AuthRecoveryBridge only forwards
+    // to this route when the code lands elsewhere — it does not exchange.
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
-      console.error("auth callback exchange", error.message);
+      logAuthCallbackFailure("exchange", error);
       return recoveryFlow
         ? recoveryErrorRedirect(origin)
         : loginErrorRedirect(origin, next, "session");
     }
-  } else {
-    return recoveryFlow
-      ? recoveryErrorRedirect(origin)
-      : loginErrorRedirect(origin, next, "oauth");
   }
 
   const {
@@ -115,5 +158,6 @@ export async function GET(request: Request) {
 
   // Cart stays in localStorage; CartProvider merges into DB cart after auth.
   // Checkout draft remains in sessionStorage. No open redirect: `next` validated.
-  return NextResponse.redirect(new URL(next, origin));
+  // successResponse retains all Set-Cookie headers from exchangeCodeForSession.
+  return successResponse;
 }

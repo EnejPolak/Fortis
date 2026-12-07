@@ -20,6 +20,10 @@ export function isLocalAppHost(hostname: string): boolean {
  * Origin for auth email / OAuth `redirectTo`.
  * - Local browser → current origin (PKCE cookies stay on localhost).
  * - Deployed browser → configured `NEXT_PUBLIC_SITE_URL` (never localhost).
+ *
+ * Apex vs www must match the host where the PKCE verifier cookie is written.
+ * Always start OAuth / email redirects on this origin (see
+ * `needsAuthHostNormalization` / `toCanonicalAuthHref`).
  */
 export function getAuthEmailRedirectOrigin(
   browserOrigin?: string | null
@@ -49,6 +53,38 @@ export function getAuthEmailRedirectOrigin(
     return siteOrigin;
   }
 }
+
+/** True when the browser host would store PKCE on a different origin than redirectTo. */
+export function needsAuthHostNormalization(
+  browserOrigin?: string | null
+): boolean {
+  if (!browserOrigin) return false;
+  try {
+    const current = new URL(browserOrigin).origin;
+    const canonical = getAuthEmailRedirectOrigin(browserOrigin);
+    return current !== canonical;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Rewrite an absolute browser URL onto the auth canonical origin
+ * (same path, query, and hash). Used before OAuth so the PKCE verifier
+ * cookie is set on the host that will handle `/auth/callback`.
+ */
+export function toCanonicalAuthHref(browserHref: string): string {
+  const canonicalOrigin = getAuthEmailRedirectOrigin(browserHref);
+  const current = new URL(browserHref);
+  const dest = new URL(canonicalOrigin);
+  dest.pathname = current.pathname;
+  dest.search = current.search;
+  dest.hash = current.hash;
+  return dest.toString();
+}
+
+/** sessionStorage key: resume Google OAuth after apex→www bounce. */
+export const PENDING_GOOGLE_OAUTH_NEXT_KEY = "fortis.pendingGoogleOAuthNext";
 
 /** Full `redirectTo` for `resetPasswordForEmail` (callback → /novo-geslo). */
 export function passwordResetRedirectTo(browserOrigin?: string | null): string {
