@@ -15,11 +15,22 @@ import {
   CHECKOUT_ACCESS_STORAGE_KEY,
   CHECKOUT_IDEMPOTENCY_STORAGE_KEY,
 } from "@/lib/commerce/checkout-client-keys";
+import {
+  CONSUMER_TERMS_PATH,
+  CONSUMER_TERMS_VERSION,
+  DELIVERY_INFO_PATH,
+  RETURNS_INFO_PATH,
+  WITHDRAWAL_PATH,
+} from "@/lib/commerce/legal-versions";
 import { formatEurFromCents } from "@/lib/commerce/money";
 import {
   getFulfillmentOptions,
   type FulfillmentMethod,
 } from "@/lib/commerce/shipping";
+import {
+  breakdownInclusiveGross,
+  vatIncludedLabel,
+} from "@/lib/commerce/vat";
 import {
   createBrowserSupabase,
   isSupabaseConfigured,
@@ -217,6 +228,7 @@ export function CheckoutForm({
   const [city, setCity] = useState(draft?.city ?? "");
   const [postalCode, setPostalCode] = useState(draft?.postalCode ?? "");
   const [billingSame, setBillingSame] = useState(draft?.billingSame ?? true);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -555,6 +567,9 @@ export function CheckoutForm({
       setErrors(nextErrors);
       return false;
     }
+    if (!termsAccepted) {
+      nextErrors.terms = "Za nadaljevanje sprejmite pogoje poslovanja.";
+    }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
       setFormError("Preverite označena polja.");
@@ -599,6 +614,8 @@ export function CheckoutForm({
             : undefined,
         lines: submitted,
         idempotencyKey,
+        termsAccepted: true as const,
+        termsVersion: CONSUMER_TERMS_VERSION,
       }),
     });
     const data = (await res.json().catch(() => ({}))) as SessionResponse;
@@ -732,8 +749,8 @@ export function CheckoutForm({
           ? "Shrani in nadaljuj"
           : "Nadaljuj na plačilo"
         : verifiedTotal
-          ? `Plačaj ${verifiedTotal}`
-          : "Plačaj";
+          ? `Naroči z obveznostjo plačila · ${verifiedTotal}`
+          : "Naroči z obveznostjo plačila";
     const pickupPrice =
       fulfillment === "pickup"
         ? "Brezplačno"
@@ -754,6 +771,7 @@ export function CheckoutForm({
       confirming ||
       !stripeReady ||
       !totalsSynced ||
+      !termsAccepted ||
       lines.some((line) => !line.available) ||
       (paying && (!api?.ready || !api.emailReady || !verifiedTotal));
 
@@ -787,6 +805,14 @@ export function CheckoutForm({
       </ul>
     );
 
+    const vatPreview =
+      fulfillment === "pickup" || deliveryAvailable
+        ? breakdownInclusiveGross({
+            subtotalCents,
+            shippingCents,
+          })
+        : null;
+
     const orderTotals = (
       <div className="checkout-totals">
         <div className="checkout-total-line">
@@ -807,6 +833,12 @@ export function CheckoutForm({
           <span>Skupaj</span>
           <span>{displayTotal}</span>
         </div>
+        {vatPreview && vatPreview.grossCents > 0 ? (
+          <div className="checkout-total-line checkout-total-line--vat">
+            <span>{vatIncludedLabel(vatPreview.rateBps)}</span>
+            <span>{formatEurFromCents(vatPreview.vatIncludedCents)}</span>
+          </div>
+        ) : null}
       </div>
     );
 
@@ -1225,6 +1257,46 @@ export function CheckoutForm({
                     {paymentError}
                   </p>
                 ) : null}
+                <label className="checkout-terms">
+                  <input
+                    type="checkbox"
+                    checked={termsAccepted}
+                    onChange={(e) => {
+                      setTermsAccepted(e.target.checked);
+                      setErrors((prev) => {
+                        if (!prev.terms) return prev;
+                        const next = { ...prev };
+                        delete next.terms;
+                        return next;
+                      });
+                    }}
+                  />
+                  <span>
+                    Prebral/a sem in sprejemam{" "}
+                    <Link href={CONSUMER_TERMS_PATH} target="_blank">
+                      pogoje poslovanja
+                    </Link>{" "}
+                    (različica {CONSUMER_TERMS_VERSION}), vključno z
+                    informacijami o{" "}
+                    <Link href={DELIVERY_INFO_PATH} target="_blank">
+                      dostavi in plačilih
+                    </Link>
+                    ,{" "}
+                    <Link href={RETURNS_INFO_PATH} target="_blank">
+                      vračilih
+                    </Link>{" "}
+                    in{" "}
+                    <Link href={WITHDRAWAL_PATH} target="_blank">
+                      odstopu od pogodbe
+                    </Link>
+                    .
+                  </span>
+                </label>
+                {errors.terms ? (
+                  <p className="checkout-field-error" role="alert">
+                    {errors.terms}
+                  </p>
+                ) : null}
                 <div className="checkout-pay-mobile">
                   <button
                     type="submit"
@@ -1244,6 +1316,12 @@ export function CheckoutForm({
                   <p className="checkout-secure">
                     <Lock size={14} strokeWidth={1.5} aria-hidden="true" />
                     Varno plačilo preko Stripe.
+                  </p>
+                  <p className="privacy-notice checkout-privacy-notice">
+                    Podatke na blagajni uporabimo za izvedbo naročila in plačila.{" "}
+                    <a href="/politika-zasebnosti">Politika zasebnosti</a>
+                    {" · "}
+                    <a href="/piskotki">Piškotki</a>. To ni marketinško soglasje.
                   </p>
                 </div>
               </div>
@@ -1285,6 +1363,12 @@ export function CheckoutForm({
             <p className="checkout-secure checkout-secure--desktop">
               <Lock size={14} strokeWidth={1.5} aria-hidden="true" />
               Varno plačilo preko Stripe.
+            </p>
+            <p className="privacy-notice checkout-privacy-notice checkout-privacy-notice--desktop">
+              Podatke na blagajni uporabimo za izvedbo naročila in plačila.{" "}
+              <a href="/politika-zasebnosti">Politika zasebnosti</a>
+              {" · "}
+              <a href="/piskotki">Piškotki</a>. To ni marketinško soglasje.
             </p>
           </div>
         </aside>

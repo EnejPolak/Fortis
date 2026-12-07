@@ -8,6 +8,7 @@ import {
   customerOrderStatus,
   isCustomerAccountVisiblePaymentStatus,
 } from "@/lib/commerce/customer-order-status";
+import { hasVatSnapshot, vatIncludedLabel } from "@/lib/commerce/vat";
 
 type Props = { params: Promise<{ orderNumber: string }> };
 
@@ -156,6 +157,12 @@ export default async function OrderDetailPage({ params }: Props) {
             <span>Skupaj</span>
             <span>{formatEurFromCents(order.total_cents)}</span>
           </div>
+          {hasVatSnapshot(order) ? (
+            <div className="account-total-row account-total-row--vat">
+              <span>{vatIncludedLabel(order.vat_rate_bps)}</span>
+              <span>{formatEurFromCents(order.vat_included_cents)}</span>
+            </div>
+          ) : null}
         </div>
       </section>
 

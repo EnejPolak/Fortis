@@ -7,6 +7,7 @@ import {
   checkoutRequestSchema,
   commercialSnapshot,
   decideCheckoutReuse,
+  type CheckoutRequest,
   type SessionPhase,
 } from "@/lib/commerce/checkout-payment";
 import {
@@ -28,7 +29,9 @@ import {
 import { rateLimit } from "@/lib/commerce/rate-limit";
 import { assertSameOriginMutation } from "@/lib/commerce/request-origin";
 import { getStripe, stripeCheckoutCredentials } from "@/stripe";
-import { getSiteUrl } from "@/lib/site";
+import { getCheckoutReturnBase } from "@/lib/auth/app-origin";
+import { CONSUMER_TERMS_VERSION } from "@/lib/commerce/legal-versions";
+import { breakdownInclusiveGross } from "@/lib/commerce/vat";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -140,6 +143,17 @@ export async function POST(request: Request) {
   }
 
   const data = parsed.data;
+  if (data.termsVersion !== CONSUMER_TERMS_VERSION) {
+    return NextResponse.json(
+      {
+        error:
+          "Pogoji poslovanja so se posodobili. Osvežite stran in jih znova sprejmite.",
+        code: "TERMS_VERSION_MISMATCH",
+      },
+      { status: 409 }
+    );
+  }
+
   const idempotencyKey =
     data.idempotencyKey?.trim() ||
     request.headers.get("idempotency-key")?.trim() ||
@@ -201,8 +215,14 @@ export async function POST(request: Request) {
   // Ignore any client-implied shipping amount — server quote only.
   const shippingCents = fulfillment.shippingCents;
   const subtotalCents = validated.subtotalCents;
+  // Retail prices are VAT-inclusive. tax_cents stays additive (0); included VAT
+  // is extracted into vat_* snapshot fields and must not inflate the Stripe total.
   const taxCents = 0;
   const totalCents = subtotalCents + shippingCents + taxCents;
+  const vat = breakdownInclusiveGross({
+    subtotalCents,
+    shippingCents,
+  });
   const snapshot = commercialSnapshot({
     fulfillment: data.fulfillment,
     totalCents,
@@ -236,8 +256,12 @@ export async function POST(request: Request) {
     subtotalCents,
     taxCents,
     totalCents,
+    vatRateBps: vat.rateBps,
+    vatIncludedCents: vat.vatIncludedCents,
+    netCents: vat.netCents,
     fulfillmentLabel: fulfillment.label,
     shippingSnapshot: fulfillment.snapshot,
+    requestOrigin: request.headers.get("origin"),
   });
 }
 
@@ -488,31 +512,7 @@ async function resolveExistingCheckout(args: {
 async function createElementsCheckout(args: {
   stripe: Stripe;
   supabaseAdmin: Admin;
-  data: {
-    email: string;
-    fullName: string;
-    phone?: string;
-    fulfillment: "pickup" | "delivery";
-    shippingAddress?: {
-      fullName: string;
-      line1: string;
-      line2?: string;
-      city: string;
-      postalCode: string;
-      country: string;
-      phone?: string;
-    };
-    billingSameAsShipping: boolean;
-    billingAddress?: {
-      fullName: string;
-      line1: string;
-      line2?: string;
-      city: string;
-      postalCode: string;
-      country: string;
-      phone?: string;
-    };
-  };
+  data: CheckoutRequest;
   idempotencyKey: string | null;
   snapshot: string;
   userId: string | null;
@@ -534,6 +534,9 @@ async function createElementsCheckout(args: {
   subtotalCents: number;
   taxCents: number;
   totalCents: number;
+  vatRateBps: number;
+  vatIncludedCents: number;
+  netCents: number;
   fulfillmentLabel: string;
   shippingSnapshot: {
     serviceId: string;
@@ -543,6 +546,7 @@ async function createElementsCheckout(args: {
     packagingGrams: number | null;
     countryCode: string;
   } | null;
+  requestOrigin?: string | null;
 }) {
   const {
     stripe,
@@ -556,8 +560,12 @@ async function createElementsCheckout(args: {
     subtotalCents,
     taxCents,
     totalCents,
+    vatRateBps,
+    vatIncludedCents,
+    netCents,
     fulfillmentLabel,
     shippingSnapshot,
+    requestOrigin,
   } = args;
 
   const orderNumber = createOrderNumber();
@@ -588,6 +596,9 @@ async function createElementsCheckout(args: {
       shipping_cents: shippingCents,
       tax_cents: taxCents,
       total_cents: totalCents,
+      vat_rate_bps: vatRateBps,
+      vat_included_cents: vatIncludedCents,
+      net_cents: netCents,
       currency: "eur",
       payment_status: "pending",
       fulfillment_status: "unfulfilled",
@@ -599,6 +610,8 @@ async function createElementsCheckout(args: {
       guest_access_token_expires_at: guestExpires.toISOString(),
       checkout_idempotency_key: idempotencyKey,
       reservation_expires_at: reserveExpires.toISOString(),
+      terms_version: data.termsVersion,
+      terms_accepted_at: new Date().toISOString(),
     })
     .select("id, order_number")
     .single();
@@ -672,7 +685,9 @@ async function createElementsCheckout(args: {
     });
   }
 
-  const base = getSiteUrl();
+  // Prefer the browser Origin on local/dev so return_url is not the production
+  // domain when NEXT_PUBLIC_SITE_URL is set to www.fortisniche.com for SEO.
+  const base = getCheckoutReturnBase(requestOrigin);
   const returnUrl = `${base}/narocilo/potrditev?order=${encodeURIComponent(order.order_number)}&token=${encodeURIComponent(guestToken)}&session_id={CHECKOUT_SESSION_ID}`;
 
   let session: Stripe.Checkout.Session;

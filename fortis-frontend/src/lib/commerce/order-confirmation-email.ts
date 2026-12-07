@@ -8,8 +8,19 @@
 
 import { ATELIER_ADDRESS_FULL } from "@/lib/commerce/atelier";
 import { COMPANY, getConfiguredSupportEmail } from "@/lib/commerce/company";
+import {
+  CONSUMER_TERMS_PATH,
+  CONSUMER_TERMS_VERSION,
+  DELIVERY_INFO_PATH,
+  RETURNS_INFO_PATH,
+  WITHDRAWAL_PATH,
+} from "@/lib/commerce/legal-versions";
 import { formatEurFromCents } from "@/lib/commerce/money";
 import { escapeHtml } from "@/lib/commerce/stock-alerts";
+import {
+  hasVatSnapshot,
+  vatIncludedLabel,
+} from "@/lib/commerce/vat";
 import { getSiteUrl } from "@/lib/site";
 
 export type OrderEmailAddress = {
@@ -42,8 +53,14 @@ export type OrderEmailContext = {
   shippingServiceLabel?: string | null;
   subtotalCents: number;
   shippingCents: number;
-  /** Only shown when > 0 and already stored on the order. */
+  /**
+   * Legacy additive tax field. Not used for VAT-inclusive display.
+   * Kept for payload compatibility; do not treat 0 as a VAT snapshot.
+   */
   taxCents?: number;
+  /** Persisted included-VAT snapshot — show only when both are set. */
+  vatRateBps?: number | null;
+  vatIncludedCents?: number | null;
   /** Only shown when > 0 and already stored on the order. */
   discountCents?: number;
   totalCents: number;
@@ -272,18 +289,23 @@ function totalsBlockHtml(ctx: OrderEmailContext): string {
     });
   }
 
-  if ((ctx.taxCents ?? 0) > 0) {
-    rows.push({
-      label: "DDV",
-      value: formatEurFromCents(ctx.taxCents!),
-    });
-  }
-
   rows.push({
     label: "Skupaj",
     value: formatEurFromCents(ctx.totalCents),
     strong: true,
   });
+
+  if (
+    hasVatSnapshot({
+      vatRateBps: ctx.vatRateBps,
+      vatIncludedCents: ctx.vatIncludedCents,
+    })
+  ) {
+    rows.push({
+      label: vatIncludedLabel(ctx.vatRateBps!),
+      value: formatEurFromCents(ctx.vatIncludedCents!),
+    });
+  }
 
   return rows
     .map((row) => {
@@ -319,6 +341,48 @@ function ctaBlockHtml(ctx: OrderEmailContext): string {
         <a href="${escapeHtml(href)}" style="display:inline-block;min-height:44px;line-height:44px;padding:0 28px;background:${COLORS.olive};color:${COLORS.oliveText};font-family:Inter,Helvetica,Arial,sans-serif;font-size:15px;font-weight:600;text-decoration:none;border-radius:2px;">
           Poglej naročilo
         </a>
+      </td>
+    </tr>`;
+}
+
+/** Public https origin for durable email links — never localhost. */
+function durableSiteBase(): string {
+  return (
+    publicHttpsUrl(getSiteUrl()) ??
+    publicHttpsUrl(process.env.NEXT_PUBLIC_SITE_URL) ??
+    "https://www.fortisniche.com"
+  );
+}
+
+/** Contractual snapshot on a durable medium (email body) — not a live-only link. */
+function durableConsumerInfoBlockHtml(): string {
+  const base = durableSiteBase();
+  const termsUrl = `${base}${CONSUMER_TERMS_PATH}`;
+  const deliveryUrl = `${base}${DELIVERY_INFO_PATH}`;
+  const returnsUrl = `${base}${RETURNS_INFO_PATH}`;
+  const withdrawalUrl = `${base}${WITHDRAWAL_PATH}`;
+  return `
+    <tr>
+      <td style="padding:28px 0 0;border-top:1px solid ${COLORS.divider};">
+        <p style="margin:0 0 10px;font-family:Georgia,'Times New Roman',serif;font-size:16px;color:${COLORS.text};">
+          Pogodbene informacije in odstop
+        </p>
+        <p style="margin:0 0 10px;font-family:Inter,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:${COLORS.muted};">
+          Ta e-pošta potrjuje plačano naročilo in ni davčni račun. Veljajo pogoji
+          poslovanja različice <strong style="color:${COLORS.text};">${escapeHtml(CONSUMER_TERMS_VERSION)}</strong>.
+          Kot potrošnik imate pravico, da v 14 dneh od prevzema blaga odstopite
+          od pogodbe brez navedbe razloga. Odstop lahko sporočite z nedvoumno
+          izjavo (npr. e-pošta), s spletno funkcijo »kliknite tukaj za odstop
+          od pogodbe« ali s standardnim obrazcem (ni obvezen). Neskladnost
+          blaga uveljavljate ločeno od odstopa. Podrobnosti:
+          <a href="${escapeHtml(returnsUrl)}" style="color:${COLORS.muted};">${escapeHtml(returnsUrl)}</a>.
+        </p>
+        <p style="margin:0;font-family:Inter,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.7;color:${COLORS.muted};">
+          Pogoji: <a href="${escapeHtml(termsUrl)}" style="color:${COLORS.muted};">${escapeHtml(termsUrl)}</a><br/>
+          Dostava in plačila: <a href="${escapeHtml(deliveryUrl)}" style="color:${COLORS.muted};">${escapeHtml(deliveryUrl)}</a><br/>
+          Vračila in reklamacije: <a href="${escapeHtml(returnsUrl)}" style="color:${COLORS.muted};">${escapeHtml(returnsUrl)}</a><br/>
+          Odstop (spletna funkcija): <a href="${escapeHtml(withdrawalUrl)}" style="color:${COLORS.muted};">${escapeHtml(withdrawalUrl)}</a>
+        </p>
       </td>
     </tr>`;
 }
@@ -415,6 +479,7 @@ export function buildOrderPaidEmailHtml(ctx: OrderEmailContext): string {
           </tr>
           ${fulfillmentBlockHtml(ctx)}
           ${ctaBlockHtml(ctx)}
+          ${durableConsumerInfoBlockHtml()}
           ${footerBlockHtml()}
         </table>
       </td>
@@ -450,10 +515,17 @@ export function buildOrderPaidEmailText(ctx: OrderEmailContext): string {
   if ((ctx.discountCents ?? 0) > 0) {
     lines.push(`Popust: −${formatEurFromCents(ctx.discountCents!)}`);
   }
-  if ((ctx.taxCents ?? 0) > 0) {
-    lines.push(`DDV: ${formatEurFromCents(ctx.taxCents!)}`);
-  }
   lines.push(`Skupaj: ${formatEurFromCents(ctx.totalCents)}`);
+  if (
+    hasVatSnapshot({
+      vatRateBps: ctx.vatRateBps,
+      vatIncludedCents: ctx.vatIncludedCents,
+    })
+  ) {
+    lines.push(
+      `${vatIncludedLabel(ctx.vatRateBps!)}: ${formatEurFromCents(ctx.vatIncludedCents!)}`
+    );
+  }
   lines.push("");
   if (ctx.fulfillment === "pickup") {
     lines.push("Osebni prevzem");
@@ -463,6 +535,19 @@ export function buildOrderPaidEmailText(ctx: OrderEmailContext): string {
       "Ko bo naročilo pripravljeno za prevzem, te obvestimo po e-pošti."
     );
   }
+  lines.push("");
+  lines.push("Pogodbene informacije in odstop");
+  lines.push(
+    `Veljajo pogoji poslovanja različice ${CONSUMER_TERMS_VERSION}. Ta e-pošta ni davčni račun.`
+  );
+  lines.push(
+    "Kot potrošnik imate pravico v 14 dneh od prevzema blaga odstopiti od pogodbe brez navedbe razloga. Odstop: e-pošta, spletna funkcija ali standardni obrazec (ni obvezen). Neskladnost blaga uveljavljate ločeno od odstopa."
+  );
+  const base = durableSiteBase();
+  lines.push(`${base}${CONSUMER_TERMS_PATH}`);
+  lines.push(`${base}${DELIVERY_INFO_PATH}`);
+  lines.push(`${base}${RETURNS_INFO_PATH}`);
+  lines.push(`${base}${WITHDRAWAL_PATH}`);
   lines.push("");
   lines.push(COMPANY.brandName);
   lines.push(COMPANY.legalName);

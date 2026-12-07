@@ -22,6 +22,15 @@ function devAllowedOrigins(): string[] | undefined {
 const nextConfig: NextConfig = {
   // e.g. DEV_CSRF_ALLOWED_ORIGINS=http://192.168.0.55:3000 → allow that host for /_next/*
   allowedDevOrigins: devAllowedOrigins(),
+  async redirects() {
+    return [
+      {
+        source: "/privacy-policy",
+        destination: "/politika-zasebnosti",
+        permanent: true,
+      },
+    ];
+  },
   images: {
     // Cache optimized remote images aggressively (Supabase Storage CDN).
     minimumCacheTTL: 60 * 60 * 24 * 30,

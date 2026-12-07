@@ -24,6 +24,7 @@ import {
   merchantOrderPaidSubject,
   type MerchantOrderEmailContext,
 } from "@/lib/commerce/merchant-order-email";
+import { breakdownInclusiveGross } from "@/lib/commerce/vat";
 import { getSiteUrl } from "@/lib/site";
 
 export const SAMPLE_ORDER_REF = "TEST — ni pravo naročilo";
@@ -97,6 +98,7 @@ export function buildSampleMerchantOrderContext(
   const subtotalCents = items.reduce((sum, i) => sum + i.line_cents, 0);
   const shippingCents = 490;
   const totalCents = subtotalCents + shippingCents;
+  const vat = breakdownInclusiveGross({ subtotalCents, shippingCents });
   const now = new Date().toISOString();
 
   return {
@@ -110,6 +112,8 @@ export function buildSampleMerchantOrderContext(
     shippingServiceLabel: "Dostava — GLS",
     subtotalCents,
     shippingCents,
+    vatRateBps: vat.rateBps,
+    vatIncludedCents: vat.vatIncludedCents,
     totalCents,
     items: [...items],
     shippingAddress: {

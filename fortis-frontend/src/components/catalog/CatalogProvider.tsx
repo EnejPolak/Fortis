@@ -16,10 +16,7 @@ import {
 } from "@/lib/commerce/catalog";
 import {
   clearCatalogLocalCache,
-  isCatalogCacheFresh,
   prefetchCatalogImages,
-  readCatalogLocalCache,
-  writeCatalogLocalCache,
 } from "@/lib/catalog/client-cache";
 
 type PublishedProductCard = {
@@ -93,85 +90,42 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    // Purge legacy localStorage catalog cache (no longer used).
+    clearCatalogLocalCache();
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
-
-    const cached = readCatalogLocalCache();
-    if (cached && cached.products.length) {
-      applyCatalog(
-        cached.entries as CartCatalogEntry[],
-        cached.products as PublishedProductCard[],
-        setEntries,
-        setProducts
-      );
-      setError(null);
-      setReady(true);
-
-      const gen = ++prefetchGen.current;
-      void prefetchCatalogImages(
-        collectImageUrls(cached.products as PublishedProductCard[])
-      ).then(() => {
-        if (cancelled || gen !== prefetchGen.current) return;
-      });
-
-      if (isCatalogCacheFresh(cached) && tick === 0) {
-        // Soft revalidate in background without blocking UI
-        void fetch("/api/catalog/published")
-          .then(async (res) => {
-            const data = await res.json().catch(() => null);
-            if (cancelled || !res.ok || !data?.ok) return;
-            const nextEntries = (data.entries ?? []) as CartCatalogEntry[];
-            const nextProducts = (data.products ?? []) as PublishedProductCard[];
-            writeCatalogLocalCache({
-              entries: nextEntries,
-              products: nextProducts,
-            });
-            applyCatalog(nextEntries, nextProducts, setEntries, setProducts);
-            void prefetchCatalogImages(collectImageUrls(nextProducts));
-          })
-          .catch(() => {
-            /* keep cache */
-          });
-        return () => {
-          cancelled = true;
-        };
-      }
-    } else {
-      setReady(false);
-    }
-
+    setReady(false);
     setError(null);
+
     fetch("/api/catalog/published")
       .then(async (res) => {
         const data = await res.json().catch(() => null);
         if (cancelled) return;
         if (!res.ok || !data?.ok) {
-          if (!cached?.products.length) {
-            setClientCatalogSnapshot([]);
-            setEntries([]);
-            setProducts([]);
-            setError(data?.error ?? "Katalog trenutno ni na voljo.");
-          }
+          setClientCatalogSnapshot([]);
+          setEntries([]);
+          setProducts([]);
+          setError(data?.error ?? "Katalog trenutno ni na voljo.");
           setReady(true);
           return;
         }
         const nextEntries = (data.entries ?? []) as CartCatalogEntry[];
         const nextProducts = (data.products ?? []) as PublishedProductCard[];
-        writeCatalogLocalCache({
-          entries: nextEntries,
-          products: nextProducts,
-        });
         applyCatalog(nextEntries, nextProducts, setEntries, setProducts);
         setReady(true);
-        void prefetchCatalogImages(collectImageUrls(nextProducts));
+        const gen = ++prefetchGen.current;
+        void prefetchCatalogImages(collectImageUrls(nextProducts)).then(() => {
+          if (cancelled || gen !== prefetchGen.current) return;
+        });
       })
       .catch(() => {
         if (cancelled) return;
-        if (!cached?.products.length) {
-          setClientCatalogSnapshot([]);
-          setEntries([]);
-          setProducts([]);
-          setError("Katalog trenutno ni na voljo.");
-        }
+        setClientCatalogSnapshot([]);
+        setEntries([]);
+        setProducts([]);
+        setError("Katalog trenutno ni na voljo.");
         setReady(true);
       });
 

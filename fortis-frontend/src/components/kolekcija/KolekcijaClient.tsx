@@ -5,7 +5,6 @@ import { CollectionFilters } from "@/components/kolekcija/CollectionFilters";
 import { KolekcijaBrandHeader } from "@/components/kolekcija/KolekcijaBrandHeader";
 import { KolekcijaCollectionTransition } from "@/components/kolekcija/KolekcijaCollectionTransition";
 import { useKolekcijaFilterUrl } from "@/components/kolekcija/useKolekcijaFilterUrl";
-import { NewsletterSignup } from "@/components/newsletter/NewsletterSignup";
 import { CatalogImage } from "@/components/catalog/CatalogImage";
 import { usePublishedCatalog } from "@/components/catalog/CatalogProvider";
 import { StorefrontProductCard } from "@/components/commerce/StorefrontProductCard";
@@ -246,7 +245,6 @@ function KolekcijaPageContent() {
             })}
           </div>
         </main>
-        <NewsletterSignup />
       </div>
       <Footer />
     </>

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { AdminFulfillmentForm } from "@/components/admin/AdminFulfillmentForm";
 import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 import { formatEurFromCents } from "@/lib/commerce/money";
+import { hasVatSnapshot, vatIncludedLabel } from "@/lib/commerce/vat";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 
 const PAYMENT: Record<string, string> = {
@@ -122,6 +123,16 @@ export default async function AdminOrderDetailPage({
                 {formatEurFromCents(order.total_cents)}
               </strong>
             </div>
+            {hasVatSnapshot(order) ? (
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span className="admin-muted">
+                  {vatIncludedLabel(order.vat_rate_bps)}
+                </span>
+                <span className="admin-num">
+                  {formatEurFromCents(order.vat_included_cents)}
+                </span>
+              </div>
+            ) : null}
             {order.shipping_weight_grams != null ? (
               <p className="admin-muted" style={{ margin: "0.35rem 0 0" }}>
                 Teža paketa (posnetek): {order.shipping_weight_grams} g

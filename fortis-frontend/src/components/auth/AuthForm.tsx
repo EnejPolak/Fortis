@@ -202,6 +202,14 @@ export function AuthForm({ mode }: { mode: Mode }) {
           </div>
         ) : null}
 
+        {mode === "register" ? (
+          <p className="privacy-notice">
+            Ob ustvarjanju računa obdelamo podatke za prijavo in upravljanje
+            naročil. Podrobnosti:{" "}
+            <Link href="/politika-zasebnosti">politika zasebnosti</Link>.
+          </p>
+        ) : null}
+
         <button type="submit" className="shop-primary" disabled={pending}>
           {pending ? "Pošiljam…" : title}
         </button>

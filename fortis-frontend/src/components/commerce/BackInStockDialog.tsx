@@ -230,6 +230,11 @@ export function BackInStockDialog({
                 </p>
               ) : null}
               <p className="bis-note">Obvestilo ne rezervira izdelka.</p>
+              <p className="bis-note privacy-notice">
+                E-pošto uporabimo le za obvestilo o zalogi tega izdelka — ne za
+                e-novice.{" "}
+                <a href="/politika-zasebnosti">Politika zasebnosti</a>.
+              </p>
               <button
                 type="submit"
                 className="bis-btn bis-btn--primary"

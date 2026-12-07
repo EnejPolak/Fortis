@@ -3776,6 +3776,43 @@ button.footer-link-button {
   background: rgba(255, 255, 255, 0.06);
 }
 
+.cookie-consent-settings {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 0.85rem 1rem;
+  margin: 0 0 1rem;
+}
+
+.cookie-consent-settings-legend {
+  font-family: var(--font-libre-baskerville), serif;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.7);
+  padding: 0 0.35rem;
+}
+
+.cookie-consent-toggle {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+  font-family: var(--font-libre-baskerville), serif;
+  font-size: 13px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.85);
+  margin: 0.55rem 0 0;
+  cursor: pointer;
+}
+
+.cookie-consent-toggle input {
+  margin-top: 0.2rem;
+  flex-shrink: 0;
+}
+
+.cookie-consent-toggle input:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
 @media (max-width: 430px) {
   .cookie-consent-actions {
     flex-direction: column;
@@ -3787,6 +3824,412 @@ button.footer-link-button {
     text-align: center;
   }
 }
+
+/* —— Legal / privacy pages —— */
+.legal-page {
+  min-height: 70vh;
+  padding: clamp(5.5rem, 12vw, 7.5rem) 1.25rem 4rem;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.legal-page-inner {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.legal-eyebrow {
+  font-family: var(--font-libre-baskerville), serif;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+  margin: 0 0 0.75rem;
+}
+
+.legal-title {
+  font-family: var(--font-libre-baskerville), serif;
+  font-size: clamp(1.75rem, 4vw, 2.35rem);
+  font-weight: 400;
+  line-height: 1.2;
+  color: #fff;
+  margin: 0 0 0.75rem;
+}
+
+.legal-revised {
+  font-size: 0.95rem;
+  color: rgba(255, 255, 255, 0.55);
+  margin: 0 0 2rem;
+}
+
+.legal-body {
+  font-size: 1.02rem;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.legal-body h2 {
+  font-family: var(--font-libre-baskerville), serif;
+  font-size: clamp(1.15rem, 2.4vw, 1.35rem);
+  font-weight: 400;
+  color: #fff;
+  margin: 2.25rem 0 0.75rem;
+  line-height: 1.3;
+}
+
+.legal-body p,
+.legal-body li {
+  margin: 0 0 0.9rem;
+}
+
+.legal-body ul,
+.legal-body ol {
+  padding-left: 1.25rem;
+  margin: 0 0 1rem;
+}
+
+.legal-body ol li {
+  margin-bottom: 0.45rem;
+}
+
+.legal-nav {
+  margin-top: 2.5rem;
+  font-size: 0.92rem;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.legal-nav a {
+  color: rgba(255, 255, 255, 0.85);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.withdrawal-lead {
+  font-family: var(--font-inter), sans-serif;
+  font-size: 1.05rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.88);
+  margin: 0 0 0.65rem;
+}
+
+.withdrawal-sublead {
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.98rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.62);
+  margin: 0 0 1.5rem;
+}
+
+.withdrawal-form {
+  display: grid;
+  gap: 1.05rem;
+  margin: 0 0 2.5rem;
+  padding: 1.25rem 1.1rem 1.35rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.withdrawal-label {
+  display: grid;
+  gap: 0.4rem;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.95rem;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.withdrawal-optional {
+  color: rgba(255, 255, 255, 0.5);
+  font-weight: 400;
+}
+
+.withdrawal-input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.25);
+  color: #fff;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.withdrawal-input--area {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.withdrawal-input::placeholder {
+  color: rgba(255, 255, 255, 0.38);
+}
+
+.withdrawal-input:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.withdrawal-error {
+  color: #f0b4b4;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.withdrawal-declaration {
+  margin: 0.25rem 0 0;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.withdrawal-submit {
+  justify-self: start;
+  margin-top: 0.15rem;
+  min-height: 48px;
+  padding: 0.75rem 1.35rem;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 1rem;
+}
+
+.withdrawal-result {
+  margin: 0 0 2.5rem;
+  padding: 1.15rem 1.1rem;
+  border: 1px solid rgba(163, 160, 120, 0.45);
+  background: rgba(163, 160, 120, 0.08);
+  font-family: var(--font-inter), sans-serif;
+}
+
+.withdrawal-result-title {
+  font-family: var(--font-libre-baskerville), serif;
+  font-size: 1.15rem;
+  color: #fff;
+  margin: 0 0 0.65rem;
+}
+
+.withdrawal-result-note {
+  font-size: 0.95rem;
+  color: rgba(255, 255, 255, 0.62);
+  margin: 0.75rem 0 0;
+}
+
+.withdrawal-print-section {
+  margin: 0 0 1rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.withdrawal-print-heading {
+  font-family: var(--font-libre-baskerville), serif;
+  font-size: clamp(1.15rem, 2.4vw, 1.35rem);
+  font-weight: 400;
+  color: #fff;
+  margin: 1.5rem 0 0.65rem;
+}
+
+.withdrawal-print-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0 0 1.25rem;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: transparent;
+  color: #fff;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.withdrawal-print-btn:hover {
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.withdrawal-print-sheet {
+  margin: 0;
+  padding: 1.1rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.04);
+  font-family: var(--font-inter), sans-serif;
+}
+
+.withdrawal-model-line {
+  letter-spacing: 0.02em;
+}
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  .withdrawal-print-sheet,
+  .withdrawal-print-sheet * {
+    visibility: visible !important;
+  }
+
+  .withdrawal-print-sheet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0 !important;
+    padding: 1.5rem !important;
+    border: none !important;
+    background: #fff !important;
+    color: #111 !important;
+  }
+
+  .footer,
+  .cookie-consent,
+  .site-header,
+  .legal-nav,
+  .legal-eyebrow,
+  .legal-title,
+  .legal-revised,
+  .withdrawal-form,
+  .withdrawal-result,
+  .withdrawal-lead,
+  .withdrawal-sublead,
+  .withdrawal-print-heading,
+  .withdrawal-print-btn {
+    display: none !important;
+  }
+}
+
+.checkout-terms {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+  margin: 1rem 0 0.85rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.checkout-privacy-notice--desktop {
+  display: none;
+  margin-top: 0.75rem;
+}
+
+@media (min-width: 960px) {
+  .checkout-privacy-notice--desktop {
+    display: block;
+  }
+}
+
+.checkout-terms input {
+  margin-top: 0.2rem;
+  flex-shrink: 0;
+}
+
+.checkout-terms a {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+@media print {
+  .footer,
+  .cookie-consent,
+  .withdrawal-form,
+  .withdrawal-result,
+  .withdrawal-print-hint,
+  .legal-nav,
+  .legal-eyebrow {
+    display: none !important;
+  }
+
+  .legal-page {
+    color: #111 !important;
+    background: #fff !important;
+    padding: 1rem !important;
+  }
+
+  .withdrawal-model {
+    border-color: #111;
+    background: #fff;
+    color: #111;
+  }
+}
+
+.legal-body a {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.legal-body code {
+  font-size: 0.88em;
+  word-break: break-word;
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.legal-table-wrap {
+  overflow-x: auto;
+  margin: 0 0 1.25rem;
+  -webkit-overflow-scrolling: touch;
+}
+
+.legal-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  min-width: 520px;
+}
+
+.legal-table th,
+.legal-table td {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 0.55rem 0.65rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.legal-table th {
+  font-family: var(--font-libre-baskerville), serif;
+  font-weight: 400;
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+}
+
+.legal-nav {
+  margin-top: 2.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 0.95rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.legal-nav a {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.privacy-notice {
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.65);
+  margin: 0.75rem 0;
+}
+
+.privacy-notice a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.checkout-privacy-notice {
+  margin-top: 0.65rem;
+  text-align: center;
+  max-width: 36ch;
+  margin-left: auto;
+  margin-right: auto;
+}
+
 /* —— Commerce: purchase, cart, checkout, account —— */
 .sr-only {
   position: absolute;
@@ -6885,6 +7328,13 @@ body:has(.checkout-route) .site-header {
   font-family: var(--font-inter), sans-serif;
   font-size: 0.9375rem;
   color: rgba(244, 244, 242, 0.7);
+}
+
+.checkout-total-line--vat,
+.order-confirm-total-row--vat,
+.account-total-row--vat {
+  font-size: 0.92em;
+  opacity: 0.85;
 }
 
 .checkout-total-final {

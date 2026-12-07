@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { processPushOutbox } from "@/lib/commerce/admin-push";
 import { processEmailOutbox } from "@/lib/commerce/email";
 import { releaseStaleReservations } from "@/lib/commerce/inventory";
+import { reconcileProcessingPayments } from "@/lib/commerce/processing-reconcile";
 import {
   processStockAlertJobs,
   reconcileStockAlerts,
@@ -12,6 +13,7 @@ export const runtime = "nodejs";
 
 /**
  * Scheduled reconciliation:
+ * - Stripe processing holds (ask Stripe before any release; never on provider error)
  * - stale inventory reservations (may restock variants → stock alert jobs)
  * - stock alert job queue + reconcile scan
  * - email outbox retries (incl. back-in-stock + merchant order alerts)
@@ -43,6 +45,8 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Supabase ni na voljo." }, { status: 503 });
   }
 
+  // Ask Stripe first for async holds — never let TTL alone free processing stock.
+  const processing = await reconcileProcessingPayments(supabase, 25);
   const released = await releaseStaleReservations(supabase, 100);
   const reconcile = await reconcileStockAlerts(supabase, 50);
   const stockAlerts = await processStockAlertJobs(supabase, 20);
@@ -51,6 +55,7 @@ export async function GET(request: Request) {
 
   return NextResponse.json({
     ok: true,
+    processingReconcile: processing,
     releasedReservations: released,
     stockAlertReconcile: reconcile,
     stockAlertJobs: stockAlerts,

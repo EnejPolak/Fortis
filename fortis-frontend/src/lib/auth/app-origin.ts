@@ -55,3 +55,15 @@ export function passwordResetRedirectTo(browserOrigin?: string | null): string {
   const origin = getAuthEmailRedirectOrigin(browserOrigin);
   return `${origin}${authCallbackPath(PASSWORD_RESET_PATH)}`;
 }
+
+/**
+ * Base origin for Stripe Checkout `return_url`.
+ * Local browser Origin wins in non-production so payment return stays on
+ * localhost even when NEXT_PUBLIC_SITE_URL points at the production domain.
+ * Production always uses the configured site URL.
+ */
+export function getCheckoutReturnBase(
+  requestOrigin?: string | null
+): string {
+  return getAuthEmailRedirectOrigin(requestOrigin).replace(/\/$/, "");
+}

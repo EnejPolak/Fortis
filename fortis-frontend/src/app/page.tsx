@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { HeroReveal } from "@/components/hero/HeroReveal";
 import { HomepageBestsellers } from "@/components/home/HomepageBestsellers";
-import { NewsletterSignup } from "@/components/newsletter/NewsletterSignup";
 import { OurPartners } from "@/components/partners/OurPartners";
 import { Introduction } from "@/components/introduction/Introduction";
 import { HomepageBrandShowcases } from "@/components/home/HomepageBrandShowcases";
@@ -39,7 +38,6 @@ export default function Home() {
           <HomepageBrandShowcases />
         </Suspense>
         <OurPartners />
-        <NewsletterSignup />
       </div>
       <Footer />
     </>

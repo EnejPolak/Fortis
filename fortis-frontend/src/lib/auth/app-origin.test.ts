@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   getAuthEmailRedirectOrigin,
+  getCheckoutReturnBase,
   isLocalAppHost,
   passwordResetRedirectTo,
   PASSWORD_RESET_PATH,
@@ -30,6 +31,15 @@ assert.equal(
 assert.equal(
   getAuthEmailRedirectOrigin("https://www.fortisniche.com").includes("localhost"),
   false
+);
+
+assert.equal(
+  getCheckoutReturnBase("http://localhost:3000"),
+  "http://localhost:3000"
+);
+assert.equal(
+  getCheckoutReturnBase("https://www.fortisniche.com"),
+  "https://www.fortisniche.com"
 );
 
 if (prev === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;

@@ -58,7 +58,7 @@ export async function POST(request: Request) {
   const { data: order } = await supabase
     .from("orders")
     .select(
-      "id, order_number, email, full_name, fulfillment, subtotal_cents, shipping_cents, tax_cents, total_cents, payment_status, fulfillment_status, tracking_url, shipping_address, user_id, paid_at, created_at"
+      "id, order_number, email, full_name, fulfillment, subtotal_cents, shipping_cents, tax_cents, vat_rate_bps, vat_included_cents, total_cents, payment_status, fulfillment_status, tracking_url, shipping_address, user_id, paid_at, created_at"
     )
     .eq("order_number", orderNumber)
     .maybeSingle();
@@ -115,6 +115,8 @@ export async function POST(request: Request) {
       subtotalCents: order.subtotal_cents,
       shippingCents: order.shipping_cents,
       taxCents: order.tax_cents ?? 0,
+      vatRateBps: order.vat_rate_bps ?? null,
+      vatIncludedCents: order.vat_included_cents ?? null,
       totalCents: order.total_cents,
       trackingUrl: trackingUrl || order.tracking_url,
       shippingAddress: order.shipping_address,

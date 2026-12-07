@@ -28,7 +28,7 @@ async function loadOrderEmailContext(orderId: string) {
   const { data: order } = await supabase
     .from("orders")
     .select(
-      "id, order_number, email, full_name, phone, notes, fulfillment, subtotal_cents, shipping_cents, tax_cents, total_cents, tracking_url, shipping_address, shipping_service_label, user_id, paid_at, created_at"
+      "id, order_number, email, full_name, phone, notes, fulfillment, subtotal_cents, shipping_cents, tax_cents, vat_rate_bps, vat_included_cents, net_cents, total_cents, tracking_url, shipping_address, shipping_service_label, user_id, paid_at, created_at"
     )
     .eq("id", orderId)
     .maybeSingle();
@@ -54,6 +54,8 @@ async function loadOrderEmailContext(orderId: string) {
     subtotalCents: order.subtotal_cents,
     shippingCents: order.shipping_cents,
     taxCents: order.tax_cents ?? 0,
+    vatRateBps: order.vat_rate_bps ?? null,
+    vatIncludedCents: order.vat_included_cents ?? null,
     totalCents: order.total_cents,
     trackingUrl: order.tracking_url,
     shippingAddress: order.shipping_address,

@@ -23,6 +23,10 @@ export const checkoutRequestSchema = z.object({
   shippingAddress: addressSchema.optional(),
   billingSameAsShipping: z.boolean().default(true),
   billingAddress: addressSchema.optional(),
+  /** Must be true before creating a payable session. */
+  termsAccepted: z.literal(true),
+  /** Published CONSUMER_TERMS_VERSION the shopper saw. */
+  termsVersion: z.string().trim().min(8).max(32),
   lines: z
     .array(
       z.object({

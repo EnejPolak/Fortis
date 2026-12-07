@@ -9,6 +9,7 @@ import {
 } from "@/lib/commerce/atelier";
 import { confirmationView } from "@/lib/commerce/checkout-payment";
 import { formatEurFromCents } from "@/lib/commerce/money";
+import { hasVatSnapshot, vatIncludedLabel } from "@/lib/commerce/vat";
 import {
   createBrowserSupabase,
   isSupabaseConfigured,
@@ -33,6 +34,8 @@ type OrderPayload = {
     subtotal_cents: number;
     shipping_cents: number;
     tax_cents?: number;
+    vat_rate_bps?: number | null;
+    vat_included_cents?: number | null;
     total_cents: number;
     payment_status: string;
     fulfillment_status: string;
@@ -380,16 +383,16 @@ export function OrderConfirmation({
             </span>
             <span>{formatEurFromCents(order.shipping_cents)}</span>
           </div>
-          {(order.tax_cents ?? 0) > 0 ? (
-            <div className="order-confirm-total-row">
-              <span>DDV</span>
-              <span>{formatEurFromCents(order.tax_cents!)}</span>
-            </div>
-          ) : null}
           <div className="order-confirm-total-row order-confirm-total-row--grand">
             <span>Skupaj</span>
             <span>{formatEurFromCents(order.total_cents)}</span>
           </div>
+          {hasVatSnapshot(order) ? (
+            <div className="order-confirm-total-row order-confirm-total-row--vat">
+              <span>{vatIncludedLabel(order.vat_rate_bps!)}</span>
+              <span>{formatEurFromCents(order.vat_included_cents!)}</span>
+            </div>
+          ) : null}
         </div>
 
         <div className="order-confirm-recipient">

@@ -49,7 +49,7 @@ export async function GET(request: Request) {
   const { data: order, error } = await supabase
     .from("orders")
     .select(
-      "id, order_number, email, full_name, phone, fulfillment, shipping_address, billing_address, subtotal_cents, shipping_cents, tax_cents, total_cents, currency, payment_status, fulfillment_status, tracking_url, shipping_service_label, created_at, user_id, guest_access_token_hash, guest_access_token_expires_at"
+      "id, order_number, email, full_name, phone, fulfillment, shipping_address, billing_address, subtotal_cents, shipping_cents, tax_cents, vat_rate_bps, vat_included_cents, net_cents, total_cents, currency, payment_status, fulfillment_status, tracking_url, shipping_service_label, created_at, user_id, guest_access_token_hash, guest_access_token_expires_at"
     )
     .eq("order_number", orderNumber)
     .maybeSingle();

@@ -17,6 +17,12 @@ const STATIC_PATHS: Array<{
   { path: "/contact", changeFrequency: "monthly", priority: 0.6 },
   { path: "/svetovanje", changeFrequency: "monthly", priority: 0.5 },
   { path: "/delovni-cas", changeFrequency: "monthly", priority: 0.5 },
+  { path: "/pogoji-poslovanja", changeFrequency: "yearly", priority: 0.35 },
+  { path: "/dostava-in-placila", changeFrequency: "yearly", priority: 0.35 },
+  { path: "/vracila-in-reklamacije", changeFrequency: "yearly", priority: 0.35 },
+  { path: "/odstop-od-pogodbe", changeFrequency: "yearly", priority: 0.35 },
+  { path: "/politika-zasebnosti", changeFrequency: "yearly", priority: 0.3 },
+  { path: "/piskotki", changeFrequency: "yearly", priority: 0.3 },
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

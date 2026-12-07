@@ -9,7 +9,7 @@
     "lint": "eslint",
     "test:cart": "npx tsx src/lib/cart/cart-logic.test.ts",
     "test:auth": "npx tsx src/lib/auth/safe-next.test.ts && npx tsx src/lib/auth/app-origin.test.ts",
-    "test:commerce": "npx tsx src/lib/commerce/commerce.test.ts && npx tsx src/lib/commerce/product-card-availability.test.ts && npx tsx src/lib/commerce/shipping.test.ts && npx tsx src/lib/commerce/request-origin.test.ts && npx tsx src/lib/commerce/reservation-credits.test.ts && npx tsx src/lib/commerce/admin-orders.test.ts && npx tsx src/lib/sl-plural.test.ts && npm run test:cart && npm run test:auth",
+    "test:commerce": "npx tsx src/lib/commerce/commerce.test.ts && npx tsx src/lib/commerce/vat.test.ts && npx tsx src/lib/commerce/product-card-availability.test.ts && npx tsx src/lib/commerce/shipping.test.ts && npx tsx src/lib/commerce/request-origin.test.ts && npx tsx src/lib/commerce/reservation-credits.test.ts && npx tsx src/lib/commerce/admin-orders.test.ts && npx tsx src/lib/sl-plural.test.ts && npm run test:cart && npm run test:auth",
     "typecheck": "tsc --noEmit",
     "db:migrate": "node scripts/run-migrations.mjs",
     "db:seed-inventory": "npx tsx scripts/seed-inventory-zero.ts",

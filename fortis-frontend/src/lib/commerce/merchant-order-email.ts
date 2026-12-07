@@ -12,6 +12,7 @@ import {
   type OrderEmailContext,
 } from "@/lib/commerce/order-confirmation-email";
 import { escapeHtml } from "@/lib/commerce/stock-alerts";
+import { hasVatSnapshot, vatIncludedLabel } from "@/lib/commerce/vat";
 import { getSiteUrl } from "@/lib/site";
 
 const COLORS = {
@@ -195,6 +196,17 @@ export function buildMerchantOrderPaidEmailHtml(
                   <td style="padding:10px 0 0;font-family:Inter,Helvetica,Arial,sans-serif;font-size:16px;font-weight:600;color:${COLORS.text};">Skupaj</td>
                   <td align="right" style="padding:10px 0 0;font-family:Inter,Helvetica,Arial,sans-serif;font-size:16px;font-weight:600;color:${COLORS.text};">${escapeHtml(formatEurFromCents(ctx.totalCents))}</td>
                 </tr>
+                ${
+                  hasVatSnapshot({
+                    vatRateBps: ctx.vatRateBps,
+                    vatIncludedCents: ctx.vatIncludedCents,
+                  })
+                    ? `<tr>
+                  <td style="padding:6px 0 0;font-family:Inter,Helvetica,Arial,sans-serif;font-size:13px;color:${COLORS.muted};">${escapeHtml(vatIncludedLabel(ctx.vatRateBps!))}</td>
+                  <td align="right" style="padding:6px 0 0;font-family:Inter,Helvetica,Arial,sans-serif;font-size:13px;color:${COLORS.muted};">${escapeHtml(formatEurFromCents(ctx.vatIncludedCents!))}</td>
+                </tr>`
+                    : ""
+                }
               </table>
             </td>
           </tr>
@@ -239,8 +251,18 @@ export function buildMerchantOrderPaidEmailText(
     `Naročilo #${ctx.orderNumber}`,
     `Kupec: ${ctx.fullName} <${ctx.email}>`,
     `Skupaj: ${formatEurFromCents(ctx.totalCents)}`,
-    `Fulfillment: ${ctx.fulfillment}`,
   ];
+  if (
+    hasVatSnapshot({
+      vatRateBps: ctx.vatRateBps,
+      vatIncludedCents: ctx.vatIncludedCents,
+    })
+  ) {
+    lines.push(
+      `${vatIncludedLabel(ctx.vatRateBps!)}: ${formatEurFromCents(ctx.vatIncludedCents!)}`
+    );
+  }
+  lines.push(`Fulfillment: ${ctx.fulfillment}`);
   if (ctx.testNotice?.trim()) lines.unshift(ctx.testNotice.trim());
   if (ctx.notes?.trim()) lines.push(`Opomba: ${ctx.notes.trim()}`);
   const cta =

@@ -17,6 +17,7 @@ import {
   sanitizeCheckoutDiagnostic,
   slovenianConfirmError,
 } from "@/lib/commerce/checkout-payment";
+import { decideProcessingReconciliation } from "@/lib/commerce/processing-reconcile";
 import { stripeKeyMode } from "@/stripe";
 import {
   createSecureToken,
@@ -224,11 +225,15 @@ function testCheckoutRejectsClientPrices() {
     email: "gost@example.com",
     fullName: "Gost Gost",
     fulfillment: "pickup",
+    termsAccepted: true,
+    termsVersion: "2026-12-07",
     lines: [{ variantId: "kinetic-aura:100ml", quantity: 1, unitCents: 1, totalCents: 1 }],
   });
   assert.equal("unitCents" in parsed.lines[0], false);
   assert.equal("totalCents" in parsed, false);
   assert.equal(parsed.lines[0].quantity, 1);
+  assert.equal(parsed.termsAccepted, true);
+  assert.equal(parsed.termsVersion, "2026-12-07");
 }
 
 function testCheckoutReuseAndPaymentAuthority() {
@@ -315,6 +320,86 @@ function testCheckoutReuseAndPaymentAuthority() {
   );
   assert.equal(paymentStatusAfterTerminalEvent("processing", "fail"), "failed");
 
+  // Processing reconcile: never release on provider error / unknown.
+  assert.equal(
+    decideProcessingReconciliation({
+      providerError: true,
+      sessionStatus: "expired",
+      sessionPaymentStatus: "unpaid",
+      paymentIntentStatus: null,
+      amountTotal: null,
+      currency: null,
+      paymentIntentId: null,
+      sessionId: "cs_test_x",
+    }).action,
+    "leave"
+  );
+  assert.equal(
+    decideProcessingReconciliation({
+      providerError: false,
+      sessionStatus: "complete",
+      sessionPaymentStatus: "paid",
+      paymentIntentStatus: "succeeded",
+      amountTotal: 10500,
+      currency: "eur",
+      paymentIntentId: "pi_x",
+      sessionId: "cs_x",
+    }).action,
+    "mark_paid"
+  );
+  assert.equal(
+    decideProcessingReconciliation({
+      providerError: false,
+      sessionStatus: "expired",
+      sessionPaymentStatus: "unpaid",
+      paymentIntentStatus: "canceled",
+      amountTotal: 10500,
+      currency: "eur",
+      paymentIntentId: "pi_x",
+      sessionId: "cs_x",
+    }).action,
+    "release_failed"
+  );
+  assert.equal(
+    decideProcessingReconciliation({
+      providerError: false,
+      sessionStatus: "complete",
+      sessionPaymentStatus: "unpaid",
+      paymentIntentStatus: "processing",
+      amountTotal: 10500,
+      currency: "eur",
+      paymentIntentId: "pi_x",
+      sessionId: "cs_x",
+    }).action,
+    "extend_hold"
+  );
+  assert.equal(
+    decideProcessingReconciliation({
+      providerError: false,
+      sessionStatus: "open",
+      sessionPaymentStatus: "unpaid",
+      paymentIntentStatus: "requires_payment_method",
+      amountTotal: 10500,
+      currency: "eur",
+      paymentIntentId: "pi_x",
+      sessionId: "cs_x",
+    }).action,
+    "extend_hold"
+  );
+  assert.equal(
+    decideProcessingReconciliation({
+      providerError: false,
+      sessionStatus: null,
+      sessionPaymentStatus: null,
+      paymentIntentStatus: null,
+      amountTotal: null,
+      currency: null,
+      paymentIntentId: null,
+      sessionId: null,
+    }).action,
+    "leave"
+  );
+
   assert.equal(confirmationView("paid"), "paid");
   assert.equal(confirmationView("pending"), "checking");
   assert.equal(confirmationView("failed"), "failed");
@@ -393,13 +478,24 @@ function testOrderPaidEmailRenderer() {
   assert.match(html, /189 €/);
   assert.match(html, /XSS &lt;script&gt;/);
   assert.doesNotMatch(html, /<script>alert/);
-  assert.doesNotMatch(html, /račun/i);
+  assert.match(html, /ni davčni račun/i);
   assert.doesNotMatch(html, /invoice/i);
+  assert.match(html, /Pogodbene informacije in odstop/);
+  assert.match(html, /odstop-od-pogodbe/);
   assert.doesNotMatch(html, /localhost/);
   assert.match(html, new RegExp(COMPANY.vatId));
   assert.match(html, /Matična številka: 7356340000/);
   assert.doesNotMatch(html, /Popust/);
-  assert.doesNotMatch(html, />\s*DDV\s*</);
+  // Historical / fixture without VAT snapshot must not invent a DDV line.
+  assert.doesNotMatch(html, /Od tega DDV/);
+
+  const withVat = buildOrderPaidEmailHtml({
+    ...one,
+    vatRateBps: 2200,
+    vatIncludedCents: 3408,
+  });
+  assert.match(withVat, /Od tega DDV \(22 %\)/);
+  assert.match(withVat, /34,08\s*€/);
 
   const guest = buildOrderPaidEmailHtml(fixtures["guest-pickup"]);
   assert.doesNotMatch(guest, /Poglej naročilo/);
