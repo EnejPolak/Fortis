@@ -1,0 +1,80 @@
+import { NextResponse } from "next/server";
+import { listPublishedProducts, CatalogUnavailableError } from "@/lib/catalog/db";
+import type { CartCatalogEntry } from "@/lib/commerce/catalog";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * Public catalog snapshot for cart/collection client hydration.
+ * Does not expose inventory quantities or service credentials.
+ */
+export async function GET() {
+  try {
+    const products = await listPublishedProducts();
+    const entries: CartCatalogEntry[] = [];
+    for (const product of products) {
+      for (const variant of product.variants) {
+        if (!variant.isActive || variant.unitCents <= 0) continue;
+        entries.push({
+          variantId: variant.id,
+          slug: product.slug,
+          name: product.name,
+          brand: product.brandName,
+          imageSrc: product.imageSrc,
+          volumeLabel: variant.volumeLabel,
+          unitCents: variant.unitCents,
+          isPurchasable: true,
+        });
+      }
+    }
+
+    const list = products.map((p) => ({
+      slug: p.slug,
+      name: p.name,
+      brand: p.brandName,
+      brandSlug: p.brandSlug,
+      brandDisplayName: p.brandDisplayName,
+      brandLogoPath: p.brandLogoPath,
+      imageSrc: p.imageSrc,
+      alt: p.alt,
+      imageClassName: p.imageClassName,
+      families: p.families,
+      description: p.description,
+      shortDescription: p.shortDescription,
+      notes: p.notes,
+      notesTop: p.notesTop,
+      notesHeart: p.notesHeart,
+      notesBase: p.notesBase,
+      ingredients: p.ingredients,
+      metaVolume: p.metaVolume,
+      metaConcentration: p.metaConcentration,
+      priceCentsMin: p.priceCentsMin,
+      priceCentsMax: p.priceCentsMax,
+      isFeatured: p.isFeatured,
+      featuredRank: p.featuredRank,
+      variants: p.variants
+        .filter((v) => v.isActive && v.unitCents > 0)
+        .map((v) => ({
+          id: v.id,
+          volumeLabel: v.volumeLabel,
+          unitCents: v.unitCents,
+        })),
+    }));
+
+    return NextResponse.json(
+      { ok: true as const, entries, products: list },
+      {
+        headers: {
+          "Cache-Control":
+            "public, max-age=60, s-maxage=300, stale-while-revalidate=3600",
+        },
+      }
+    );
+  } catch (err) {
+    const message =
+      err instanceof CatalogUnavailableError
+        ? err.message
+        : "Katalog trenutno ni na voljo.";
+    return NextResponse.json({ ok: false as const, error: message }, { status: 503 });
+  }
+}

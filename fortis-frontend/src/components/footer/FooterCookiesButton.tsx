@@ -11,7 +11,7 @@ export function FooterCookiesButton() {
         window.dispatchEvent(new CustomEvent(REOPEN_COOKIE_CONSENT_EVENT));
       }}
     >
-      Piškotki
+      Nastavitve piškotkov
     </button>
   );
 }

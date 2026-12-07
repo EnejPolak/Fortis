@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { TRAIL_LOGO_URLS } from "@/data/trail-logos";
 
 const DESKTOP_BREAKPOINT = 1000;
 
@@ -27,22 +28,9 @@ const TrailContainer = () => {
       easing: "cubic-bezier(0.87, 0, 0.13, 1)",
     };
 
-    const trailImageCount = 13;
-    const images = [
-      "/Trail/Baruti.png",
-      "/Trail/Bepolar.png",
-      "/Trail/Headspace.png",
-      "/Trail/Hedonik.png",
-      "/Trail/Kinetic.png",
-      "/Trail/Meo.png",
-      "/Trail/Almosthuman.png",
-      "/Trail/Spiritica.png",
-      "/Trail/FrenchCowboy.png",
-      "/Trail/zoologist.png",
-      "/Trail/Art%20Brut.png",
-      "/Trail/FLORAMARA-LOGO.jpg",
-      "/Trail/nuit-vagabonde.png",
-    ];
+    const images = [...TRAIL_LOGO_URLS];
+    const trailImageCount = images.length;
+    if (!trailImageCount) return;
 
     const trailContainer = trailContainerRef.current;
     if (!trailContainer) return;

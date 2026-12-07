@@ -1,25 +1,16 @@
-const HERO_REVEAL_SESSION_KEY = "fortis-hero-reveal-seen";
+/** In-memory only — decorative; not persisted to browser storage. */
+let heroRevealPlayed = false;
 
 export const HERO_REVEAL_COMPLETE_EVENT = "fortis-hero-reveal-complete";
 
 export function hasHeroRevealPlayed() {
-  if (typeof window === "undefined") return false;
-
-  try {
-    return window.sessionStorage.getItem(HERO_REVEAL_SESSION_KEY) === "true";
-  } catch {
-    return false;
-  }
+  return heroRevealPlayed;
 }
 
 export function markHeroRevealPlayed() {
-  if (typeof window === "undefined") return;
+  heroRevealPlayed = true;
 
-  try {
-    window.sessionStorage.setItem(HERO_REVEAL_SESSION_KEY, "true");
-  } catch {
-    /* ignore */
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(HERO_REVEAL_COMPLETE_EVENT));
   }
-
-  window.dispatchEvent(new Event(HERO_REVEAL_COMPLETE_EVENT));
 }

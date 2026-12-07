@@ -1,10 +1,21 @@
-import { KOLEKCIJA_ITEMS } from "@/data/parfumi";
+import { JsonLd } from "@/components/seo/JsonLd";
+import {
+  CatalogUnavailableError,
+  listPublishedProducts,
+} from "@/lib/catalog/db";
 import { SITE_NAME } from "@/lib/site-brand";
 import { getSiteUrl, toAbsoluteUrl } from "@/lib/site";
 
-export function KolekcijaJsonLd() {
+export async function KolekcijaJsonLd() {
   const base = getSiteUrl();
   const collectionUrl = `${base}/kolekcija`;
+
+  let products: Awaited<ReturnType<typeof listPublishedProducts>> = [];
+  try {
+    products = await listPublishedProducts();
+  } catch (err) {
+    if (!(err instanceof CatalogUnavailableError)) throw err;
+  }
 
   const data = {
     "@context": "https://schema.org",
@@ -15,7 +26,7 @@ export function KolekcijaJsonLd() {
         url: collectionUrl,
         name: `Kolekcija | ${SITE_NAME}`,
         description:
-          "Kolekcija nišnih parfumov v Fortis Niche Atelier, Ljubljana. Prebrskaj znamke in dišave.",
+          "Kolekcija nišnih parfumov v Fortis Niche Atelier v Ljubljani. Prebrskaj znamke in dišave.",
         isPartOf: { "@type": "WebSite", url: base, name: SITE_NAME },
         mainEntity: {
           "@id": `${collectionUrl}#itemlist`,
@@ -24,26 +35,23 @@ export function KolekcijaJsonLd() {
       {
         "@type": "ItemList",
         "@id": `${collectionUrl}#itemlist`,
-        numberOfItems: KOLEKCIJA_ITEMS.length,
-        itemListElement: KOLEKCIJA_ITEMS.map((item, index) => ({
+        numberOfItems: products.length,
+        itemListElement: products.map((item, index) => ({
           "@type": "ListItem",
           position: index + 1,
+          url: `${base}/parfum/${item.slug}`,
+          name: item.name,
           item: {
             "@type": "Product",
             name: item.name,
             url: `${base}/parfum/${item.slug}`,
             image: toAbsoluteUrl(item.imageSrc),
-            brand: { "@type": "Brand", name: item.brand },
+            brand: { "@type": "Brand", name: item.brandName },
           },
         })),
       },
     ],
   };
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
-    />
-  );
+  return <JsonLd data={data} />;
 }

@@ -4,119 +4,181 @@ import { SplitText } from "gsap/SplitText";
 import Lenis from "lenis";
 import { setupMarqueeAnimation } from "./marqueeAnimation";
 
-export function setupCardAnimations() {
+/**
+ * Brand showcase pin/reveal animations.
+ * Returns Lenis + a disposer that reverts SplitText/ScrollTrigger (needed for
+ * React Strict Mode remounts — otherwise chars nest and titles break).
+ */
+export function setupCardAnimations(): {
+  lenis: Lenis;
+  dispose: () => void;
+} {
   gsap.registerPlugin(SplitText, ScrollTrigger);
 
   const lenis = new Lenis();
-  lenis.on("scroll", ScrollTrigger.update);
-  gsap.ticker.add((time) => lenis.raf(time * 1000));
+  const onLenisScroll = () => ScrollTrigger.update();
+  lenis.on("scroll", onLenisScroll);
+  const tickerFn = (time: number) => lenis.raf(time * 1000);
+  gsap.ticker.add(tickerFn);
   gsap.ticker.lagSmoothing(0);
   if (typeof window !== "undefined") {
-    (window as any).__fortisLenis = lenis;
+    (window as unknown as { __fortisLenis?: Lenis | null }).__fortisLenis =
+      lenis;
   }
 
-  const cards = gsap.utils.toArray(".card");
-  const introCard = cards[0] as HTMLElement;
+  const splitInstances: SplitText[] = [];
+  const triggers: ScrollTrigger[] = [];
+  let marqueeTl: gsap.core.Timeline | null = null;
+  let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 
-  if (!introCard) return lenis;
+  const cards = gsap.utils.toArray<HTMLElement>(".cards > .card");
+  const introCard = cards[0];
 
-  const titles = gsap.utils.toArray(".card-title h1");
+  if (!introCard) {
+    return {
+      lenis,
+      dispose: () => {
+        gsap.ticker.remove(tickerFn);
+        lenis.off("scroll", onLenisScroll);
+        lenis.destroy();
+        if (typeof window !== "undefined") {
+          (
+            window as unknown as { __fortisLenis?: Lenis | null }
+          ).__fortisLenis = null;
+        }
+      },
+    };
+  }
+
+  const titles = gsap.utils.toArray<HTMLElement>(".cards .card-title h1");
   titles.forEach((title) => {
-    const split = new SplitText(title as HTMLElement, {
+    // Flatten nested React spans (e.g. titleLine2) so SplitText gets plain text.
+    title.textContent = title.textContent?.replace(/\s+/g, " ").trim() ?? "";
+    const split = new SplitText(title, {
       type: "chars",
       charsClass: "char",
       tag: "div",
     });
+    splitInstances.push(split);
     split.chars.forEach((char) => {
       if (char instanceof HTMLElement) {
-        char.innerHTML = `<span>${char.textContent}</span>`;
+        char.innerHTML = `<span>${char.textContent ?? ""}</span>`;
       }
     });
   });
 
-  const cardImgWrapper = introCard.querySelector(".card-img") as HTMLElement;
-  const cardImg = introCard.querySelector(".card-img img") as HTMLElement;
-  gsap.set(cardImgWrapper, { scale: 0.5, borderRadius: "400px" });
-  gsap.set(cardImg, { scale: 1.5 });
+  const cardImgWrapper = introCard.querySelector(".card-img") as HTMLElement | null;
+  const cardImg = introCard.querySelector(".card-img img") as HTMLElement | null;
+  if (cardImgWrapper) gsap.set(cardImgWrapper, { scale: 0.5, borderRadius: "400px" });
+  if (cardImg) gsap.set(cardImg, { scale: 1.5 });
 
-  function animateContentIn(titleChars: any, description: HTMLElement | null) {
+  function animateContentIn(
+    titleChars: NodeListOf<Element> | Element[],
+    description: HTMLElement | null
+  ) {
     gsap.to(titleChars, { x: "0%", duration: 0.75, ease: "power4.out" });
-    gsap.to(description, {
-      x: 0,
-      opacity: 1,
-      duration: 0.75,
-      delay: 0.1,
-      ease: "power4.out",
-    });
-  }
-
-  function animateContentOut(titleChars: any, description: HTMLElement | null) {
-    gsap.to(titleChars, { x: "100%", duration: 0.5, ease: "power4.out" });
-    gsap.to(description, {
-      x: "40px",
-      opacity: 0,
-      duration: 0.5,
-      ease: "power4.out",
-    });
-  }
-
-  const marquee = introCard.querySelector(".card-marquee .marquee") as HTMLElement;
-  const titleChars = introCard.querySelectorAll(".char span");
-  const description = introCard.querySelector(".card-description") as HTMLElement;
-
-  ScrollTrigger.create({
-    trigger: introCard,
-    start: "top top",
-    end: "+=300vh",
-    onUpdate: (self) => {
-      const progress = self.progress;
-      const imgScale = 0.5 + progress * 0.5;
-      const borderRadius = 400 - progress * 375;
-      const innerImgScale = 1.5 - progress * 0.5;
-
-      gsap.set(cardImgWrapper, {
-        scale: imgScale,
-        borderRadius: borderRadius + "px",
+    if (description) {
+      gsap.to(description, {
+        x: 0,
+        opacity: 1,
+        duration: 0.75,
+        delay: 0.1,
+        ease: "power4.out",
       });
-      gsap.set(cardImg, { scale: innerImgScale });
+    }
+  }
 
-      if (imgScale >= 0.5 && imgScale <= 0.75) {
-        const fadeProgress = (imgScale - 0.5) / (0.75 - 0.5);
-        gsap.set(marquee, { opacity: 1 - fadeProgress });
-      } else if (imgScale < 0.5) {
-        gsap.set(marquee, { opacity: 1 });
-      } else if (imgScale > 0.75) {
-        gsap.set(marquee, { opacity: 0 });
-      }
+  function animateContentOut(
+    titleChars: NodeListOf<Element> | Element[],
+    description: HTMLElement | null
+  ) {
+    gsap.to(titleChars, { x: "100%", duration: 0.5, ease: "power4.out" });
+    if (description) {
+      gsap.to(description, {
+        x: "40px",
+        opacity: 0,
+        duration: 0.5,
+        ease: "power4.out",
+      });
+    }
+  }
 
-      if (progress >= 1 && !(introCard as any).contentRevealed) {
-        (introCard as any).contentRevealed = true;
-        animateContentIn(titleChars, description);
-      }
-      if (progress < 1 && (introCard as any).contentRevealed) {
-        (introCard as any).contentRevealed = false;
-        animateContentOut(titleChars, description);
-      }
-    },
-  });
+  const marquee = introCard.querySelector(
+    ".card-marquee .marquee"
+  ) as HTMLElement | null;
+  const titleChars = introCard.querySelectorAll(".char span");
+  const description = introCard.querySelector(
+    ".card-description"
+  ) as HTMLElement | null;
+
+  triggers.push(
+    ScrollTrigger.create({
+      trigger: introCard,
+      start: "top top",
+      end: "+=300vh",
+      onUpdate: (self) => {
+        const progress = self.progress;
+        const imgScale = 0.5 + progress * 0.5;
+        const borderRadius = 400 - progress * 375;
+        const innerImgScale = 1.5 - progress * 0.5;
+
+        if (cardImgWrapper) {
+          gsap.set(cardImgWrapper, {
+            scale: imgScale,
+            borderRadius: `${borderRadius}px`,
+          });
+        }
+        if (cardImg) gsap.set(cardImg, { scale: innerImgScale });
+
+        if (marquee) {
+          if (imgScale >= 0.5 && imgScale <= 0.75) {
+            const fadeProgress = (imgScale - 0.5) / (0.75 - 0.5);
+            gsap.set(marquee, { opacity: 1 - fadeProgress });
+          } else if (imgScale < 0.5) {
+            gsap.set(marquee, { opacity: 1 });
+          } else if (imgScale > 0.75) {
+            gsap.set(marquee, { opacity: 0 });
+          }
+        }
+
+        if (progress >= 1 && !(introCard as HTMLElement & { contentRevealed?: boolean }).contentRevealed) {
+          (introCard as HTMLElement & { contentRevealed?: boolean }).contentRevealed =
+            true;
+          animateContentIn(titleChars, description);
+        }
+        if (
+          progress < 1 &&
+          (introCard as HTMLElement & { contentRevealed?: boolean }).contentRevealed
+        ) {
+          (introCard as HTMLElement & { contentRevealed?: boolean }).contentRevealed =
+            false;
+          animateContentOut(titleChars, description);
+        }
+      },
+    })
+  );
 
   cards.forEach((card, index) => {
     const isLastCard = index === cards.length - 1;
-    ScrollTrigger.create({
-      trigger: card as HTMLElement,
-      start: "top top",
-      end: isLastCard ? "+=100vh" : "top top",
-      endTrigger: isLastCard ? null : (cards[cards.length - 1] as HTMLElement),
-      pin: true,
-      pinSpacing: isLastCard,
-    });
+    triggers.push(
+      ScrollTrigger.create({
+        trigger: card,
+        start: "top top",
+        end: isLastCard ? "+=100vh" : "top top",
+        endTrigger: isLastCard ? undefined : cards[cards.length - 1],
+        pin: true,
+        pinSpacing: isLastCard,
+      })
+    );
   });
 
   cards.forEach((card, index) => {
-    if (index < cards.length - 1) {
-      const cardWrapper = (card as HTMLElement).querySelector(".card-wrapper") as HTMLElement;
+    if (index >= cards.length - 1) return;
+    const cardWrapper = card.querySelector(".card-wrapper") as HTMLElement | null;
+    if (!cardWrapper) return;
+    triggers.push(
       ScrollTrigger.create({
-        trigger: cards[index + 1] as HTMLElement,
+        trigger: cards[index + 1],
         start: "top bottom",
         end: "top top",
         onUpdate: (self) => {
@@ -126,42 +188,72 @@ export function setupCardAnimations() {
             opacity: 1 - progress,
           });
         },
-      });
-    }
-  });
-
-  cards.forEach((card, index) => {
-    if (index > 0) {
-      const cardImg = (card as HTMLElement).querySelector(".card-img img") as HTMLElement;
-      const imgContainer = (card as HTMLElement).querySelector(".card-img") as HTMLElement;
-      ScrollTrigger.create({
-        trigger: card as HTMLElement,
-        start: "top bottom",
-        end: "top top",
-        onUpdate: (self) => {
-          const progress = self.progress;
-          gsap.set(cardImg, { scale: 2 - progress });
-          gsap.set(imgContainer, { borderRadius: 150 - progress * 125 + "px" });
-        },
-      });
-    }
+      })
+    );
   });
 
   cards.forEach((card, index) => {
     if (index === 0) return;
-
-    const cardDescription = (card as HTMLElement).querySelector(".card-description") as HTMLElement;
-    const cardTitleChars = (card as HTMLElement).querySelectorAll(".char span");
-
-    ScrollTrigger.create({
-      trigger: card as HTMLElement,
-      start: "top top",
-      onEnter: () => animateContentIn(cardTitleChars, cardDescription),
-      onLeaveBack: () => animateContentOut(cardTitleChars, cardDescription),
-    });
+    const nextImg = card.querySelector(".card-img img") as HTMLElement | null;
+    const imgContainer = card.querySelector(".card-img") as HTMLElement | null;
+    triggers.push(
+      ScrollTrigger.create({
+        trigger: card,
+        start: "top bottom",
+        end: "top top",
+        onUpdate: (self) => {
+          const progress = self.progress;
+          if (nextImg) gsap.set(nextImg, { scale: 2 - progress });
+          if (imgContainer) {
+            gsap.set(imgContainer, {
+              borderRadius: `${150 - progress * 125}px`,
+            });
+          }
+        },
+      })
+    );
   });
 
-  setupMarqueeAnimation();
+  cards.forEach((card, index) => {
+    if (index === 0) return;
+    const cardDescription = card.querySelector(
+      ".card-description"
+    ) as HTMLElement | null;
+    const cardTitleChars = card.querySelectorAll(".char span");
+    triggers.push(
+      ScrollTrigger.create({
+        trigger: card,
+        start: "top top",
+        onEnter: () => animateContentIn(cardTitleChars, cardDescription),
+        onLeaveBack: () => animateContentOut(cardTitleChars, cardDescription),
+      })
+    );
+  });
 
-  return lenis;
+  marqueeTl = setupMarqueeAnimation();
+
+  const refresh = () => ScrollTrigger.refresh();
+  refreshTimer = setTimeout(refresh, 250);
+  window.addEventListener("load", refresh);
+  window.addEventListener("resize", refresh);
+
+  const dispose = () => {
+    if (refreshTimer) clearTimeout(refreshTimer);
+    window.removeEventListener("load", refresh);
+    window.removeEventListener("resize", refresh);
+
+    triggers.forEach((t) => t.kill());
+    marqueeTl?.kill();
+    splitInstances.forEach((s) => s.revert());
+
+    gsap.ticker.remove(tickerFn);
+    lenis.off("scroll", onLenisScroll);
+    lenis.destroy();
+    if (typeof window !== "undefined") {
+      (window as unknown as { __fortisLenis?: Lenis | null }).__fortisLenis =
+        null;
+    }
+  };
+
+  return { lenis, dispose };
 }

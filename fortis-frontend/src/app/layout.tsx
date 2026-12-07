@@ -2,13 +2,18 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Inter, Libre_Baskerville } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
+import { AddToCartFeedbackProvider } from "@/components/cart/AddToCartFeedback";
+import { CartDrawer } from "@/components/cart/CartDrawer";
+import { CartProvider } from "@/components/cart/CartProvider";
+import { CatalogProvider } from "@/components/catalog/CatalogProvider";
+import { AuthRecoveryBridge } from "@/components/auth/AuthRecoveryBridge";
 import { CookieConsent } from "@/components/cookie-consent/CookieConsent";
 import { Navbar } from "@/components/navbar/Navbar";
 import { SiteJsonLd } from "@/components/seo/SiteJsonLd";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site-brand";
-import { getMetadataBase } from "@/lib/site";
+import { getMetadataBase, isSearchIndexableDeployment } from "@/lib/site";
 
-const FAVICON_IMAGE = "/fortis-favicon.webp";
+const FAVICON_IMAGE = "/fortis-favicon.png";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -40,6 +45,10 @@ export const metadata: Metadata = {
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
+  // Storefront is not a PWA — only /admin/ ships a web manifest + SW.
+  appleWebApp: {
+    capable: false,
+  },
   keywords: [
     "Fortis",
     "nišna parfumerija",
@@ -54,23 +63,31 @@ export const metadata: Metadata = {
   publisher: SITE_NAME,
   category: "perfume",
   icons: {
-    icon: [{ url: FAVICON_IMAGE, sizes: "256x256", type: "image/webp" }],
-    apple: [{ url: FAVICON_IMAGE, sizes: "256x256", type: "image/webp" }],
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-16.png", sizes: "16x16", type: "image/png" },
+      { url: FAVICON_IMAGE, sizes: "256x256", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    shortcut: FAVICON_IMAGE,
   },
   verification: {
     google: "wdfYRNTPeFt3kF60B7EzfC973OBpScNVlR9IDkDnaGU",
   },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-      "max-video-preview": -1,
-    },
-  },
+  robots: isSearchIndexableDeployment()
+    ? {
+        index: true,
+        follow: true,
+        googleBot: {
+          index: true,
+          follow: true,
+          "max-image-preview": "large",
+          "max-snippet": -1,
+          "max-video-preview": -1,
+        },
+      }
+    : { index: false, follow: false },
   openGraph: {
     type: "website",
     locale: "sl_SI",
@@ -112,9 +129,17 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} ${libreBaskerville.variable} antialiased`}
       >
         <SiteJsonLd />
-        <Navbar />
-        {children}
-        <CookieConsent />
+        <AuthRecoveryBridge />
+        <CatalogProvider>
+          <CartProvider>
+            <AddToCartFeedbackProvider>
+              <Navbar />
+              {children}
+              <CartDrawer />
+              <CookieConsent />
+            </AddToCartFeedbackProvider>
+          </CartProvider>
+        </CatalogProvider>
         <Analytics />
       </body>
     </html>

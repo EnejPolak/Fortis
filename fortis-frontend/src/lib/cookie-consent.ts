@@ -30,3 +30,42 @@ export function clearMarketingConsent() {
     /* ignore */
   }
 }
+
+/**
+ * Stop further Meta Pixel tracking after withdrawal: clear first-party
+ * cookies, remove injected scripts, and neutralize fbq so later calls no-op.
+ */
+export function clearMetaPixelCookies() {
+  if (typeof document === "undefined") return;
+  const names = ["_fbp", "_fbc"];
+  const hosts = [
+    window.location.hostname,
+    `.${window.location.hostname}`,
+    window.location.hostname.replace(/^www\./, ""),
+    `.${window.location.hostname.replace(/^www\./, "")}`,
+  ];
+  for (const name of names) {
+    for (const domain of hosts) {
+      document.cookie = `${name}=; Max-Age=0; path=/; domain=${domain}`;
+    }
+    document.cookie = `${name}=; Max-Age=0; path=/`;
+  }
+
+  const scripts = document.querySelectorAll(
+    'script[src*="connect.facebook.net"], script#facebook-pixel'
+  );
+  scripts.forEach((el) => el.remove());
+
+  const noop = function noopFbq() {
+    /* consent withdrawn */
+  } as typeof window.fbq & { callMethod?: unknown; queue?: unknown[]; loaded?: boolean; version?: string };
+  noop.queue = [];
+  noop.loaded = true;
+  noop.version = "2.0";
+  window.fbq = noop;
+  try {
+    delete (window as Window & { _fbq?: unknown })._fbq;
+  } catch {
+    /* ignore */
+  }
+}

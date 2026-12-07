@@ -1,15 +1,27 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { HeroReveal } from "@/components/hero/HeroReveal";
-import { NewsletterSignup } from "@/components/newsletter/NewsletterSignup";
-
-export const metadata: Metadata = {
-  alternates: { canonical: "/" },
-};
+import { HomepageBestsellers } from "@/components/home/HomepageBestsellers";
 import { OurPartners } from "@/components/partners/OurPartners";
 import { Introduction } from "@/components/introduction/Introduction";
-import { PerfumesBrands } from "@/components/perfumesbrands/PerfumesBrands";
+import { HomepageBrandShowcases } from "@/components/home/HomepageBrandShowcases";
 import { Footer } from "@/components/footer/Footer";
+
+export const metadata: Metadata = {
+  title: {
+    absolute: "Fortis Niche Atelier | Nišna parfumerija Ljubljana",
+  },
+  description:
+    "Fortis Niche Atelier — nišna parfumerija v Ljubljani. Izbrane znamke, osebno svetovanje, osebni prevzem in dostava po Sloveniji.",
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: "Fortis Niche Atelier | Nišna parfumerija Ljubljana",
+    description:
+      "Fortis Niche Atelier — nišna parfumerija v Ljubljani. Izbrane znamke, osebno svetovanje in dostava po Sloveniji.",
+    url: "/",
+    locale: "sl_SI",
+  },
+};
 
 export default function Home() {
   return (
@@ -18,10 +30,14 @@ export default function Home() {
         <Suspense fallback={<div style={{ minHeight: "100svh" }} />}>
           <HeroReveal />
         </Suspense>
+        <Suspense fallback={null}>
+          <HomepageBestsellers />
+        </Suspense>
         <Introduction />
-        <PerfumesBrands />
+        <Suspense fallback={null}>
+          <HomepageBrandShowcases />
+        </Suspense>
         <OurPartners />
-        <NewsletterSignup />
       </div>
       <Footer />
     </>

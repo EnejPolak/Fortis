@@ -1,12 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Link from "next/link";
 import Script from "next/script";
 import { usePathname } from "next/navigation";
 import {
   REOPEN_COOKIE_CONSENT_EVENT,
   clearMarketingConsent,
+  clearMetaPixelCookies,
   readMarketingConsent,
   writeMarketingConsent,
 } from "@/lib/cookie-consent";
@@ -40,6 +47,8 @@ declare global {
 export function CookieConsent() {
   const pathname = usePathname();
   const [consent, setConsent] = useState<UiConsent>("pending");
+  const [showSettings, setShowSettings] = useState(false);
+  const [marketingOn, setMarketingOn] = useState(false);
   const heroRevealComplete = useSyncExternalStore(
     subscribeToHeroRevealComplete,
     getHeroRevealCompleteSnapshot,
@@ -50,25 +59,53 @@ export function CookieConsent() {
 
   useEffect(() => {
     const stored = readMarketingConsent();
-    if (stored === "accepted") setConsent("accepted");
-    else if (stored === "declined") setConsent("declined");
+    if (stored === "accepted") {
+      setConsent("accepted");
+      setMarketingOn(true);
+    } else if (stored === "declined") {
+      setConsent("declined");
+      setMarketingOn(false);
+    }
   }, []);
 
-  const accept = useCallback(() => {
+  const acceptAll = useCallback(() => {
     writeMarketingConsent("accepted");
+    setMarketingOn(true);
     setConsent("accepted");
+    setShowSettings(false);
     skipNextPathPageView.current = true;
   }, []);
 
-  const decline = useCallback(() => {
+  const rejectNonEssential = useCallback(() => {
     writeMarketingConsent("declined");
+    setMarketingOn(false);
     setConsent("declined");
+    setShowSettings(false);
+    clearMetaPixelCookies();
   }, []);
+
+  const saveSettings = useCallback(() => {
+    if (marketingOn) {
+      writeMarketingConsent("accepted");
+      setConsent("accepted");
+      skipNextPathPageView.current = true;
+    } else {
+      writeMarketingConsent("declined");
+      setConsent("declined");
+      clearMetaPixelCookies();
+    }
+    setShowSettings(false);
+  }, [marketingOn]);
 
   const reopen = useCallback(() => {
+    const stored = readMarketingConsent();
+    setMarketingOn(stored === "accepted");
     clearMarketingConsent();
     setConsent("pending");
+    setShowSettings(true);
     skipNextPathPageView.current = true;
+    // Stop Pixel while the banner is open for a new choice.
+    clearMetaPixelCookies();
   }, []);
 
   useEffect(() => {
@@ -87,6 +124,8 @@ export function CookieConsent() {
       window.fbq("track", "PageView");
     }
   }, [pathname, consent]);
+
+  const panelOpen = consent === "pending" && canShowConsent;
 
   return (
     <>
@@ -107,7 +146,7 @@ export function CookieConsent() {
         </Script>
       ) : null}
 
-      {consent === "pending" && canShowConsent ? (
+      {panelOpen ? (
         <div
           className="cookie-consent-bar"
           role="dialog"
@@ -119,29 +158,79 @@ export function CookieConsent() {
               Piškotki in zasebnost
             </h2>
             <p id="cookie-consent-desc" className="cookie-consent-text">
-              Za merjenje učinkovitosti oglasov uporabljamo piškotke tretjih oseb
-              (Meta). Brez vaše privolitve teh ne naložimo. Več informacij najdete
-              v{" "}
-              <Link href="/privacy-policy" className="cookie-consent-link">
-                politiki zasebnosti
+              Nujni piškotki in lokalna shramba omogočajo košarico, prijavo in
+              varno plačilo. Za merjenje oglasov uporabljamo Meta Pixel — le z
+              vašim soglasjem. Več:{" "}
+              <Link href="/piskotki" className="cookie-consent-link">
+                piškotki
+              </Link>
+              {", "}
+              <Link href="/politika-zasebnosti" className="cookie-consent-link">
+                zasebnost
               </Link>
               .
             </p>
+
+            {showSettings ? (
+              <fieldset className="cookie-consent-settings">
+                <legend className="cookie-consent-settings-legend">
+                  Nastavitve
+                </legend>
+                <label className="cookie-consent-toggle">
+                  <input type="checkbox" checked disabled readOnly />
+                  <span>
+                    <strong>Nujno</strong> — košarica, prijava, blagajna,
+                    varnost (vedno vključeno)
+                  </span>
+                </label>
+                <label className="cookie-consent-toggle">
+                  <input
+                    type="checkbox"
+                    checked={marketingOn}
+                    onChange={(e) => setMarketingOn(e.target.checked)}
+                  />
+                  <span>
+                    <strong>Trženje</strong> — Meta Pixel za merjenje oglasov
+                    (privzeto izključeno)
+                  </span>
+                </label>
+              </fieldset>
+            ) : null}
+
             <div className="cookie-consent-actions">
-              <button
-                type="button"
-                className="cookie-consent-btn cookie-consent-btn-decline"
-                onClick={decline}
-              >
-                Zavrnem
-              </button>
-              <button
-                type="button"
-                className="cookie-consent-btn cookie-consent-btn-accept"
-                onClick={accept}
-              >
-                Sprejmem
-              </button>
+              {showSettings ? (
+                <button
+                  type="button"
+                  className="cookie-consent-btn cookie-consent-btn-accept"
+                  onClick={saveSettings}
+                >
+                  Shrani nastavitve
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="cookie-consent-btn cookie-consent-btn-accept"
+                    onClick={acceptAll}
+                  >
+                    Sprejmi vse
+                  </button>
+                  <button
+                    type="button"
+                    className="cookie-consent-btn cookie-consent-btn-decline"
+                    onClick={rejectNonEssential}
+                  >
+                    Zavrni nenujne
+                  </button>
+                  <button
+                    type="button"
+                    className="cookie-consent-btn"
+                    onClick={() => setShowSettings(true)}
+                  >
+                    Nastavitve
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>

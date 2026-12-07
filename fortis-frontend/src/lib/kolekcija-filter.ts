@@ -1,5 +1,3 @@
-import { getKolekcijaBrandMeta } from "@/data/kolekcija-brands";
-import { getParfumScentFamilies } from "@/data/parfum-families";
 import { isScentFamilySlug, type ScentFamilySlug } from "@/data/scent-families";
 import type { KolekcijaItem } from "@/data/parfumi";
 
@@ -9,7 +7,7 @@ export type KolekcijaFilterState = {
 };
 
 export type BrandFilterOption = {
-  /** Stable URL / filter slug */
+  /** Canonical brands.slug (also used in ?brand= URLs) */
   slug: string;
   /** Exact `KolekcijaItem.brand` value */
   brandKey: string;
@@ -25,8 +23,29 @@ export function brandToFilterSlug(brand: string): string {
     .replace(/^-|-$/g, "");
 }
 
-export function brandFilterLabel(brand: string): string {
-  const display = getKolekcijaBrandMeta(brand).displayName;
+/**
+ * Canonical brand landing (indexable). Collection `?brand=` filters stay as
+ * interactive UX but are noindex’d — use this for crawlable brand links.
+ */
+export function buildKolekcijaBrandHref(brandSlug: string): string {
+  const slug = brandSlug.trim();
+  if (!slug) return "/kolekcija";
+  return `/znamka/${encodeURIComponent(slug)}`;
+}
+
+function itemMatchesBrandFilter(
+  item: KolekcijaItem,
+  brandFilters: string[]
+): boolean {
+  if (brandFilters.length === 0) return true;
+  return brandFilters.some(
+    (filter) =>
+      filter === item.brandSlug || filter === brandToFilterSlug(item.brand)
+  );
+}
+
+export function brandFilterLabel(brand: string, displayName?: string): string {
+  const display = displayName ?? brand.toUpperCase();
   return display
     .toLowerCase()
     .split(/\s+/)
@@ -34,17 +53,21 @@ export function brandFilterLabel(brand: string): string {
     .join(" ");
 }
 
-export function getBrandFilterOptions(items: KolekcijaItem[]): BrandFilterOption[] {
+export function getBrandFilterOptions(
+  items: KolekcijaItem[],
+  displayNameByBrand?: Map<string, string>
+): BrandFilterOption[] {
   const seen = new Set<string>();
   const options: BrandFilterOption[] = [];
 
   for (const item of items) {
-    if (seen.has(item.brand)) continue;
-    seen.add(item.brand);
+    const slug = item.brandSlug || brandToFilterSlug(item.brand);
+    if (seen.has(slug)) continue;
+    seen.add(slug);
     options.push({
-      slug: brandToFilterSlug(item.brand),
+      slug,
       brandKey: item.brand,
-      label: brandFilterLabel(item.brand),
+      label: brandFilterLabel(item.brand, displayNameByBrand?.get(item.brand)),
     });
   }
 
@@ -52,7 +75,7 @@ export function getBrandFilterOptions(items: KolekcijaItem[]): BrandFilterOption
 }
 
 export function getItemScentFamilies(item: KolekcijaItem): ScentFamilySlug[] {
-  return item.families?.length ? item.families : getParfumScentFamilies(item.slug);
+  return (item.families ?? []).filter(isScentFamilySlug);
 }
 
 export function filterKolekcijaItems(
@@ -62,8 +85,7 @@ export function filterKolekcijaItems(
   const { brands, families } = filters;
 
   return items.filter((item) => {
-    const brandMatch =
-      brands.length === 0 || brands.includes(brandToFilterSlug(item.brand));
+    const brandMatch = itemMatchesBrandFilter(item, brands);
 
     const itemFamilies = getItemScentFamilies(item);
     const familyMatch =
@@ -84,11 +106,12 @@ export function isFiltersEmpty(filters: KolekcijaFilterState): boolean {
 export function parseKolekcijaFiltersFromSearchParams(
   params: URLSearchParams
 ): KolekcijaFilterState {
-  const brands = params
-    .get("brand")
-    ?.split(",")
-    .map((s) => s.trim())
-    .filter(Boolean) ?? [];
+  const brands =
+    params
+      .get("brand")
+      ?.split(",")
+      .map((s) => s.trim())
+      .filter(Boolean) ?? [];
 
   const familiesRaw =
     params
@@ -102,7 +125,9 @@ export function parseKolekcijaFiltersFromSearchParams(
   return { brands, families };
 }
 
-export function buildKolekcijaFilterSearchParams(filters: KolekcijaFilterState): string {
+export function buildKolekcijaFilterSearchParams(
+  filters: KolekcijaFilterState
+): string {
   const params = new URLSearchParams();
 
   if (filters.brands.length > 0) {
