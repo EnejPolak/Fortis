@@ -1,9 +1,15 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { formatEurFromCents } from "@/lib/commerce/money";
+
+function parseNonNegInt(raw: string): number | null {
+  if (!/^\d+$/.test(raw.trim())) return null;
+  const n = Number.parseInt(raw, 10);
+  return Number.isInteger(n) && n >= 0 ? n : null;
+}
 
 export function AdminStockForm({
   variantId,
@@ -39,6 +45,11 @@ export function AdminStockForm({
   onClose: () => void;
 }) {
   const router = useRouter();
+  const titleId = useId();
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  const [baselineStock, setBaselineStock] = useState(initialStock);
+  const [baselineReserved, setBaselineReserved] = useState(reserved);
   const [stock, setStock] = useState(String(initialStock));
   const [active, setActive] = useState(initialActive);
   const [sku, setSku] = useState(initialSku);
@@ -50,13 +61,16 @@ export function AdminStockForm({
       ? String(initialShippingWeightGrams)
       : ""
   );
-  const [reason, setReason] = useState("");
+  const [note, setNote] = useState("");
+  const [advancedTouched, setAdvancedTouched] = useState(false);
   const [pending, setPending] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
+    setBaselineStock(initialStock);
+    setBaselineReserved(reserved);
     setStock(String(initialStock));
     setActive(initialActive);
     setSku(initialSku);
@@ -70,12 +84,16 @@ export function AdminStockForm({
         ? String(initialShippingWeightGrams)
         : ""
     );
-    setReason("");
+    setNote("");
+    setAdvancedTouched(false);
     setMsg(null);
     setError(null);
+    // Focus close control for accessibility when the drawer opens.
+    requestAnimationFrame(() => closeRef.current?.focus());
   }, [
     open,
     initialStock,
+    reserved,
     initialActive,
     initialSku,
     initialOverrideCents,
@@ -96,53 +114,95 @@ export function AdminStockForm({
     };
   }, [open, onClose, pending]);
 
-  if (!open) return null;
+  const stockQty = parseNonNegInt(stock);
+  const physical = baselineStock + baselineReserved;
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (pending) return;
-    setPending(true);
-    setMsg(null);
-    setError(null);
-
-    const stockQty = Number.parseInt(stock, 10);
-    if (!Number.isInteger(stockQty) || stockQty < 0) {
-      setError("Količina mora biti nenegativno celo število.");
-      setPending(false);
-      return;
-    }
-
-    if (!reason.trim()) {
-      setError("Vnesite razlog prilagoditve.");
-      setPending(false);
-      return;
-    }
-
+  const advancedDirty = useMemo(() => {
+    if (!advancedTouched) return false;
     const override =
       overrideEur.trim() === ""
         ? null
         : Math.round(Number.parseFloat(overrideEur.replace(",", ".")) * 100);
+    const weightRaw = shippingWeight.trim();
+    const weight =
+      weightRaw === "" ? null : Number.parseInt(weightRaw, 10);
+    return (
+      active !== initialActive ||
+      (sku.trim() || "") !== (initialSku || "") ||
+      override !== initialOverrideCents ||
+      weight !== (initialShippingWeightGrams ?? null) ||
+      note.trim() !== ""
+    );
+  }, [
+    advancedTouched,
+    active,
+    initialActive,
+    sku,
+    initialSku,
+    overrideEur,
+    initialOverrideCents,
+    shippingWeight,
+    initialShippingWeightGrams,
+    note,
+  ]);
 
-    if (
-      overrideEur.trim() !== "" &&
-      (override == null || !Number.isFinite(override) || override < 0)
-    ) {
-      setError("Cena ni veljavna.");
-      setPending(false);
-      return;
+  const stockDirty =
+    stockQty != null && stockQty !== baselineStock;
+
+  const canSave =
+    !pending &&
+    stockQty != null &&
+    (stockDirty || (advancedTouched && advancedDirty));
+
+  if (!open) return null;
+
+  function bump(delta: number) {
+    if (pending) return;
+    setMsg(null);
+    setError(null);
+    setStock((prev) => {
+      const current = parseNonNegInt(prev) ?? 0;
+      return String(Math.max(0, current + delta));
+    });
+  }
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (pending || !canSave || stockQty == null) return;
+    setPending(true);
+    setMsg(null);
+    setError(null);
+
+    let override: number | null = null;
+    if (advancedTouched) {
+      override =
+        overrideEur.trim() === ""
+          ? null
+          : Math.round(Number.parseFloat(overrideEur.replace(",", ".")) * 100);
+      if (
+        overrideEur.trim() !== "" &&
+        (override == null || !Number.isFinite(override) || override < 0)
+      ) {
+        setError("Cena ni veljavna.");
+        setPending(false);
+        return;
+      }
     }
 
-    const weightRaw = shippingWeight.trim();
-    const shippingWeightGrams =
-      weightRaw === "" ? null : Number.parseInt(weightRaw, 10);
-    if (
-      weightRaw !== "" &&
-      (!Number.isInteger(shippingWeightGrams) ||
-        (shippingWeightGrams as number) <= 0)
-    ) {
-      setError("Teža za pošiljanje mora biti pozitivno celo število (g).");
-      setPending(false);
-      return;
+    let shippingWeightGrams: number | null | undefined = undefined;
+    if (advancedTouched) {
+      const weightRaw = shippingWeight.trim();
+      shippingWeightGrams =
+        weightRaw === "" ? null : Number.parseInt(weightRaw, 10);
+      if (
+        weightRaw !== "" &&
+        (!Number.isInteger(shippingWeightGrams) ||
+          (shippingWeightGrams as number) <= 0)
+      ) {
+        setError("Teža za pošiljanje mora biti pozitivno celo število (g).");
+        setPending(false);
+        return;
+      }
     }
 
     try {
@@ -153,29 +213,58 @@ export function AdminStockForm({
           variantId,
           slug,
           stockQuantity: stockQty,
-          isActive: active,
-          sku: sku.trim() || null,
-          unitCents: Number.isFinite(override as number) ? override : null,
-          shippingWeightGrams,
-          catalogueCents,
-          note: reason.trim(),
+          expectedAvailable: baselineStock,
+          note: note.trim() || null,
+          updateAdvanced: advancedTouched && advancedDirty,
+          ...(advancedTouched && advancedDirty
+            ? {
+                isActive: active,
+                sku: sku.trim() || null,
+                unitCents: Number.isFinite(override as number)
+                  ? override
+                  : null,
+                shippingWeightGrams,
+                catalogueCents,
+              }
+            : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error ?? "Shranjevanje ni uspelo.");
+        if (data.code === "STALE_STOCK" && typeof data.available === "number") {
+          setBaselineStock(data.available);
+          setBaselineReserved(
+            typeof data.reserved === "number" ? data.reserved : baselineReserved
+          );
+          setStock(String(data.available));
+          setError(
+            data.error ??
+              "Zaloga se je medtem spremenila. Preglejte vrednosti in shranite znova."
+          );
+        } else {
+          setError(data.error ?? "Shranjevanje ni uspelo.");
+        }
         setPending(false);
         return;
       }
+
+      const nextAvailable =
+        typeof data.available === "number" ? data.available : stockQty;
+      const nextReserved =
+        typeof data.reserved === "number" ? data.reserved : baselineReserved;
+      setBaselineStock(nextAvailable);
+      setBaselineReserved(nextReserved);
+      setStock(String(nextAvailable));
+      setNote("");
+      setAdvancedTouched(false);
       setMsg(
         exists
-          ? `Posodobljeno · na voljo ${data.available ?? stockQty}`
-          : `Ustvarjeno · na voljo ${data.available ?? stockQty}`
+          ? `Shranjeno. Na voljo za prodajo: ${nextAvailable}.`
+          : `Ustvarjeno. Na voljo za prodajo: ${nextAvailable}.`
       );
       router.refresh();
-      setTimeout(() => onClose(), 450);
     } catch {
-      setError("Omrežna napaka.");
+      setError("Omrežna napaka. Preverite povezavo in poskusite znova.");
     }
     setPending(false);
   }
@@ -192,11 +281,11 @@ export function AdminStockForm({
         className="admin-panel"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="admin-stock-title"
+        aria-labelledby={titleId}
       >
         <div className="admin-panel-header">
           <div>
-            <h2 className="admin-panel-title" id="admin-stock-title">
+            <h2 className="admin-panel-title" id={titleId}>
               Uredi zalogo
             </h2>
             <p className="admin-muted" style={{ marginTop: "0.35rem" }}>
@@ -204,6 +293,7 @@ export function AdminStockForm({
             </p>
           </div>
           <button
+            ref={closeRef}
             type="button"
             className="admin-panel-close"
             aria-label="Zapri"
@@ -213,123 +303,153 @@ export function AdminStockForm({
           </button>
         </div>
 
-        <form onSubmit={onSubmit} style={{ display: "grid", gap: "1rem" }}>
-          <div className="admin-status-card">
-            <span>Trenutno</span>
-            <strong className="admin-num">
-              Na voljo {initialStock}
-              {reserved > 0 ? ` · rezervirano ${reserved}` : ""}
-            </strong>
-            <span className="admin-muted">
-              Katalog {formatEurFromCents(catalogueCents)}
-              {initialOverrideCents != null
-                ? ` · trgovina ${formatEurFromCents(initialOverrideCents)}`
-                : ""}
-            </span>
-          </div>
+        <form onSubmit={onSubmit} className="admin-panel-form">
+          <div className="admin-panel-scroll">
+            {error ? (
+              <p className="admin-banner admin-banner--error">{error}</p>
+            ) : null}
+            {msg ? <p className="admin-banner admin-banner--ok">{msg}</p> : null}
 
-          {error ? (
-            <p className="admin-banner admin-banner--error">{error}</p>
-          ) : null}
-          {msg ? <p className="admin-banner admin-banner--ok">{msg}</p> : null}
-
-          <label className="admin-field">
-            <span className="admin-label">Nova razpoložljiva količina</span>
-            <input
-              className="admin-input admin-num"
-              type="number"
-              min={0}
-              step={1}
-              inputMode="numeric"
-              value={stock}
-              onChange={(e) => setStock(e.target.value)}
-              required
-            />
-            <span className="admin-helper">
-              Ne vključuje aktivnih rezervacij
-              {reserved > 0 ? ` (${reserved})` : ""}.
-            </span>
-          </label>
-
-          <label className="admin-field">
-            <span className="admin-label">Razlog prilagoditve</span>
-            <input
-              className="admin-input"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="npr. prevzem, inventura, poškodba"
-              required
-            />
-          </label>
-
-          <div
-            style={{
-              borderTop: "1px solid var(--admin-border)",
-              paddingTop: "1rem",
-              display: "grid",
-              gap: "1rem",
-            }}
-          >
-            <p className="admin-muted" style={{ margin: 0 }}>
-              Dodatno
-            </p>
             <label className="admin-field">
-              <span className="admin-label">SKU</span>
-              <input
-                className="admin-input"
-                value={sku}
-                onChange={(e) => setSku(e.target.value)}
-              />
-            </label>
-            <label className="admin-field">
-              <span className="admin-label">Cena trgovine (€)</span>
-              <input
-                className="admin-input admin-num"
-                value={overrideEur}
-                onChange={(e) => setOverrideEur(e.target.value)}
-                placeholder={(catalogueCents / 100).toFixed(2)}
-              />
-              <span className="admin-helper">
-                Prazno = katalog. Če je nastavljena, velja v trgovini.
+              <span className="admin-label">Na voljo za prodajo</span>
+              <div className="admin-qty-stepper">
+                <button
+                  type="button"
+                  className="admin-qty-btn"
+                  aria-label="Zmanjšaj za 1"
+                  disabled={pending || (stockQty ?? 0) <= 0}
+                  onClick={() => bump(-1)}
+                >
+                  −
+                </button>
+                <input
+                  className="admin-input admin-num"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={stock}
+                  onChange={(e) => {
+                    const next = e.target.value.replace(/[^\d]/g, "");
+                    setStock(next);
+                    setMsg(null);
+                    setError(null);
+                  }}
+                  required
+                  aria-describedby="admin-stock-help"
+                />
+                <button
+                  type="button"
+                  className="admin-qty-btn"
+                  aria-label="Povečaj za 1"
+                  disabled={pending}
+                  onClick={() => bump(1)}
+                >
+                  +
+                </button>
+              </div>
+              <span className="admin-helper" id="admin-stock-help">
+                Rezervirani kosi niso vključeni.
               </span>
             </label>
-            <label className="admin-field">
-              <span className="admin-label">Teža za pošiljanje (g)</span>
-              <input
-                className="admin-input admin-num"
-                type="number"
-                min={1}
-                step={1}
-                inputMode="numeric"
-                value={shippingWeight}
-                onChange={(e) => setShippingWeight(e.target.value)}
-                placeholder="izdelek + maloprodajna embalaža"
-              />
-              <span className="admin-helper">
-                Prazno = dostava ni na voljo za to različico. Ne izpelji iz ml.
-              </span>
-            </label>
-            <label className="admin-check">
-              <input
-                type="checkbox"
-                checked={active}
-                onChange={(e) => setActive(e.target.checked)}
-              />
-              Variant je aktiven
-            </label>
+
+            <dl className="admin-stock-secondary">
+              <div>
+                <dt className="admin-muted">Fizično</dt>
+                <dd className="admin-num">{physical}</dd>
+              </div>
+              <div>
+                <dt className="admin-muted">Rezervirano</dt>
+                <dd className="admin-num">{baselineReserved}</dd>
+              </div>
+              <div>
+                <dt className="admin-muted">Katalog</dt>
+                <dd className="admin-num">
+                  {formatEurFromCents(catalogueCents)}
+                </dd>
+              </div>
+            </dl>
+
+            <details className="admin-details">
+              <summary>Dodatne nastavitve</summary>
+              <div className="admin-details-body">
+                <label className="admin-field">
+                  <span className="admin-label">SKU</span>
+                  <input
+                    className="admin-input"
+                    value={sku}
+                    onChange={(e) => {
+                      setAdvancedTouched(true);
+                      setSku(e.target.value);
+                    }}
+                  />
+                </label>
+                <label className="admin-field">
+                  <span className="admin-label">Cena trgovine (€)</span>
+                  <input
+                    className="admin-input admin-num"
+                    value={overrideEur}
+                    onChange={(e) => {
+                      setAdvancedTouched(true);
+                      setOverrideEur(e.target.value);
+                    }}
+                    placeholder={(catalogueCents / 100).toFixed(2)}
+                  />
+                  <span className="admin-helper">
+                    Prazno = katalog. Če je nastavljena, velja v trgovini.
+                  </span>
+                </label>
+                <label className="admin-field">
+                  <span className="admin-label">Teža paketa (g)</span>
+                  <input
+                    className="admin-input admin-num"
+                    type="number"
+                    min={1}
+                    step={1}
+                    inputMode="numeric"
+                    value={shippingWeight}
+                    onChange={(e) => {
+                      setAdvancedTouched(true);
+                      setShippingWeight(e.target.value);
+                    }}
+                    placeholder="neobvezno"
+                  />
+                  <span className="admin-helper">
+                    Informativno. Dostava Pošta SI je fiksna (€4,90) in ni
+                    vezana na to težo.
+                  </span>
+                </label>
+                <label className="admin-check">
+                  <input
+                    type="checkbox"
+                    checked={active}
+                    onChange={(e) => {
+                      setAdvancedTouched(true);
+                      setActive(e.target.checked);
+                    }}
+                  />
+                  Variant je aktiven
+                </label>
+                <label className="admin-field">
+                  <span className="admin-label">Opomba (neobvezno)</span>
+                  <input
+                    className="admin-input"
+                    value={note}
+                    onChange={(e) => {
+                      setAdvancedTouched(true);
+                      setNote(e.target.value);
+                    }}
+                    placeholder="npr. inventura, poškodba"
+                    maxLength={500}
+                  />
+                  <span className="admin-helper">
+                    Če je prazno, se v dnevnik zapiše »Ročna sprememba zaloge«.
+                  </span>
+                </label>
+              </div>
+            </details>
           </div>
 
-          <div
-            style={{
-              display: "flex",
-              gap: "0.5rem",
-              marginTop: "0.5rem",
-              position: "sticky",
-              bottom: 0,
-              paddingTop: "0.5rem",
-              background: "var(--admin-surface)",
-            }}
-          >
+          <div className="admin-panel-actions">
             <button
               type="button"
               className="admin-btn admin-btn--secondary"
@@ -341,10 +461,9 @@ export function AdminStockForm({
             <button
               type="submit"
               className="admin-btn admin-btn--primary"
-              disabled={pending}
-              style={{ flex: 1 }}
+              disabled={!canSave}
             >
-              {pending ? "Shranjujem…" : "Shrani prilagoditev"}
+              {pending ? "Shranjujem…" : "Shrani zalogo"}
             </button>
           </div>
         </form>

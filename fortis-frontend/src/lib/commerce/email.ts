@@ -9,6 +9,12 @@ import {
   type MerchantOrderEmailContext,
 } from "@/lib/commerce/merchant-order-email";
 import {
+  buildInvoiceEmailHtml,
+  buildInvoiceEmailText,
+  invoiceEmailSubject,
+  type InvoiceEmailContext,
+} from "@/lib/commerce/invoice-email";
+import {
   buildOrderPaidEmailHtml,
   buildOrderPaidEmailText,
   orderPaidSubject,
@@ -22,7 +28,8 @@ export type EmailTemplate =
   | "ready_for_pickup"
   | "shipped"
   | "back_in_stock"
-  | "stock_alert_confirm";
+  | "stock_alert_confirm"
+  | "invoice";
 
 export type BackInStockEmailContext = {
   productName: string;
@@ -71,6 +78,8 @@ function buildSubject(template: EmailTemplate, orderNumber: string): string {
       return `Naročilo ${orderNumber} je pripravljeno za prevzem`;
     case "shipped":
       return `Naročilo ${orderNumber} je odposlano`;
+    case "invoice":
+      return invoiceEmailSubject(orderNumber);
     case "back_in_stock":
     case "stock_alert_confirm":
       return orderNumber;
@@ -263,23 +272,35 @@ export async function enqueueTransactionalEmail(
     text?: string;
     payload?: Record<string, unknown>;
     orderId?: string | null;
+    attachments?: Array<{
+      filename: string;
+      content: string;
+      contentType: string;
+    }>;
   }
-): Promise<{ enqueued: boolean; reason?: string }> {
+): Promise<{ enqueued: boolean; reason?: string; outboxId?: string }> {
   const delivery = resolveDeliveryEmail(opts.toEmail);
-  const { error } = await supabase.from("email_outbox").insert({
-    dedupe_key: opts.dedupeKey,
-    template: opts.template,
-    to_email: delivery.to,
-    subject: delivery.subjectPrefix + opts.subject,
-    payload: {
-      ...(opts.payload ?? {}),
-      intended_email: opts.toEmail.toLowerCase(),
-      html: opts.html,
-      ...(opts.text ? { text: opts.text } : {}),
-    },
-    order_id: opts.orderId ?? null,
-    status: "pending",
-  });
+  const { data, error } = await supabase
+    .from("email_outbox")
+    .insert({
+      dedupe_key: opts.dedupeKey,
+      template: opts.template,
+      to_email: delivery.to,
+      subject: delivery.subjectPrefix + opts.subject,
+      payload: {
+        ...(opts.payload ?? {}),
+        intended_email: opts.toEmail.toLowerCase(),
+        html: opts.html,
+        ...(opts.text ? { text: opts.text } : {}),
+        ...(opts.attachments?.length
+          ? { attachments: opts.attachments }
+          : {}),
+      },
+      order_id: opts.orderId ?? null,
+      status: "pending",
+    })
+    .select("id")
+    .maybeSingle();
 
   if (error) {
     if (error.code === "23505") {
@@ -288,7 +309,72 @@ export async function enqueueTransactionalEmail(
     console.error("email_outbox insert", error.message);
     return { enqueued: false, reason: error.message };
   }
-  return { enqueued: true };
+  return { enqueued: true, outboxId: data?.id };
+}
+
+/**
+ * Queue invoice PDF delivery. Dedupe is per send_operation_id so deliberate
+ * resends are new audited operations; retries of the same click are no-ops.
+ */
+export async function enqueueInvoiceEmail(
+  supabase: SupabaseClient,
+  opts: {
+    dedupeKey: string;
+    orderId: string;
+    toEmail: string;
+    ctx: InvoiceEmailContext;
+    pdfBase64: string;
+    filename: string;
+  }
+): Promise<{ enqueued: boolean; reason?: string; outboxId?: string }> {
+  const html = buildInvoiceEmailHtml(opts.ctx);
+  const text = buildInvoiceEmailText(opts.ctx);
+  return enqueueTransactionalEmail(supabase, {
+    dedupeKey: opts.dedupeKey,
+    template: "invoice",
+    toEmail: opts.toEmail,
+    subject: invoiceEmailSubject(opts.ctx.orderNumber),
+    html,
+    text,
+    orderId: opts.orderId,
+    payload: {
+      orderNumber: opts.ctx.orderNumber,
+      filename: opts.filename,
+    },
+    attachments: [
+      {
+        filename: opts.filename,
+        content: opts.pdfBase64,
+        contentType: "application/pdf",
+      },
+    ],
+  });
+}
+
+async function syncInvoiceSendFromOutbox(
+  supabase: SupabaseClient,
+  dedupeKey: string | null | undefined,
+  update: {
+    status: "provider_accepted" | "failed";
+    providerMessageId?: string | null;
+    lastError?: string | null;
+  }
+) {
+  if (!dedupeKey?.startsWith("invoice:")) return;
+  const patch: Record<string, unknown> = {
+    status: update.status,
+    last_error: update.lastError ?? null,
+  };
+  if (update.status === "provider_accepted") {
+    patch.provider_accepted_at = new Date().toISOString();
+    if (update.providerMessageId) {
+      patch.provider_message_id = update.providerMessageId;
+    }
+  }
+  await supabase
+    .from("order_invoice_sends")
+    .update(patch)
+    .eq("dedupe_key", dedupeKey);
 }
 
 type OutboxAttachment = {
@@ -496,6 +582,11 @@ export async function processEmailOutbox(
       if (row.template === "back_in_stock") {
         await markSubscriptionNotified(supabase, payload);
       }
+      await syncInvoiceSendFromOutbox(supabase, row.dedupe_key, {
+        status: "provider_accepted",
+        providerMessageId: result.id,
+        lastError: null,
+      });
       sent += 1;
     } else if (result.skip) {
       // Recoverable: keep pending so cron retries when credentials appear.
@@ -523,6 +614,10 @@ export async function processEmailOutbox(
           updated_at: new Date().toISOString(),
         })
         .eq("id", row.id);
+      await syncInvoiceSendFromOutbox(supabase, row.dedupe_key, {
+        status: "failed",
+        lastError: result.error,
+      });
       failed += 1;
     }
   }
@@ -602,6 +697,11 @@ export async function processEmailOutboxByDedupeKey(
         updated_at: new Date().toISOString(),
       })
       .eq("id", row.id);
+    await syncInvoiceSendFromOutbox(supabase, row.dedupe_key, {
+      status: "provider_accepted",
+      providerMessageId: result.id,
+      lastError: null,
+    });
     return { status: "sent", providerMessageId: result.id };
   }
 
@@ -629,5 +729,9 @@ export async function processEmailOutboxByDedupeKey(
       updated_at: new Date().toISOString(),
     })
     .eq("id", row.id);
+  await syncInvoiceSendFromOutbox(supabase, row.dedupe_key, {
+    status: "failed",
+    lastError: result.error,
+  });
   return { status: "failed", error: result.error };
 }

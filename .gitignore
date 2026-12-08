@@ -29,6 +29,9 @@ yarn-error.log*
 .env
 .env*.local
 
+# Private recoverable backups (PII) — never commit
+.fortis-private/
+
 # Vercel
 .vercel
 

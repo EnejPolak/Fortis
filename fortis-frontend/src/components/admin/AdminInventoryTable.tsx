@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { AdminStockForm } from "@/components/admin/AdminStockForm";
 import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
@@ -34,6 +34,13 @@ export function AdminInventoryTable({ rows }: { rows: AdminInventoryRow[] }) {
   const [availability, setAvailability] = useState<AvailabilityFilter>("all");
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>("all");
   const [editing, setEditing] = useState<AdminInventoryRow | null>(null);
+
+  // Keep the open drawer in sync after router.refresh() without resetting filters.
+  useEffect(() => {
+    if (!editing) return;
+    const next = rows.find((r) => r.variantId === editing.variantId);
+    if (next && next !== editing) setEditing(next);
+  }, [rows, editing]);
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
