@@ -52,6 +52,11 @@ const FILES = [
   "013_shipping_weight_rates.sql",
   "014_reserve_stock_idempotent.sql",
   "015_profiles_avatar_oauth.sql",
+  "016_terms_acceptance_and_withdrawal.sql",
+  "017_order_vat_snapshot.sql",
+  "018_withdrawal_products.sql",
+  "019_order_invoices.sql",
+  "020_admin_adjust_stock_expected.sql",
 ];
 
 /** Optional: ONLY=005 npm run db:migrate */
@@ -186,10 +191,17 @@ async function runMigrations(client) {
     grant select, insert, update, delete on table public.cart_items to authenticated;
     grant select, insert, update, delete on table public.customer_addresses to authenticated;
 
+    -- Public catalogue (RLS still applies; aligned with 007)
+    grant select on table public.brands to anon, authenticated;
+    grant select on table public.products to anon, authenticated;
+    grant select on table public.product_scent_families to anon, authenticated;
+    grant select on table public.product_variants to anon, authenticated;
+    grant select on table public.product_images to anon, authenticated;
+
     grant usage, select on all sequences in schema public to authenticated;
 
     revoke execute on all functions in schema public from public, anon, authenticated;
-    grant execute on function public.admin_adjust_stock(text, integer, uuid, text) to service_role;
+    grant execute on function public.admin_adjust_stock(text, integer, uuid, text, integer) to service_role;
     grant execute on function public.reserve_stock_for_order(uuid, jsonb, timestamptz) to service_role;
     grant execute on function public.commit_reservations_for_order(uuid) to service_role;
     grant execute on function public.release_reservations_for_order(uuid, text) to service_role;

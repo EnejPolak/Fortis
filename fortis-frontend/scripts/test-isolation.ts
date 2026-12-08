@@ -379,7 +379,7 @@ async function main() {
       try {
         const rpc = await client.query(`
           select
-            has_function_privilege('authenticated', 'public.admin_adjust_stock(text, integer, uuid, text)', 'EXECUTE') as admin_adjust,
+            has_function_privilege('authenticated', 'public.admin_adjust_stock(text, integer, uuid, text, integer)', 'EXECUTE') as admin_adjust,
             has_function_privilege('authenticated', 'public.reserve_stock_for_order(uuid, jsonb, timestamptz)', 'EXECUTE') as reserve,
             has_function_privilege('authenticated', 'public.release_stale_reservations(integer)', 'EXECUTE') as release_stale,
             has_table_privilege('authenticated', 'public.product_inventory', 'UPDATE') as inv_update,

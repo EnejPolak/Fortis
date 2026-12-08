@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdminFulfillmentForm } from "@/components/admin/AdminFulfillmentForm";
+import { AdminInvoicePanel } from "@/components/admin/AdminInvoicePanel";
 import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
+import { isAdminManagedOrder } from "@/lib/commerce/admin-orders";
+import { loadOrderInvoiceAdminState } from "@/lib/commerce/invoice-admin";
 import { formatEurFromCents } from "@/lib/commerce/money";
 import { hasVatSnapshot, vatIncludedLabel } from "@/lib/commerce/vat";
 import { getServiceSupabase } from "@/lib/supabase/admin";
@@ -42,6 +45,19 @@ export default async function AdminOrderDetailPage({
     .from("order_items")
     .select("*")
     .eq("order_id", order.id);
+
+  const collectedPayment = isAdminManagedOrder({
+    paymentStatus: order.payment_status,
+    paidAt: order.paid_at,
+  });
+
+  const invoiceState = collectedPayment
+    ? await loadOrderInvoiceAdminState(
+        supabase,
+        order.id,
+        order.current_invoice_version_id ?? null
+      )
+    : null;
 
   return (
     <div>
@@ -194,6 +210,18 @@ export default async function AdminOrderDetailPage({
               </p>
             )}
           </section>
+
+          {collectedPayment && invoiceState ? (
+            <section className="admin-section">
+              <h2 className="admin-section-title">Račun</h2>
+              <AdminInvoicePanel
+                orderNumber={order.order_number}
+                current={invoiceState.current}
+                history={invoiceState.history}
+                lastSend={invoiceState.lastSend}
+              />
+            </section>
+          ) : null}
         </aside>
       </div>
     </div>
