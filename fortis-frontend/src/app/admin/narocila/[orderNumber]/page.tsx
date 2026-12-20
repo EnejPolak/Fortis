@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdminFulfillmentForm } from "@/components/admin/AdminFulfillmentForm";
 import { AdminInvoicePanel } from "@/components/admin/AdminInvoicePanel";
+import { AdminShippingAddress } from "@/components/admin/AdminShippingAddress";
 import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 import { isAdminManagedOrder } from "@/lib/commerce/admin-orders";
 import { loadOrderInvoiceAdminState } from "@/lib/commerce/invoice-admin";
@@ -92,72 +93,72 @@ export default async function AdminOrderDetailPage({
       </div>
 
       <div className="admin-order-detail">
-        <section className="admin-section">
+        <section className="admin-section admin-order-detail-summary">
           <h2 className="admin-section-title">Artikli</h2>
-          <ul className="admin-order-items">
-            {(items ?? []).map((item) => (
-              <li key={item.id} className="admin-order-item">
-                <span>
-                  {item.brand} — {item.product_name}
-                  <br />
-                  <span className="admin-muted">
-                    {item.volume_label} × {item.quantity}
+          <div className="admin-order-summary-layout">
+            <ul className="admin-order-items">
+              {(items ?? []).map((item) => (
+                <li key={item.id} className="admin-order-item">
+                  <span>
+                    {item.brand} — {item.product_name}
+                    <br />
+                    <span className="admin-muted">
+                      {item.volume_label} × {item.quantity}
+                    </span>
                   </span>
-                </span>
-                <strong className="admin-num">
-                  {formatEurFromCents(item.line_cents)}
-                </strong>
-              </li>
-            ))}
-          </ul>
-          <div
-            style={{
-              display: "grid",
-              gap: "0.45rem",
-              marginTop: "1rem",
-              paddingTop: "1rem",
-              borderTop: "1px solid var(--admin-border)",
-            }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span className="admin-muted">Znesek izdelkov</span>
-              <span className="admin-num">
-                {formatEurFromCents(order.subtotal_cents)}
-              </span>
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span className="admin-muted">
-                {order.fulfillment === "pickup" ? "Osebni prevzem" : "Dostava"}
-              </span>
-              <span className="admin-num">
-                {formatEurFromCents(order.shipping_cents)}
-              </span>
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span className="admin-muted">Skupaj</span>
-              <strong className="admin-num">
-                {formatEurFromCents(order.total_cents)}
-              </strong>
-            </div>
-            {hasVatSnapshot(order) ? (
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span className="admin-muted">
-                  {vatIncludedLabel(order.vat_rate_bps)}
-                </span>
+                  <strong className="admin-num">
+                    {formatEurFromCents(item.line_cents)}
+                  </strong>
+                </li>
+              ))}
+            </ul>
+            <div className="admin-order-totals">
+              <div className="admin-order-totals-row">
+                <span className="admin-muted">Znesek izdelkov</span>
                 <span className="admin-num">
-                  {formatEurFromCents(order.vat_included_cents)}
+                  {formatEurFromCents(order.subtotal_cents)}
                 </span>
               </div>
-            ) : null}
-            {order.shipping_weight_grams != null ? (
-              <p className="admin-muted" style={{ margin: "0.35rem 0 0" }}>
-                Teža paketa (posnetek): {order.shipping_weight_grams} g
-              </p>
-            ) : null}
+              <div className="admin-order-totals-row">
+                <span className="admin-muted">
+                  {order.fulfillment === "pickup" ? "Osebni prevzem" : "Dostava"}
+                </span>
+                <span className="admin-num">
+                  {formatEurFromCents(order.shipping_cents)}
+                </span>
+              </div>
+              <div className="admin-order-totals-row">
+                <span className="admin-muted">Skupaj</span>
+                <strong className="admin-num">
+                  {formatEurFromCents(order.total_cents)}
+                </strong>
+              </div>
+              {hasVatSnapshot(order) ? (
+                <div className="admin-order-totals-row">
+                  <span className="admin-muted">
+                    {vatIncludedLabel(order.vat_rate_bps)}
+                  </span>
+                  <span className="admin-num">
+                    {formatEurFromCents(order.vat_included_cents)}
+                  </span>
+                </div>
+              ) : null}
+              {order.shipping_weight_grams != null ? (
+                <p className="admin-muted admin-order-totals-weight">
+                  Teža paketa (posnetek): {order.shipping_weight_grams} g
+                </p>
+              ) : null}
+            </div>
           </div>
         </section>
 
-        <aside style={{ display: "grid", gap: "1.25rem" }}>
+        <div
+          className={
+            order.fulfillment === "delivery"
+              ? "admin-order-detail-pair"
+              : "admin-order-detail-pair admin-order-detail-pair--single"
+          }
+        >
           <section className="admin-section">
             <h2 className="admin-section-title">Stranka</h2>
             <dl className="admin-dl">
@@ -195,6 +196,21 @@ export default async function AdminOrderDetailPage({
             </dl>
           </section>
 
+          <AdminShippingAddress
+            fulfillment={order.fulfillment}
+            shippingAddress={order.shipping_address}
+            fallbackFullName={order.full_name}
+            fallbackPhone={order.phone}
+          />
+        </div>
+
+        <div
+          className={
+            collectedPayment && invoiceState
+              ? "admin-order-detail-pair"
+              : "admin-order-detail-pair admin-order-detail-pair--single"
+          }
+        >
           <section className="admin-section">
             <h2 className="admin-section-title">Izpolnitev</h2>
             {order.payment_status === "paid" ? (
@@ -222,7 +238,7 @@ export default async function AdminOrderDetailPage({
               />
             </section>
           ) : null}
-        </aside>
+        </div>
       </div>
     </div>
   );
