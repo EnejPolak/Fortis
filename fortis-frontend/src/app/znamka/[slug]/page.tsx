@@ -9,9 +9,9 @@ import {
   getBrandBySlug,
   listProducts,
 } from "@/lib/catalog/db";
-import { brandDocumentTitle, toMetaDescription } from "@/lib/seo";
+import { brandDocumentTitle, toMetaDescription, toSeoImageUrl } from "@/lib/seo";
 import { SITE_NAME } from "@/lib/site-brand";
-import { getSiteUrl, toAbsoluteUrl } from "@/lib/site";
+import { getSiteUrl } from "@/lib/site";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -34,6 +34,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       brand.description,
       `${brand.displayName || brand.name} v ${SITE_NAME} – nišni parfumi v Ljubljani.`
     );
+    const imageUrl = brand.logoPath ? toSeoImageUrl(brand.logoPath) : null;
+    const imageAlt = brand.displayName || brand.name;
     return {
       title: { absolute: title },
       description,
@@ -44,12 +46,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         url: `/znamka/${brand.slug}`,
         title,
         description,
-        ...(brand.logoPath
+        ...(imageUrl
           ? {
               images: [
                 {
-                  url: brand.logoPath,
-                  alt: brand.displayName || brand.name,
+                  url: imageUrl,
+                  alt: imageAlt,
                 },
               ],
             }
@@ -59,6 +61,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         card: "summary_large_image",
         title,
         description,
+        ...(imageUrl ? { images: [imageUrl] } : {}),
       },
     };
   } catch (err) {
@@ -138,7 +141,7 @@ export default async function BrandPage({ params }: Props) {
               "@type": "Product",
               name: item.name,
               url: `${base}/parfum/${item.slug}`,
-              image: toAbsoluteUrl(item.imageSrc),
+              image: toSeoImageUrl(item.imageSrc),
               brand: { "@type": "Brand", name: item.brand },
             },
           })),

@@ -4,7 +4,8 @@ import {
   listPublishedProducts,
 } from "@/lib/catalog/db";
 import { SITE_NAME } from "@/lib/site-brand";
-import { getSiteUrl, toAbsoluteUrl } from "@/lib/site";
+import { toSeoImageUrl } from "@/lib/seo";
+import { getSiteUrl } from "@/lib/site";
 
 export async function KolekcijaJsonLd() {
   const base = getSiteUrl();
@@ -45,7 +46,7 @@ export async function KolekcijaJsonLd() {
             "@type": "Product",
             name: item.name,
             url: `${base}/parfum/${item.slug}`,
-            image: toAbsoluteUrl(item.imageSrc),
+            image: toSeoImageUrl(item.imageSrc),
             brand: { "@type": "Brand", name: item.brandName },
           },
         })),

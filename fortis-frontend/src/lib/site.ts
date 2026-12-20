@@ -69,9 +69,36 @@ export function getMetadataBase(): URL {
   return new URL(`${getSiteUrl()}/`);
 }
 
+function recoverEmbeddedAbsoluteUrl(raw: string): string | null {
+  const nested = raw.match(/^https?:\/\/[^/?#]+\/(https?:\/\/.+)$/i);
+  if (nested?.[1]) return nested[1];
+  const rooted = raw.match(/^\/(https?:\/\/.+)$/i);
+  if (rooted?.[1]) return rooted[1];
+  return null;
+}
+
+/**
+ * Resolve a public asset or image URL for metadata and structured data.
+ * Absolute HTTP(S) URLs are preserved. Relative paths become absolute on the site origin.
+ * Malformed values that prepend the site origin to an absolute URL are repaired.
+ */
 export function toAbsoluteUrl(path: string): string {
-  return new URL(path.startsWith("/") ? path : `/${path}`, `${getSiteUrl()}/`)
-    .href;
+  const raw = path.trim();
+  if (!raw) return raw;
+
+  const recovered = recoverEmbeddedAbsoluteUrl(raw);
+  const candidate = recovered ?? raw;
+
+  if (/^https?:\/\//i.test(candidate)) {
+    return new URL(candidate).href;
+  }
+
+  if (candidate.startsWith("//")) {
+    return new URL(`https:${candidate}`).href;
+  }
+
+  const normalized = candidate.startsWith("/") ? candidate : `/${candidate}`;
+  return new URL(normalized, `${getSiteUrl()}/`).href;
 }
 
 export function getSameAsUrls(): string[] {

@@ -1,6 +1,7 @@
 import { JsonLd } from "@/components/seo/JsonLd";
 import { SITE_NAME } from "@/lib/site-brand";
-import { getSiteUrl, toAbsoluteUrl } from "@/lib/site";
+import { toSeoImageUrl } from "@/lib/seo";
+import { getSiteUrl } from "@/lib/site";
 
 export type ParfumOfferInput = {
   volumeLabel: string;
@@ -47,7 +48,7 @@ export function ParfumJsonLd({
   const parfumUrl = `${base}/parfum/${encodeURIComponent(slug)}`;
   const desc =
     plainDescription(description) || `${name} – ${brand}, ${SITE_NAME}.`;
-  const imageUrl = toAbsoluteUrl(imageSrc);
+  const imageUrl = toSeoImageUrl(imageSrc);
 
   const priced = offers.filter((o) => Number.isFinite(o.unitCents) && o.unitCents > 0);
   const anyInStock = priced.some((o) => o.stock > 0);

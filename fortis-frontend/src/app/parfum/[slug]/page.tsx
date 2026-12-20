@@ -14,7 +14,7 @@ import {
 import { rankRelatedByScent } from "@/lib/catalog/scent-similarity";
 import { getSellableProductAsync } from "@/lib/commerce/catalog";
 import { getStockByVariantIds } from "@/lib/commerce/stock";
-import { productDocumentTitle, toMetaDescription } from "@/lib/seo";
+import { productDocumentTitle, toMetaDescription, toSeoImageUrl } from "@/lib/seo";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -50,6 +50,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       PARFUM_DESC_FALLBACK
     );
     const title = productDocumentTitle(product.name, product.brandName);
+    const imageUrl = toSeoImageUrl(product.imageSrc);
+    const imageAlt = product.alt || `${product.name} – ${product.brandName}`;
 
     return {
       title: { absolute: title },
@@ -62,8 +64,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         description,
         images: [
           {
-            url: product.imageSrc,
-            alt: product.alt || `${product.name} – ${product.brandName}`,
+            url: imageUrl,
+            alt: imageAlt,
           },
         ],
       },
@@ -71,7 +73,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         card: "summary_large_image",
         title,
         description,
-        images: [product.imageSrc],
+        images: [imageUrl],
       },
       // Variant / tracking query params canonicalize to the product URL.
       alternates: {
