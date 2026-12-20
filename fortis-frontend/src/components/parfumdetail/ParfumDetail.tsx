@@ -110,12 +110,14 @@ function OpisDescription({ description, slug }: { description: string; slug: str
   const [expanded, setExpanded] = useState(false);
   const [isOverflowing, setIsOverflowing] = useState(false);
   const [measured, setMeasured] = useState(false);
-
-  useEffect(() => {
+  const contentKey = `${slug}::${description}`;
+  const [appliedContentKey, setAppliedContentKey] = useState(contentKey);
+  if (appliedContentKey !== contentKey) {
+    setAppliedContentKey(contentKey);
     setExpanded(false);
     setIsOverflowing(false);
     setMeasured(false);
-  }, [slug, description]);
+  }
 
   const measureOverflow = useCallback(() => {
     const el = contentRef.current;
@@ -234,6 +236,9 @@ export function ParfumDetail({
               <CatalogImage
                 src={imageSrc}
                 alt={`${name}${brand ? ` – ${brand}` : ""}`}
+                width={900}
+                height={1100}
+                sizes="(max-width: 900px) 92vw, 520px"
                 className="parfum-detail-gallery-img select-none"
                 priority
               />

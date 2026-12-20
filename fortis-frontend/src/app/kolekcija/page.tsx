@@ -4,6 +4,7 @@ import {
   CatalogUnavailableError,
   listPublishedProducts,
 } from "@/lib/catalog/db";
+import { loadPublishedCatalogPreview } from "@/lib/catalog/preview-snapshot";
 
 /** Refresh crawlable catalog links after publishes without a full redeploy. */
 export const revalidate = 3600;
@@ -13,11 +14,28 @@ export const revalidate = 3600;
  * Filter query strings are noindex’d (middleware) and canonicalize to /kolekcija.
  */
 export default async function KolekcijaPage() {
-  let products: Awaited<ReturnType<typeof listPublishedProducts>> = [];
+  let products: Array<{
+    id: string;
+    slug: string;
+    name: string;
+    brandSlug: string;
+    brandDisplayName: string;
+    brandName: string;
+  }> = [];
   try {
     products = await listPublishedProducts();
   } catch (err) {
     if (!(err instanceof CatalogUnavailableError)) throw err;
+    const preview = loadPublishedCatalogPreview();
+    products =
+      preview?.products.map((product) => ({
+        id: product.slug,
+        slug: product.slug,
+        name: product.name,
+        brandSlug: product.brandSlug,
+        brandDisplayName: product.brandDisplayName,
+        brandName: product.brand,
+      })) ?? [];
   }
 
   const brands = [

@@ -167,7 +167,8 @@ export default async function BrandPage({ params }: Props) {
                   src={brand.logoPath}
                   alt=""
                   width={240}
-                  height={120}
+                  height={240}
+                  sizes="192px"
                   className="brand-page-logo-img"
                 />
               </div>
@@ -196,6 +197,7 @@ export default async function BrandPage({ params }: Props) {
                       alt={item.alt || `${item.name} – ${item.brand}`}
                       width={480}
                       height={600}
+                      sizes="(max-width: 700px) 90vw, 320px"
                       className="brand-page-card-image"
                     />
                     <span className="brand-page-card-name">{item.name}</span>

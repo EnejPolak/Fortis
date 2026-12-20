@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronDown, Lock, Store, Truck } from "lucide-react";
 import { useCart } from "@/components/cart/CartProvider";
 import { usePublishedCatalog } from "@/components/catalog/CatalogProvider";
+import { CatalogImage } from "@/components/catalog/CatalogImage";
 import { saveOrderCartSnapshot } from "@/lib/cart/purchase-reconcile";
 import {
   CheckoutElementsHost,
@@ -523,6 +524,23 @@ export function CheckoutForm({
     );
   }
 
+  if (!catalog.authoritative) {
+    return (
+      <main className="checkout-page checkout-page--empty">
+        <div className="checkout-empty">
+          <h1 className="checkout-empty-title">Naročila trenutno niso mogoča</h1>
+          <p className="checkout-empty-text">
+            {catalog.error ??
+              "Katalog trenutno ni na voljo. Poskusite znova kasneje."}
+          </p>
+          <Link href="/kolekcija" className="checkout-empty-link">
+            Nazaj na kolekcijo
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
   if (lines.length === 0) {
     return (
       <main className="checkout-page checkout-page--empty">
@@ -781,8 +799,13 @@ export function CheckoutForm({
           <li key={line.variantId} className="checkout-item">
             <div className="checkout-item-media">
               {line.imageSrc ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={line.imageSrc} alt="" />
+                <CatalogImage
+                  src={line.imageSrc}
+                  alt=""
+                  width={104}
+                  height={144}
+                  sizes="104px"
+                />
               ) : null}
             </div>
             <div className="checkout-item-copy">

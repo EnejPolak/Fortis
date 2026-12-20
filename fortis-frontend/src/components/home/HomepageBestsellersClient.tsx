@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CatalogImage } from "@/components/catalog/CatalogImage";
 import { StorefrontProductCard } from "@/components/commerce/StorefrontProductCard";
 import { useBatchVariantStock } from "@/components/commerce/useBatchVariantStock";
 import type { HomepageBestsellerCard } from "@/lib/catalog/homepage-bestsellers";
@@ -63,7 +64,6 @@ export function HomepageBestsellersClient({
   useEffect(() => {
     const el = scrollerRef.current;
     if (!el) return;
-    updateNav();
     el.addEventListener("scroll", updateNav, { passive: true });
     const ro = new ResizeObserver(updateNav);
     ro.observe(el);
@@ -126,15 +126,13 @@ export function HomepageBestsellersClient({
                     onRetryStock={retry}
                     image={
                       product.imageSrc ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- catalogue URLs from storage
-                        <img
+                        <CatalogImage
                           className="home-bestsellers-img"
                           src={product.imageSrc}
                           alt={product.alt}
                           width={320}
                           height={400}
-                          loading="lazy"
-                          decoding="async"
+                          sizes="(max-width: 700px) 70vw, 320px"
                         />
                       ) : (
                         <span

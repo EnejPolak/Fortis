@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { listPublishedProducts, CatalogUnavailableError } from "@/lib/catalog/db";
+import { loadPublishedCatalogPreview } from "@/lib/catalog/preview-snapshot";
+import { isSupabaseQuotaRestriction } from "@/lib/catalog/quota";
 import type { CartCatalogEntry } from "@/lib/commerce/catalog";
 
 export const dynamic = "force-dynamic";
@@ -62,7 +64,7 @@ export async function GET() {
     }));
 
     return NextResponse.json(
-      { ok: true as const, entries, products: list },
+      { ok: true as const, preview: false, authoritative: true, entries, products: list },
       {
         headers: {
           "Cache-Control":
@@ -75,6 +77,25 @@ export async function GET() {
       err instanceof CatalogUnavailableError
         ? err.message
         : "Katalog trenutno ni na voljo.";
+    const preview = loadPublishedCatalogPreview();
+    if (preview) {
+      return NextResponse.json(
+        {
+          ok: true as const,
+          preview: true,
+          authoritative: false,
+          quotaRestricted: isSupabaseQuotaRestriction(message),
+          exportedAt: preview.exportedAt,
+          entries: preview.entries,
+          products: preview.products,
+        },
+        {
+          headers: {
+            "Cache-Control": "no-store",
+          },
+        }
+      );
+    }
     return NextResponse.json({ ok: false as const, error: message }, { status: 503 });
   }
 }

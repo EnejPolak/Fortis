@@ -29,7 +29,7 @@ function chunkRows(items: KolekcijaItem[]) {
 
 function KolekcijaPageContent() {
   const { filters, setFilters } = useKolekcijaFilterUrl();
-  const { products, ready, error, refresh } = usePublishedCatalog();
+  const { products, ready, error, preview, refresh } = usePublishedCatalog();
 
   const items: KolekcijaItem[] = useMemo(
     () =>
@@ -132,7 +132,7 @@ function KolekcijaPageContent() {
     );
   }
 
-  if (error) {
+  if (error && !preview) {
     return (
       <div className="site-content">
         <main className="kolekcija-page">
@@ -161,6 +161,10 @@ function KolekcijaPageContent() {
             brandOptions={brandOptions}
             resultCount={filteredItems.length}
           />
+
+          {preview && error ? (
+            <p className="kolekcija-filter-empty-text">{error}</p>
+          ) : null}
 
           <div key={filterKey} className="kolekcija-results">
             {brandGroups.length === 0 ? (
@@ -228,6 +232,7 @@ function KolekcijaPageContent() {
                                   alt={item.alt}
                                   width={437}
                                   height={437}
+                                  sizes="(max-width: 700px) 90vw, 437px"
                                   className={
                                     item.imageClassName ?? "kolekcija-image"
                                   }

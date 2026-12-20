@@ -1,3 +1,5 @@
+import { CatalogImage } from "@/components/catalog/CatalogImage";
+
 /**
  * Bounded account product preview.
  * Wrapper owns dimensions; image is constrained with object-fit: contain.
@@ -24,15 +26,13 @@ export function AccountThumb({
       aria-hidden={alt ? undefined : true}
     >
       {usable ? (
-        // eslint-disable-next-line @next/next/no-img-element -- order/catalog snapshot URLs
-        <img
+        <CatalogImage
           className="account-thumb-img"
           src={src.trim()}
           alt={alt}
           width={size === "sm" ? 52 : 64}
           height={size === "sm" ? 68 : 80}
-          loading="lazy"
-          decoding="async"
+          sizes={size === "sm" ? "52px" : "64px"}
         />
       ) : null}
     </span>

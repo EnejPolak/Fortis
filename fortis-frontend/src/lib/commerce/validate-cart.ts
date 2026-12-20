@@ -1,4 +1,4 @@
-import { getVariantByIdFromDb } from "@/lib/catalog/db";
+import { CatalogUnavailableError, getVariantByIdFromDb } from "@/lib/catalog/db";
 import { CART_MAX_LINE_QTY } from "@/lib/cart/types";
 import { applyReservationCredits } from "@/lib/commerce/reservation-credits";
 import { unitCountLabel } from "@/lib/sl-plural";
@@ -103,7 +103,15 @@ export async function validateCartLines(
   const fieldErrors: Record<string, string> = {};
 
   for (const [variantId, quantity] of merged) {
-    const hit = await getVariantByIdFromDb(variantId);
+    let hit;
+    try {
+      hit = await getVariantByIdFromDb(variantId);
+    } catch (err) {
+      if (err instanceof CatalogUnavailableError) {
+        return { ok: false, error: "Katalog trenutno ni na voljo." };
+      }
+      throw err;
+    }
     if (
       !hit ||
       hit.product.publicationStatus !== "published" ||

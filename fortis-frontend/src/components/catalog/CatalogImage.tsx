@@ -1,7 +1,4 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import { resolveCachedImageSrc } from "@/lib/catalog/client-cache";
+import Image from "next/image";
 
 type Props = {
   src: string;
@@ -9,54 +6,36 @@ type Props = {
   className?: string;
   width?: number;
   height?: number;
+  sizes?: string;
   priority?: boolean;
 };
 
 /**
- * Product image that prefers the browser Cache API (persistent),
- * so repeat visits do not re-download from Supabase Storage.
+ * Shared storefront image. Uses next/image so offscreen catalog photos
+ * stay lazy and repeat visits can reuse the optimizer/browser cache.
  */
 export function CatalogImage({
   src,
   alt,
   className,
-  width,
-  height,
+  width = 800,
+  height = 800,
+  sizes = "(max-width: 768px) 92vw, 437px",
   priority = false,
 }: Props) {
-  const [displaySrc, setDisplaySrc] = useState(src);
-
-  useEffect(() => {
-    let active = true;
-    let objectUrl: string | null = null;
-
-    setDisplaySrc(src);
-    void resolveCachedImageSrc(src).then((resolved) => {
-      if (!active) {
-        if (resolved.startsWith("blob:")) URL.revokeObjectURL(resolved);
-        return;
-      }
-      if (resolved.startsWith("blob:")) objectUrl = resolved;
-      setDisplaySrc(resolved);
-    });
-
-    return () => {
-      active = false;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [src]);
+  if (!src) return null;
 
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={displaySrc}
+    <Image
+      src={src}
       alt={alt}
       width={width}
       height={height}
+      sizes={sizes}
+      quality={75}
       className={className}
+      priority={priority}
       loading={priority ? "eager" : "lazy"}
-      decoding="async"
-      fetchPriority={priority ? "high" : "auto"}
       draggable={false}
     />
   );

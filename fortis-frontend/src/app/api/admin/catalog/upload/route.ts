@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/commerce/admin";
 import { getServiceSupabase } from "@/lib/supabase/admin";
+import {
+  CATALOG_IMAGE_CACHE_CONTROL,
+  optimizeCatalogImage,
+  versionedCatalogStoragePath,
+} from "@/lib/catalog/image-optimize";
 import { randomUUID } from "node:crypto";
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -84,14 +89,30 @@ export async function POST(request: Request) {
     );
   }
 
-  const ext = ALLOWED.get(mime)!;
-  const folder = productId || "tmp";
-  const storagePath = `${folder}/${randomUUID()}.${ext}`;
+  let optimized;
+  try {
+    optimized = await optimizeCatalogImage(buf);
+  } catch (err) {
+    return NextResponse.json(
+      {
+        error:
+          err instanceof Error ? err.message : "Slike ni bilo mogoče obdelati.",
+      },
+      { status: 400 }
+    );
+  }
+
+  const storagePath = versionedCatalogStoragePath(
+    productId,
+    optimized.extension,
+    randomUUID()
+  );
 
   const { error: uploadError } = await supabase.storage
     .from("catalog")
-    .upload(storagePath, buf, {
-      contentType: mime,
+    .upload(storagePath, optimized.buffer, {
+      contentType: optimized.contentType,
+      cacheControl: CATALOG_IMAGE_CACHE_CONTROL,
       upsert: false,
     });
 

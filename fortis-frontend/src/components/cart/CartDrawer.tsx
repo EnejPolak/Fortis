@@ -4,6 +4,7 @@ import { useEffect, useId, useRef } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
 import { QuantityStepper } from "@/components/cart/QuantityStepper";
+import { CatalogImage } from "@/components/catalog/CatalogImage";
 import { useCart } from "@/components/cart/CartProvider";
 import { useScrollLock } from "@/hooks/useScrollLock";
 import { formatEurFromCents } from "@/lib/commerce/money";
@@ -127,8 +128,13 @@ export function CartDrawer() {
                 <li key={line.variantId} className="cart-line">
                   <div className="cart-line-media">
                     {line.imageSrc ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={line.imageSrc} alt="" />
+                      <CatalogImage
+                        src={line.imageSrc}
+                        alt=""
+                        width={128}
+                        height={176}
+                        sizes="128px"
+                      />
                     ) : null}
                   </div>
                   <div className="cart-line-main">

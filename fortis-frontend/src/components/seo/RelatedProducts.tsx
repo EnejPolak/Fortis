@@ -45,6 +45,7 @@ export function RelatedProducts({ items }: Props) {
                     alt={product.alt || `${product.name} – ${product.brandName}`}
                     width={480}
                     height={600}
+                    sizes="(max-width: 700px) 45vw, 240px"
                     className="related-products-image"
                   />
                 </span>

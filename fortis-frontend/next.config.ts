@@ -19,6 +19,19 @@ function devAllowedOrigins(): string[] | undefined {
   return hosts.length ? hosts : undefined;
 }
 
+function catalogImageHostname(): string {
+  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  if (raw) {
+    try {
+      const hostname = new URL(raw).hostname;
+      if (hostname) return hostname;
+    } catch {
+      /* fall through to the known project host */
+    }
+  }
+  return "yfqnwtilppzwtvgonukm.supabase.co";
+}
+
 const nextConfig: NextConfig = {
   // e.g. DEV_CSRF_ALLOWED_ORIGINS=http://192.168.0.55:3000 → allow that host for /_next/*
   allowedDevOrigins: devAllowedOrigins(),
@@ -40,13 +53,17 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
-    // Cache optimized remote images aggressively (Supabase Storage CDN).
+    // Keep optimized derivatives cached; sources are versioned upload paths.
     minimumCacheTTL: 60 * 60 * 24 * 30,
+    formats: ["image/webp"],
+    qualities: [75, 85],
+    deviceSizes: [640, 828, 1080, 1200],
+    imageSizes: [64, 128, 256, 384],
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "**.supabase.co",
-        pathname: "/storage/v1/object/public/**",
+        hostname: catalogImageHostname(),
+        pathname: "/storage/v1/object/public/catalog/**",
       },
     ],
   },
