@@ -114,6 +114,15 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/Trail/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
     ];
   },
 };

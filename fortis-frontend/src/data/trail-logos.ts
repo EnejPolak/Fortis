@@ -1,16 +1,18 @@
-/** Brand trail images — hosted on Supabase Storage (catalog bucket). */
+/** Brand trail images — optimized local assets served by the app. */
 export const TRAIL_LOGO_URLS = [
-  "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/trail/Trail/Kinetic.png",
-  "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/brands/baruti/Trail/Baruti.png",
-  "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/brands/bepolar/Trail/Bepolar.png",
-  "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/brands/headspace/Trail/Headspace.png",
-  "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/brands/hedonik/Trail/Hedonik.png",
-  "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/brands/meo-fusciuni/Trail/Meo.png",
-  "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/brands/almost-human/Trail/Almosthuman.png",
-  "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/brands/spiritica/Trail/Spiritica.png",
-  "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/brands/french-cowboy/Trail/FrenchCowboy.png",
-  "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/brands/zoologist/Trail/zoologist.png",
-  "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/brands/art-brut/Trail/Art-Brut.png",
-  "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/brands/floramara/Trail/FLORAMARA-LOGO.jpg",
-  "https://yfqnwtilppzwtvgonukm.supabase.co/storage/v1/object/public/catalog/brands/nuit-vagabonde/Trail/nuit-vagabonde.png"
+  "/Trail/Kinetic.webp",
+  "/Trail/Baruti.webp",
+  "/Trail/Bepolar.webp",
+  "/Trail/Headspace.webp",
+  "/Trail/Hedonik.webp",
+  "/Trail/Meo.webp",
+  "/Trail/Almosthuman.webp",
+  "/Trail/Spiritica.webp",
+  "/Trail/FrenchCowboy.webp",
+  "/Trail/zoologist.webp",
+  "/Trail/Art-Brut.webp",
+  "/Trail/FLORAMARA-LOGO.webp",
+  "/Trail/nuit-vagabonde.webp",
+  "/Trail/Casati.webp",
+  "/Trail/Baron-Filou.webp",
 ] as const;

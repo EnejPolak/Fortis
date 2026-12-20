@@ -3,6 +3,7 @@ import {
   type PerfumesBrandCard,
 } from "@/components/perfumesbrands/PerfumesBrands";
 import { HOMEPAGE_BRAND_SHOWCASES } from "@/data/homepage-brand-showcases";
+import { TRAIL_LOGO_URLS } from "@/data/trail-logos";
 import { listBrands, CatalogUnavailableError } from "@/lib/catalog/db";
 import { buildKolekcijaBrandHref } from "@/lib/kolekcija-filter";
 
@@ -27,5 +28,5 @@ export async function HomepageBrandShowcases() {
     };
   });
 
-  return <PerfumesBrands cards={cards} />;
+  return <PerfumesBrands cards={cards} trailLogos={[...TRAIL_LOGO_URLS]} />;
 }

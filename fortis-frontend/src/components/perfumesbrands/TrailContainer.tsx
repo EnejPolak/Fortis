@@ -5,10 +5,17 @@ import { TRAIL_LOGO_URLS } from "@/data/trail-logos";
 
 const DESKTOP_BREAKPOINT = 1000;
 
-const TrailContainer = () => {
+type TrailItem = {
+  element: HTMLDivElement;
+  maskLayers: HTMLDivElement[];
+  imageLayers: HTMLDivElement[];
+  removeTime: number;
+};
+
+const TrailContainer = ({ logos }: { logos?: string[] }) => {
   const trailContainerRef = useRef<HTMLDivElement>(null);
   const animationStateRef = useRef<number | null>(null);
-  const trailRef = useRef<any[]>([]);
+  const trailRef = useRef<TrailItem[]>([]);
   const currentImageIndexRef = useRef(0);
   const mousePosRef = useRef({ x: 0, y: 0 });
   const lastMousePosRef = useRef({ x: 0, y: 0 });
@@ -28,7 +35,7 @@ const TrailContainer = () => {
       easing: "cubic-bezier(0.87, 0, 0.13, 1)",
     };
 
-    const images = [...TRAIL_LOGO_URLS];
+    const images = logos?.length ? [...logos] : [...TRAIL_LOGO_URLS];
     const trailImageCount = images.length;
     if (!trailImageCount) return;
 
@@ -135,7 +142,7 @@ const TrailContainer = () => {
         const imgToRemove = trailRef.current.shift();
         if (!imgToRemove) return;
 
-        imgToRemove.maskLayers.forEach((layer: HTMLDivElement, i: number) => {
+        imgToRemove.maskLayers.forEach((layer, i) => {
           const startY = i * 10;
           const endY = (i + 1) * 10;
           const distanceFromEdge = 4.5 - Math.abs(i - 4.5);
@@ -148,7 +155,7 @@ const TrailContainer = () => {
           }, delay);
         });
 
-        imgToRemove.imageLayers.forEach((imageLayer: HTMLDivElement) => {
+        imgToRemove.imageLayers.forEach((imageLayer) => {
           imageLayer.style.transition = `opacity ${config.outDuration}ms ${config.easing}`;
           imageLayer.style.opacity = "0.25";
         });
@@ -281,7 +288,7 @@ const TrailContainer = () => {
       if (removeTouchListeners) removeTouchListeners();
       window.removeEventListener("resize", handleResize);
     };
-  }, []);
+  }, [logos]);
 
   return <div ref={trailContainerRef} className="intro-trail-container"></div>;
 };

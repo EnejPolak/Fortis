@@ -12,7 +12,13 @@ export type PerfumesBrandCard = HomepageBrandShowcase & {
   collectionHref: string | null;
 };
 
-export function PerfumesBrands({ cards }: { cards: PerfumesBrandCard[] }) {
+export function PerfumesBrands({
+  cards,
+  trailLogos,
+}: {
+  cards: PerfumesBrandCard[];
+  trailLogos?: string[];
+}) {
   const disposeRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -35,7 +41,7 @@ export function PerfumesBrands({ cards }: { cards: PerfumesBrandCard[] }) {
     <>
       <section className="intro">
         <h1>Znamke, s katerimi sodelujemo</h1>
-        <TrailContainer />
+        <TrailContainer logos={trailLogos} />
       </section>
 
       <section className="cards">
