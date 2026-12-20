@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   getDeferredAdminInstall,
   isAdminIosSafari,
@@ -127,20 +127,41 @@ export function AdminPwaRegister() {
 }
 
 /** Settings install block — uses shared beforeinstallprompt capture. */
+function subscribeAdminInstallPanel(onStoreChange: () => void) {
+  const unsubscribeInstall = subscribeAdminInstall(onStoreChange);
+  if (typeof window === "undefined") return unsubscribeInstall;
+  const mq = window.matchMedia("(display-mode: standalone)");
+  mq.addEventListener("change", onStoreChange);
+  return () => {
+    unsubscribeInstall();
+    mq.removeEventListener("change", onStoreChange);
+  };
+}
+
+function getAdminInstallPanelSnapshot() {
+  const standalone = isAdminStandaloneDisplay();
+  return [
+    standalone ? "1" : "0",
+    !standalone && isAdminIosSafari() ? "1" : "0",
+    typeof navigator !== "undefined" && "serviceWorker" in navigator ? "1" : "0",
+    getDeferredAdminInstall() ? "1" : "0",
+  ].join("");
+}
+
+function getAdminInstallPanelServerSnapshot() {
+  return "0010";
+}
+
 export function AdminInstallPanel() {
-  const [, bump] = useState(0);
-  const [standalone, setStandalone] = useState(false);
-  const [iosHint, setIosHint] = useState(false);
-  const [supported, setSupported] = useState(true);
-
-  useEffect(() => {
-    setStandalone(isAdminStandaloneDisplay());
-    setIosHint(!isAdminStandaloneDisplay() && isAdminIosSafari());
-    setSupported("serviceWorker" in navigator);
-    return subscribeAdminInstall(() => bump((n) => n + 1));
-  }, []);
-
-  const deferred = getDeferredAdminInstall();
+  const snapshot = useSyncExternalStore(
+    subscribeAdminInstallPanel,
+    getAdminInstallPanelSnapshot,
+    getAdminInstallPanelServerSnapshot
+  );
+  const standalone = snapshot[0] === "1";
+  const iosHint = snapshot[1] === "1";
+  const supported = snapshot[2] === "1";
+  const deferred = snapshot[3] === "1" ? getDeferredAdminInstall() : null;
 
   if (standalone) {
     return <p className="admin-helper">Aplikacija je nameščena (samostojni način).</p>;

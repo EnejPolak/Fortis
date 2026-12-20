@@ -5,17 +5,21 @@
  * Usage: npm run upscale
  */
 
-const fs = require("fs");
-const path = require("path");
-const sharp = require("sharp");
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import sharp from "sharp";
 
-const IMG_DIR = path.join(__dirname, "../public/Alomst Human");
+const IMG_DIR = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../public/Alomst Human"
+);
 const SCALE = 2;
 const EXTENSIONS = [".png", ".jpg", ".jpeg", ".webp"];
 
 async function main() {
-  const files = fs.readdirSync(IMG_DIR).filter((f) =>
-    EXTENSIONS.some((ext) => f.toLowerCase().endsWith(ext))
+  const files = fs.readdirSync(IMG_DIR).filter((file) =>
+    EXTENSIONS.some((ext) => file.toLowerCase().endsWith(ext))
   );
 
   if (files.length === 0) {
@@ -53,7 +57,8 @@ async function main() {
       console.log(`    ✓ Done`);
     } catch (err) {
       if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
-      console.error(`    ✗ Failed:`, err.message);
+      const message = err instanceof Error ? err.message : String(err);
+      console.error(`    ✗ Failed:`, message);
     }
   }
 

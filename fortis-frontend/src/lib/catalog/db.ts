@@ -106,7 +106,7 @@ export async function listProducts(opts?: {
   const { data, error, count } = await q;
   if (error) throw new CatalogUnavailableError(error.message);
 
-  let items = (data ?? []).map((row) => mapListItem(mapProduct(row as never)));
+  const items = (data ?? []).map((row) => mapListItem(mapProduct(row as never)));
 
   // SKU search (variant join not in or-filter easily)
   if (opts?.search?.trim()) {

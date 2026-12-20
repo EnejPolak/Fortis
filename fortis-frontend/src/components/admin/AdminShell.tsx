@@ -193,10 +193,11 @@ export function AdminShell({
   const crumbs = useMemo(() => crumbsForPath(pathname), [pathname]);
 
   const closeMobile = useCallback(() => setMobileOpen(false), []);
-
-  useEffect(() => {
-    closeMobile();
-  }, [pathname, closeMobile]);
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setMobileOpen(false);
+  }
 
   useEffect(() => {
     if (!mobileOpen) return;

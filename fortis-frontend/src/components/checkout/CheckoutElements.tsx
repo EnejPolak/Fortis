@@ -161,47 +161,49 @@ function CheckoutElementsBridge({
 }) {
   const result = useCheckoutElements();
   const onEmailSyncRef = useRef(onEmailSync);
-  onEmailSyncRef.current = onEmailSync;
-  const syncedEmail = useRef<string | null>(null);
-  const [emailReady, setEmailReady] = useState(false);
+  useEffect(() => {
+    onEmailSyncRef.current = onEmailSync;
+  }, [onEmailSync]);
+  const syncedEmailRef = useRef<string | null>(null);
+  const [readyEmail, setReadyEmail] = useState<string | null>(null);
+  const emailReady =
+    Boolean(commitEmail) && result.type === "success" && readyEmail === email;
   // Stripe.js throws on confirm unless this formatted session total is shown.
   const sessionAmount =
     result.type === "success" ? result.checkout.total.total.amount : null;
 
   useEffect(() => {
     if (!commitEmail || result.type !== "success") return;
-    if (syncedEmail.current === email) {
-      setEmailReady(true);
-      return;
-    }
+    if (syncedEmailRef.current === email) return;
     let cancelled = false;
-    setEmailReady(false);
     void (async () => {
       try {
         const updated = await result.checkout.updateEmail(email);
         if (cancelled) return;
         if (updated.type === "error") {
-          setEmailReady(false);
+          syncedEmailRef.current = null;
+          setReadyEmail(null);
           onEmailSyncRef.current?.({
             ok: false,
             message: "Vnesite veljaven e-poštni naslov.",
           });
           return;
         }
-        syncedEmail.current = email;
-        setEmailReady(true);
+        syncedEmailRef.current = email;
+        setReadyEmail(email);
         onEmailSyncRef.current?.({ ok: true });
       } catch (error) {
         if (cancelled) return;
         const detail = sanitizeCheckoutDiagnostic(error);
         console.error("checkout.updateEmail failed", detail);
         if (/customer_email/i.test(detail)) {
-          syncedEmail.current = email;
-          setEmailReady(true);
+          syncedEmailRef.current = email;
+          setReadyEmail(email);
           onEmailSyncRef.current?.({ ok: true });
           return;
         }
-        setEmailReady(false);
+        syncedEmailRef.current = null;
+        setReadyEmail(null);
         onEmailSyncRef.current?.({
           ok: false,
           message: "E-pošte ni bilo mogoče posodobiti. Poskusite znova.",

@@ -20,6 +20,11 @@ const TOP_ALWAYS_SHOW = 28;
 export function Navbar() {
   const pathname = usePathname();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setIsMenuOpen(false);
+  }
   const menuToggleRef = useRef<HTMLButtonElement>(null);
   const lastYRef = useRef(0);
   const hiddenRef = useRef(false);
@@ -57,7 +62,6 @@ export function Navbar() {
 
   // Route changes must fully dismiss the menu (no leftover fragments).
   useEffect(() => {
-    setIsMenuOpen(false);
     clearNavbarForceShow();
   }, [pathname]);
 

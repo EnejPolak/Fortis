@@ -4,19 +4,9 @@ import { listBrands, CatalogUnavailableError } from "@/lib/catalog/db";
 export const dynamic = "force-dynamic";
 
 export default async function AdminNewProductPage() {
+  let brands;
   try {
-    const brands = await listBrands();
-    if (!brands.length) {
-      return (
-        <div className="admin-empty admin-section">
-          <p>Ni znamk. Najprej dodajte znamko.</p>
-          <a href="/admin/znamke" className="admin-btn admin-btn--primary">
-            Odpri znamke
-          </a>
-        </div>
-      );
-    }
-    return <AdminProductEditor brands={brands} />;
+    brands = await listBrands();
   } catch (err) {
     return (
       <p className="admin-banner admin-banner--error">
@@ -26,4 +16,15 @@ export default async function AdminNewProductPage() {
       </p>
     );
   }
+  if (!brands.length) {
+    return (
+      <div className="admin-empty admin-section">
+        <p>Ni znamk. Najprej dodajte znamko.</p>
+        <a href="/admin/znamke" className="admin-btn admin-btn--primary">
+          Odpri znamke
+        </a>
+      </div>
+    );
+  }
+  return <AdminProductEditor brands={brands} />;
 }

@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import {
@@ -17,7 +18,6 @@ import {
   emptyCart,
   hydrateCartLines,
   mergeCartLines,
-  parseStoredCart,
   removeLine,
   setLineQuantity,
 } from "@/lib/cart/cart-logic";
@@ -30,7 +30,13 @@ import {
 } from "@/lib/cart/purchase-reconcile";
 import { usePublishedCatalog } from "@/components/catalog/CatalogProvider";
 import {
-  CART_STORAGE_KEY,
+  getLocalCartServerSnapshot,
+  getLocalCartSnapshot,
+  readLocalCartState,
+  subscribeLocalCart,
+  writeLocalCartState,
+} from "@/lib/cart/local-cart-store";
+import {
   type CartState,
   type HydratedCartLine,
 } from "@/lib/cart/types";
@@ -80,28 +86,28 @@ type CartContextValue = {
 const CartContext = createContext<CartContextValue | null>(null);
 
 function readLocalCart(): CartState {
-  if (typeof window === "undefined") return emptyCart();
-  try {
-    const raw = window.localStorage.getItem(CART_STORAGE_KEY);
-    if (!raw) return emptyCart();
-    return parseStoredCart(JSON.parse(raw)) ?? emptyCart();
-  } catch {
-    return emptyCart();
-  }
+  return readLocalCartState();
 }
 
 function writeLocalCart(state: CartState) {
-  try {
-    window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    /* ignore quota */
-  }
+  writeLocalCartState(state);
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const catalog = usePublishedCatalog();
-  const [state, setState] = useState<CartState>(emptyCart);
-  const [ready, setReady] = useState(false);
+  const localCart = useSyncExternalStore(
+    subscribeLocalCart,
+    getLocalCartSnapshot,
+    getLocalCartServerSnapshot
+  );
+  const state = localCart.state;
+  const ready = localCart.ready;
+  const setState = (
+    next: CartState | ((prev: CartState) => CartState)
+  ) => {
+    const resolved = typeof next === "function" ? next(readLocalCartState()) : next;
+    writeLocalCartState(resolved);
+  };
   const [isOpen, setIsOpen] = useState(false);
   const [announce, setAnnounce] = useState("");
   const [addSuccessVersion, setAddSuccessVersion] = useState(0);
@@ -109,16 +115,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
     {}
   );
   const closeTriggerRef = useRef<HTMLElement | null>(null);
-
-  useEffect(() => {
-    setState(readLocalCart());
-    setReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (!ready) return;
-    writeLocalCart(state);
-  }, [state, ready]);
 
   // Authenticated cart: merge guest localStorage into DB cart once per session.
   useEffect(() => {
@@ -193,11 +189,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
     };
   }, [ready, state.lines]);
 
+  const catalogVersion = `${catalog.ready ? "1" : "0"}:${catalog.entries.length}`;
   const lines = useMemo(
-    () => hydrateCartLines(state, stockByVariant),
+    () => {
+      void catalogVersion;
+      return hydrateCartLines(state, stockByVariant);
+    },
     // Catalogue data lives in a module snapshot. Recompute when it arrives,
     // otherwise lines stay as the pre-catalogue placeholders.
-    [state, stockByVariant, catalog.ready, catalog.entries]
+    [state, stockByVariant, catalogVersion]
   );
   // Count displayed units (after stock clamp), not raw persisted qty which can
   // stay higher until the next explicit update — that made the bag show "4"
@@ -221,7 +221,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return { ...line, quantity: hydrated.quantity };
     });
     if (!changed) return;
-    setState({
+    writeLocalCartState({
       lines: nextLines,
       updatedAt: new Date().toISOString(),
     });

@@ -14,6 +14,37 @@ import {
 } from "lucide-react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 
+function AccountNavLinks({
+  pathname,
+  onNavigate,
+}: {
+  pathname: string;
+  onNavigate?: () => void;
+}) {
+  return (
+    <ul className="account-nav-list">
+      {LINKS.map((link) => {
+        const Icon = link.icon;
+        const active =
+          pathname === link.href || pathname.startsWith(`${link.href}/`);
+        return (
+          <li key={link.href}>
+            <Link
+              href={link.href}
+              className={`account-nav-link${active ? " account-nav-link--active" : ""}`}
+              aria-current={active ? "page" : undefined}
+              onClick={onNavigate}
+            >
+              <Icon size={18} strokeWidth={1.5} aria-hidden="true" />
+              <span>{link.label}</span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 const LINKS = [
   { href: "/racun/narocila", label: "Moja naročila", icon: Package },
   { href: "/racun/obvestila", label: "Obvestila o zalogi", icon: Bell },
@@ -52,31 +83,6 @@ export function AccountShell({
     router.refresh();
   }
 
-  function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
-    return (
-      <ul className="account-nav-list">
-        {LINKS.map((link) => {
-          const Icon = link.icon;
-          const active =
-            pathname === link.href || pathname.startsWith(`${link.href}/`);
-          return (
-            <li key={link.href}>
-              <Link
-                href={link.href}
-                className={`account-nav-link${active ? " account-nav-link--active" : ""}`}
-                aria-current={active ? "page" : undefined}
-                onClick={onNavigate}
-              >
-                <Icon size={18} strokeWidth={1.5} aria-hidden="true" />
-                <span>{link.label}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    );
-  }
-
   return (
     <div className="account-shell">
       <aside className="account-sidebar">
@@ -90,7 +96,7 @@ export function AccountShell({
 
         <div className="account-nav-desktop">
           <nav className="account-nav" aria-label="Račun">
-            <NavLinks />
+            <AccountNavLinks pathname={pathname} />
           </nav>
           <button
             type="button"
@@ -122,7 +128,10 @@ export function AccountShell({
           </button>
           <div id={menuId} hidden={!open} className="account-menu-panel">
             <nav className="account-nav" aria-label="Račun">
-              <NavLinks onNavigate={() => setOpen(false)} />
+              <AccountNavLinks
+                pathname={pathname}
+                onNavigate={() => setOpen(false)}
+              />
             </nav>
             <button
               type="button"

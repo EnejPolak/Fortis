@@ -4,9 +4,9 @@ import { listBrands, CatalogUnavailableError } from "@/lib/catalog/db";
 export const dynamic = "force-dynamic";
 
 export default async function AdminBrandsPage() {
+  let brands;
   try {
-    const brands = await listBrands();
-    return <AdminBrandManager initialBrands={brands} />;
+    brands = await listBrands();
   } catch (err) {
     return (
       <p className="admin-banner admin-banner--error">
@@ -16,4 +16,5 @@ export default async function AdminBrandsPage() {
       </p>
     );
   }
+  return <AdminBrandManager initialBrands={brands} />;
 }

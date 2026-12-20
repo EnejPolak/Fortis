@@ -71,7 +71,7 @@ export function AdminProductEditor({ brands, product }: Props) {
       : ""
   );
   const [ingredients, setIngredients] = useState(product?.ingredients ?? "");
-  const [metaVolume, setMetaVolume] = useState(product?.metaVolume ?? "100 ml");
+  const metaVolume = product?.metaVolume ?? "100 ml";
   const [metaConcentration, setMetaConcentration] = useState(
     product?.metaConcentration ?? "Eau de Parfum"
   );

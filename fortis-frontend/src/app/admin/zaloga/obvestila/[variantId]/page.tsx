@@ -32,6 +32,85 @@ function toneForStatus(status: string): string {
   return "inactive";
 }
 
+type StockAlertRow = {
+  id: string;
+  email: string;
+  status: string;
+  created_at: string;
+  outbox_dedupe_key: string | null;
+};
+
+function StockAlertSection({
+  title,
+  rows,
+  outboxByDedupe,
+}: {
+  title: string;
+  rows: StockAlertRow[];
+  outboxByDedupe: Map<
+    string,
+    { status: string; last_error: string | null; sent_at: string | null }
+  >;
+}) {
+  return (
+    <section className="admin-section">
+      <div className="admin-section-head">
+        <h2 className="admin-section-title">
+          {title} ({rows.length})
+        </h2>
+      </div>
+      {rows.length === 0 ? (
+        <p className="admin-muted">Ni zapisov.</p>
+      ) : (
+        <div className="admin-table-wrap">
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>E-pošta</th>
+                <th>Stanje</th>
+                <th>Dostava</th>
+                <th>Ustvarjeno</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((sub) => {
+                const outbox = sub.outbox_dedupe_key
+                  ? outboxByDedupe.get(sub.outbox_dedupe_key)
+                  : null;
+                return (
+                  <tr key={sub.id}>
+                    <td>{sub.email}</td>
+                    <td>
+                      <AdminStatusBadge tone={toneForStatus(sub.status)}>
+                        {STATUS_LABEL[sub.status] ?? sub.status}
+                      </AdminStatusBadge>
+                    </td>
+                    <td>
+                      {outbox ? (
+                        <span title={outbox.last_error ?? undefined}>
+                          {OUTBOX_LABEL[outbox.status] ?? outbox.status}
+                          {outbox.sent_at
+                            ? ` · ${new Date(outbox.sent_at).toLocaleString("sl-SI")}`
+                            : ""}
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    <td className="admin-num">
+                      {new Date(sub.created_at).toLocaleString("sl-SI")}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default async function AdminStockAlertsDetailPage({ params }: Props) {
   const admin = await requireAdmin();
   if (!admin.ok) {
@@ -107,72 +186,6 @@ export default async function AdminStockAlertsDetailPage({ params }: Props) {
 
   const { product, variant } = mapped;
 
-  function Section({
-    title,
-    rows,
-  }: {
-    title: string;
-    rows: NonNullable<typeof subs>;
-  }) {
-    return (
-      <section className="admin-section">
-        <div className="admin-section-head">
-          <h2 className="admin-section-title">
-            {title} ({rows.length})
-          </h2>
-        </div>
-        {rows.length === 0 ? (
-          <p className="admin-muted">Ni zapisov.</p>
-        ) : (
-          <div className="admin-table-wrap">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>E-pošta</th>
-                  <th>Stanje</th>
-                  <th>Dostava</th>
-                  <th>Ustvarjeno</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((sub) => {
-                  const outbox = sub.outbox_dedupe_key
-                    ? outboxByDedupe.get(sub.outbox_dedupe_key)
-                    : null;
-                  return (
-                    <tr key={sub.id}>
-                      <td>{sub.email}</td>
-                      <td>
-                        <AdminStatusBadge tone={toneForStatus(sub.status)}>
-                          {STATUS_LABEL[sub.status] ?? sub.status}
-                        </AdminStatusBadge>
-                      </td>
-                      <td>
-                        {outbox ? (
-                          <span title={outbox.last_error ?? undefined}>
-                            {OUTBOX_LABEL[outbox.status] ?? outbox.status}
-                            {outbox.sent_at
-                              ? ` · ${new Date(outbox.sent_at).toLocaleString("sl-SI")}`
-                              : ""}
-                          </span>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                      <td className="admin-num">
-                        {new Date(sub.created_at).toLocaleString("sl-SI")}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-    );
-  }
-
   return (
     <div>
       <div className="admin-page-header">
@@ -192,11 +205,31 @@ export default async function AdminStockAlertsDetailPage({ params }: Props) {
         </div>
       </div>
 
-      <Section title="Nepotrjena" rows={groups.pending_confirmation ?? []} />
-      <Section title="Čakajoča (potrjena)" rows={groups.active ?? []} />
-      <Section title="Obveščena" rows={groups.notified ?? []} />
-      <Section title="Neuspela dostava" rows={groups.failed} />
-      <Section title="Preklicana" rows={groups.cancelled ?? []} />
+      <StockAlertSection
+        title="Nepotrjena"
+        rows={groups.pending_confirmation ?? []}
+        outboxByDedupe={outboxByDedupe}
+      />
+      <StockAlertSection
+        title="Čakajoča (potrjena)"
+        rows={groups.active ?? []}
+        outboxByDedupe={outboxByDedupe}
+      />
+      <StockAlertSection
+        title="Obveščena"
+        rows={groups.notified ?? []}
+        outboxByDedupe={outboxByDedupe}
+      />
+      <StockAlertSection
+        title="Neuspela dostava"
+        rows={groups.failed}
+        outboxByDedupe={outboxByDedupe}
+      />
+      <StockAlertSection
+        title="Preklicana"
+        rows={groups.cancelled ?? []}
+        outboxByDedupe={outboxByDedupe}
+      />
     </div>
   );
 }

@@ -1,6 +1,12 @@
 export const MARKETING_CONSENT_STORAGE_KEY = "fortis_marketing_consent";
 
 export const REOPEN_COOKIE_CONSENT_EVENT = "fortis-reopen-cookie-consent";
+export const MARKETING_CONSENT_CHANGED_EVENT = "fortis-marketing-consent-changed";
+
+function notifyMarketingConsentChanged() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(MARKETING_CONSENT_CHANGED_EVENT));
+}
 
 export type MarketingConsentValue = "accepted" | "declined";
 
@@ -21,6 +27,7 @@ export function writeMarketingConsent(value: MarketingConsentValue) {
   } catch {
     /* ignore */
   }
+  notifyMarketingConsentChanged();
 }
 
 export function clearMarketingConsent() {
@@ -29,6 +36,7 @@ export function clearMarketingConsent() {
   } catch {
     /* ignore */
   }
+  notifyMarketingConsentChanged();
 }
 
 /**

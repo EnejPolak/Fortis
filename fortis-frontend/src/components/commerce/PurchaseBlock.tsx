@@ -9,6 +9,12 @@ import { BackInStockDialog } from "@/components/commerce/BackInStockDialog";
 import { formatEurFromCents } from "@/lib/commerce/money";
 import { CART_MAX_LINE_QTY } from "@/lib/cart/types";
 import type { SellableProduct } from "@/lib/commerce/catalog";
+import {
+  preferredPurchaseVariantId,
+  purchaseSelectionKey,
+  resolvePurchasePhase,
+  resolvePurchaseVariantMode,
+} from "@/lib/commerce/purchase-block-state";
 
 type PurchaseBlockProps = {
   slug: string;
@@ -26,7 +32,7 @@ export function PurchaseBlock({
   initialVariantId = null,
   initialStock = null,
 }: PurchaseBlockProps) {
-  const { products, ready: catalogReady } = usePublishedCatalog();
+  const { products, ready: catalogReady, authoritative } = usePublishedCatalog();
   const product = useMemo<SellableProduct | null>(() => {
     if (initialProduct) return initialProduct;
     const card = products.find((p) => p.slug === slug);
@@ -57,31 +63,31 @@ export function PurchaseBlock({
   );
   const [stockReady, setStockReady] = useState(() => hasServerStock);
   const preferredVariant = initialVariantId?.trim() ?? "";
-  const [selectedVariantId, setSelectedVariantId] = useState(() => {
-    if (
-      preferredVariant &&
-      product?.variants.some((v) => v.id === preferredVariant)
-    ) {
-      return preferredVariant;
-    }
-    return product?.variants[0]?.id ?? "";
+  const variantIds = product?.variants.map((v) => v.id) ?? [];
+  const selectionKey = purchaseSelectionKey({
+    slug,
+    preferredVariant,
+    variantIds,
+    hasInitialStock: hasServerStock,
   });
+  const [selectedVariantId, setSelectedVariantId] = useState(() =>
+    preferredPurchaseVariantId({ preferredVariant, variantIds })
+  );
   const [quantity, setQuantity] = useState(1);
   const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
   const [notifyOpen, setNotifyOpen] = useState(false);
   const [pending, setPending] = useState(false);
+  const [appliedSelectionKey, setAppliedSelectionKey] = useState(selectionKey);
   const successTimer = useRef<number | null>(null);
   const qtyId = useId();
   const variantGroupId = useId();
 
-  useEffect(() => {
-    const fromQuery =
-      preferredVariant &&
-      product?.variants.some((v) => v.id === preferredVariant)
-        ? preferredVariant
-        : product?.variants[0]?.id ?? "";
-    setSelectedVariantId(fromQuery);
+  if (appliedSelectionKey !== selectionKey) {
+    setAppliedSelectionKey(selectionKey);
+    setSelectedVariantId(
+      preferredPurchaseVariantId({ preferredVariant, variantIds })
+    );
     setQuantity(1);
     setStatus("idle");
     setMessage(null);
@@ -89,15 +95,22 @@ export function PurchaseBlock({
     if (initialStock) {
       setLocalStock({ ...initialStock });
       setStockReady(true);
+    } else {
+      setStockReady(false);
     }
-  }, [slug, product?.variants, preferredVariant, initialStock]);
+  }
+
+  useEffect(() => {
+    return () => {
+      if (successTimer.current) window.clearTimeout(successTimer.current);
+    };
+  }, []);
 
   // Soft refresh after paint — keep SSR stock visible (no "Preverjam…" flash).
   useEffect(() => {
     if (!product?.isSellable) return;
     const ids = product.variants.map((v) => v.id);
     let cancelled = false;
-    if (!hasServerStock) setStockReady(false);
     fetch(`/api/commerce/stock?ids=${encodeURIComponent(ids.join(","))}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -128,7 +141,13 @@ export function PurchaseBlock({
     };
   }, [product, hasServerStock]);
 
-  if (!catalogReady && !initialProduct) {
+  const phase = resolvePurchasePhase({
+    catalogReady,
+    initialProduct,
+    product,
+  });
+
+  if (phase === "loading") {
     return (
       <div className="purchase-block purchase-block--unavailable">
         <p className="purchase-block-note">Nalagam možnosti nakupa…</p>
@@ -136,7 +155,7 @@ export function PurchaseBlock({
     );
   }
 
-  if (!product || !product.isSellable) {
+  if (phase === "unavailable" || !product) {
     return (
       <div className="purchase-block purchase-block--unavailable">
         <p className="purchase-block-note">
@@ -149,7 +168,7 @@ export function PurchaseBlock({
   const variant =
     product.variants.find((v) => v.id === selectedVariantId) ??
     product.variants[0];
-  const multi = product.variants.length > 1;
+  const multi = resolvePurchaseVariantMode(product) === "multi";
 
   const resolvedStock = (id: string): number => {
     const fromCart = stockByVariant[id];
@@ -182,14 +201,13 @@ export function PurchaseBlock({
           : `V košarici je že največja možna količina.`
         : null;
 
-  useEffect(() => {
-    return () => {
-      if (successTimer.current) window.clearTimeout(successTimer.current);
-    };
-  }, []);
-
   const onAdd = () => {
     if (pending || soldOut || cartHoldsAll || loading) return;
+    if (!authoritative) {
+      setStatus("error");
+      setMessage("Naročila so začasno onemogočena.");
+      return;
+    }
     setStatus("idle");
     setMessage(null);
     setPending(true);

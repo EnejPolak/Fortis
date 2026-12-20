@@ -14,17 +14,19 @@ export default async function AdminEditProductPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  let product;
+  let brands;
   try {
-    const [product, brands] = await Promise.all([
+    [product, brands] = await Promise.all([
       getProductById(id),
       listBrands(),
     ]);
-    if (!product) notFound();
-    return <AdminProductEditor brands={brands} product={product} />;
   } catch (err) {
     if (err instanceof CatalogUnavailableError) {
       return <p className="admin-banner admin-banner--error">{err.message}</p>;
     }
     throw err;
   }
+  if (!product) notFound();
+  return <AdminProductEditor brands={brands} product={product} />;
 }

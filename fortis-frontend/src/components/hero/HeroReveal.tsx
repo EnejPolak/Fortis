@@ -40,7 +40,11 @@ export function HeroReveal() {
 
   useEffect(() => {
     if (!isIntroAnimating) return;
-    const lenis = typeof window !== "undefined" ? (window as any).__fortisLenis : null;
+    const lenis =
+      typeof window !== "undefined"
+        ? (window as unknown as { __fortisLenis?: { stop?: () => void; start?: () => void } | null })
+            .__fortisLenis
+        : null;
     if (lenis && typeof lenis.stop === "function") lenis.stop();
     return () => {
       if (lenis && typeof lenis.start === "function") lenis.start();
@@ -81,7 +85,10 @@ export function HeroReveal() {
     }
 
     document.body.classList.add("hero-reveal-lock-ui");
-    setIntroAnimating(true);
+    let introFrame = 0;
+    introFrame = window.requestAnimationFrame(() => {
+      setIntroAnimating(true);
+    });
     // Persist for this tab so logo / Domov from /račun does not replay the intro.
     markHeroRevealSeen();
 
@@ -195,11 +202,12 @@ export function HeroReveal() {
     }, rootRef);
 
     return () => {
+      window.cancelAnimationFrame(introFrame);
       document.body.classList.remove("hero-reveal-lock-ui");
       setIntroAnimating(false);
       ctx.revert();
     };
-  }, []);
+  }, [searchParams]);
 
   return (
     <section ref={rootRef} className={styles.hero}>

@@ -20,22 +20,12 @@ export function ResetPasswordForm() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const authError = searchParams.get("authError");
+  const urlExpired =
+    authError === "expired" || authError === "session" || authError === "oauth";
 
   useEffect(() => {
-    const authError = searchParams.get("authError");
-    if (authError === "expired" || authError === "session" || authError === "oauth") {
-      setGate("expired");
-      setError(
-        "Povezava za ponastavitev gesla je potekla ali ni veljavna. Zahtevajte novo e-pošto."
-      );
-      return;
-    }
-
-    if (!isSupabaseConfigured()) {
-      setGate("expired");
-      setError("Prijava še ni konfigurirana.");
-      return;
-    }
+    if (urlExpired || !isSupabaseConfigured()) return;
 
     let cancelled = false;
     const supabase = createBrowserSupabase();
@@ -54,7 +44,7 @@ export function ResetPasswordForm() {
     return () => {
       cancelled = true;
     };
-  }, [searchParams]);
+  }, [searchParams, urlExpired]);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -99,7 +89,7 @@ export function ResetPasswordForm() {
     );
   }
 
-  if (gate === "loading") {
+  if (gate === "loading" && !urlExpired) {
     return <p className="shop-lead">Nalagam…</p>;
   }
 
@@ -117,13 +107,16 @@ export function ResetPasswordForm() {
     );
   }
 
-  if (gate === "expired") {
+  if (urlExpired || gate === "expired") {
+    const expiredError = urlExpired
+      ? "Povezava za ponastavitev gesla je potekla ali ni veljavna. Zahtevajte novo e-pošto."
+      : error;
     return (
       <div className="auth-shell">
         <h1 className="shop-title">Novo geslo</h1>
-        {error ? (
+        {expiredError ? (
           <div className="shop-banner shop-banner--error" role="alert">
-            {error}
+            {expiredError}
           </div>
         ) : null}
         <Link href="/pozabljeno-geslo" className="shop-primary">

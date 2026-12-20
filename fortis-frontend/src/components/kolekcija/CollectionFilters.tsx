@@ -79,8 +79,9 @@ export function CollectionFilters({
   useEffect(() => {
     if (!mobileOpen) return;
     drawerCloseRef.current?.focus();
+    const trigger = mobileTriggerRef.current;
     return () => {
-      mobileTriggerRef.current?.focus();
+      trigger?.focus();
     };
   }, [mobileOpen]);
 

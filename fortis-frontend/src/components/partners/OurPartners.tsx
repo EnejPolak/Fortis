@@ -2,7 +2,7 @@
 
 import { PARTNER_LOGOS } from "@/data/partners";
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 const SCROLL_SPEED_PX = 26;
 const NUDGE_DURATION_MS = 420;
@@ -11,6 +11,16 @@ function prefersReducedMotion(): boolean {
   if (typeof window === "undefined") return false;
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
+
+function subscribeReducedMotion(onStoreChange: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", onStoreChange);
+  return () => mq.removeEventListener("change", onStoreChange);
+}
+
+const getReducedMotionSnapshot = () => prefersReducedMotion();
+const getReducedMotionServerSnapshot = () => false;
 
 export function OurPartners() {
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -22,7 +32,11 @@ export function OurPartners() {
   const rafRef = useRef<number | null>(null);
 
   const [progress, setProgress] = useState(0);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const reducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    getReducedMotionServerSnapshot
+  );
   const [paused, setPaused] = useState(false);
 
   const loopLogos = [...PARTNER_LOGOS, ...PARTNER_LOGOS];
@@ -62,7 +76,6 @@ export function OurPartners() {
       if (!viewport || w <= 0 || animatingRef.current) return;
 
       const slideWidth = viewport.clientWidth / getVisibleCount(viewport.clientWidth);
-      const target = offsetRef.current + direction * slideWidth;
       animatingRef.current = true;
       pausedRef.current = true;
       setPaused(true);
@@ -90,14 +103,6 @@ export function OurPartners() {
     },
     [applyTransform, normalizeOffset]
   );
-
-  useEffect(() => {
-    setReducedMotion(prefersReducedMotion());
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onChange = () => setReducedMotion(mq.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
 
   useEffect(() => {
     measureSetWidth();

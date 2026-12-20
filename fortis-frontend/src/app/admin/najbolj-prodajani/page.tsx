@@ -8,28 +8,13 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function AdminBestsellersPage() {
+  let selected;
+  let catalog;
   try {
-    const [selected, catalog] = await Promise.all([
+    [selected, catalog] = await Promise.all([
       listHomepageBestsellers(4),
       listProducts({ publication: "published", limit: 200, offset: 0 }),
     ]);
-
-    return (
-      <AdminBestsellersManager
-        initialSelected={selected.map((p) => ({
-          id: p.id,
-          name: p.name,
-          brand: p.brandName,
-          slug: p.slug,
-        }))}
-        available={catalog.items.map((p) => ({
-          id: p.id,
-          name: p.name,
-          brand: p.brand,
-          slug: p.slug,
-        }))}
-      />
-    );
   } catch (err) {
     return (
       <p className="admin-banner admin-banner--error">
@@ -39,4 +24,21 @@ export default async function AdminBestsellersPage() {
       </p>
     );
   }
+
+  return (
+    <AdminBestsellersManager
+      initialSelected={selected.map((p) => ({
+        id: p.id,
+        name: p.name,
+        brand: p.brandName,
+        slug: p.slug,
+      }))}
+      available={catalog.items.map((p) => ({
+        id: p.id,
+        name: p.name,
+        brand: p.brand,
+        slug: p.slug,
+      }))}
+    />
+  );
 }

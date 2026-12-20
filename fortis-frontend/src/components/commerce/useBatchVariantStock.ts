@@ -18,36 +18,36 @@ export function useBatchVariantStock(variantIds: string[]) {
   );
   const [stock, setStock] = useState<Record<string, number | null>>({});
   const [status, setStatus] = useState<BatchStockStatus>("idle");
-
-  const load = useCallback(async (signal?: AbortSignal) => {
-    const ids = idsKey ? idsKey.split(",") : [];
-    if (!ids.length) {
-      setStock({});
-      setStatus("ready");
-      return;
-    }
-    setStatus("loading");
-    try {
-      const result = await fetchStockByVariantIds(ids, signal);
-      if (signal?.aborted) return;
-      setStock(result.stock);
-      mergeStock(result.stock);
-      setStatus(result.complete || result.tracked ? "ready" : "error");
-    } catch {
-      if (signal?.aborted) return;
-      setStatus("error");
-    }
-  }, [idsKey, mergeStock]);
+  const [loadedKey, setLoadedKey] = useState(idsKey);
+  const [retryTick, setRetryTick] = useState(0);
+  if (loadedKey !== idsKey) {
+    setLoadedKey(idsKey);
+    setStatus(idsKey ? "loading" : "ready");
+    if (!idsKey) setStock({});
+  }
 
   useEffect(() => {
+    if (!idsKey) return;
+    const ids = idsKey.split(",");
     const controller = new AbortController();
-    void load(controller.signal);
+    void fetchStockByVariantIds(ids, controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        setStock(result.stock);
+        mergeStock(result.stock);
+        setStatus(result.complete || result.tracked ? "ready" : "error");
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setStatus("error");
+      });
     return () => controller.abort();
-  }, [load]);
+  }, [idsKey, mergeStock, retryTick]);
 
   const retry = useCallback(() => {
-    void load();
-  }, [load]);
+    setStatus(idsKey ? "loading" : "ready");
+    setRetryTick((n) => n + 1);
+  }, [idsKey]);
 
   return { stock, status, retry };
 }

@@ -66,9 +66,21 @@ export function AdminStockForm({
   const [pending, setPending] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const resetKey = open
+    ? [
+        variantId,
+        initialStock,
+        reserved,
+        initialActive,
+        initialSku,
+        initialOverrideCents ?? "",
+        initialShippingWeightGrams ?? "",
+      ].join("|")
+    : "closed";
+  const [appliedResetKey, setAppliedResetKey] = useState(resetKey);
 
-  useEffect(() => {
-    if (!open) return;
+  if (open && appliedResetKey !== resetKey) {
+    setAppliedResetKey(resetKey);
     setBaselineStock(initialStock);
     setBaselineReserved(reserved);
     setStock(String(initialStock));
@@ -88,17 +100,15 @@ export function AdminStockForm({
     setAdvancedTouched(false);
     setMsg(null);
     setError(null);
+  } else if (!open && appliedResetKey !== "closed") {
+    setAppliedResetKey("closed");
+  }
+
+  useEffect(() => {
+    if (!open) return;
     // Focus close control for accessibility when the drawer opens.
     requestAnimationFrame(() => closeRef.current?.focus());
-  }, [
-    open,
-    initialStock,
-    reserved,
-    initialActive,
-    initialSku,
-    initialOverrideCents,
-    initialShippingWeightGrams,
-  ]);
+  }, [open, resetKey]);
 
   useEffect(() => {
     if (!open) return;

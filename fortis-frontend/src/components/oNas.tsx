@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
@@ -138,15 +139,13 @@ export default function ONas() {
                     }}
                     className={`o-nas-card ${sizeClass}`.trim()}
                   >
-                    <div style={{ width: "100%", height: "100%" }}>
-                      <img
+                    <div style={{ width: "100%", height: "100%", position: "relative" }}>
+                      <Image
                         src={img.src}
                         alt={img.title}
-                        style={{
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "cover",
-                        }}
+                        fill
+                        sizes="(max-width: 768px) 92vw, 437px"
+                        style={{ objectFit: "cover" }}
                       />
                     </div>
 

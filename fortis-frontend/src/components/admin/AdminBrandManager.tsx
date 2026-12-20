@@ -28,9 +28,16 @@ export function AdminBrandManager({
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
-  useEffect(() => {
+  const [seenBrands, setSeenBrands] = useState(initialBrands);
+  if (seenBrands !== initialBrands) {
+    setSeenBrands(initialBrands);
     setBrands(initialBrands);
-  }, [initialBrands]);
+  }
+
+  function closeEditor() {
+    setMode(null);
+    setEditing(null);
+  }
 
   useEffect(() => {
     if (!mode) return;
@@ -70,11 +77,6 @@ export function AdminBrandManager({
     setIsActive(brand.isActive);
     setError(null);
     setMsg(null);
-  }
-
-  function closeEditor() {
-    setMode(null);
-    setEditing(null);
   }
 
   async function onSave(e: FormEvent) {

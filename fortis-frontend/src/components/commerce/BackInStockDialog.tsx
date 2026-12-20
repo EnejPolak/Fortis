@@ -43,16 +43,22 @@ export function BackInStockDialog({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [mobileSheet, setMobileSheet] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(open);
+  if (open !== dialogOpen) {
+    setDialogOpen(open);
+    if (open) {
+      setMobileSheet(isCoarsePointerMobile());
+      setError(null);
+      setSuccess(null);
+      setPending(false);
+    }
+  }
 
   useScrollLock(open);
   const viewport = useVisualViewportInset(open && mobileSheet);
 
   useEffect(() => {
     if (!open) return;
-    setMobileSheet(isCoarsePointerMobile());
-    setError(null);
-    setSuccess(null);
-    setPending(false);
     previouslyFocused.current = document.activeElement as HTMLElement | null;
 
     let cancelled = false;

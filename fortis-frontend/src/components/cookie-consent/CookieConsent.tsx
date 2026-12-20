@@ -11,6 +11,7 @@ import Link from "next/link";
 import Script from "next/script";
 import { usePathname } from "next/navigation";
 import {
+  MARKETING_CONSENT_CHANGED_EVENT,
   REOPEN_COOKIE_CONSENT_EVENT,
   clearMarketingConsent,
   clearMetaPixelCookies,
@@ -29,6 +30,19 @@ type UiConsent = "pending" | "accepted" | "declined";
 const getHeroRevealCompleteSnapshot = () => hasHeroRevealPlayed();
 const getHeroRevealCompleteServerSnapshot = () => false;
 
+function subscribeToMarketingConsent(onStoreChange: () => void) {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("storage", onStoreChange);
+  window.addEventListener(MARKETING_CONSENT_CHANGED_EVENT, onStoreChange);
+  return () => {
+    window.removeEventListener("storage", onStoreChange);
+    window.removeEventListener(MARKETING_CONSENT_CHANGED_EVENT, onStoreChange);
+  };
+}
+
+const getMarketingConsentSnapshot = () => readMarketingConsent() ?? "pending";
+const getMarketingConsentServerSnapshot = () => "pending" as const;
+
 function subscribeToHeroRevealComplete(onStoreChange: () => void) {
   if (typeof window === "undefined") return () => {};
 
@@ -46,7 +60,13 @@ declare global {
 
 export function CookieConsent() {
   const pathname = usePathname();
-  const [consent, setConsent] = useState<UiConsent>("pending");
+  const storedConsent = useSyncExternalStore(
+    subscribeToMarketingConsent,
+    getMarketingConsentSnapshot,
+    getMarketingConsentServerSnapshot
+  );
+  const [reopened, setReopened] = useState(false);
+  const consent: UiConsent = reopened ? "pending" : storedConsent;
   const [showSettings, setShowSettings] = useState(false);
   const [marketingOn, setMarketingOn] = useState(false);
   const heroRevealComplete = useSyncExternalStore(
@@ -57,21 +77,10 @@ export function CookieConsent() {
   const skipNextPathPageView = useRef(true);
   const canShowConsent = pathname !== "/" || heroRevealComplete;
 
-  useEffect(() => {
-    const stored = readMarketingConsent();
-    if (stored === "accepted") {
-      setConsent("accepted");
-      setMarketingOn(true);
-    } else if (stored === "declined") {
-      setConsent("declined");
-      setMarketingOn(false);
-    }
-  }, []);
-
   const acceptAll = useCallback(() => {
     writeMarketingConsent("accepted");
     setMarketingOn(true);
-    setConsent("accepted");
+    setReopened(false);
     setShowSettings(false);
     skipNextPathPageView.current = true;
   }, []);
@@ -79,7 +88,7 @@ export function CookieConsent() {
   const rejectNonEssential = useCallback(() => {
     writeMarketingConsent("declined");
     setMarketingOn(false);
-    setConsent("declined");
+    setReopened(false);
     setShowSettings(false);
     clearMetaPixelCookies();
   }, []);
@@ -87,13 +96,12 @@ export function CookieConsent() {
   const saveSettings = useCallback(() => {
     if (marketingOn) {
       writeMarketingConsent("accepted");
-      setConsent("accepted");
       skipNextPathPageView.current = true;
     } else {
       writeMarketingConsent("declined");
-      setConsent("declined");
       clearMetaPixelCookies();
     }
+    setReopened(false);
     setShowSettings(false);
   }, [marketingOn]);
 
@@ -101,7 +109,7 @@ export function CookieConsent() {
     const stored = readMarketingConsent();
     setMarketingOn(stored === "accepted");
     clearMarketingConsent();
-    setConsent("pending");
+    setReopened(true);
     setShowSettings(true);
     skipNextPathPageView.current = true;
     // Stop Pixel while the banner is open for a new choice.

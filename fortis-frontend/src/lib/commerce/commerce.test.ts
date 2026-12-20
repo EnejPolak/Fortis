@@ -5,6 +5,7 @@ import {
   mergeCartLines,
   setLineQuantity,
 } from "@/lib/cart/cart-logic";
+import { setClientCatalogSnapshot } from "@/lib/commerce/catalog";
 import { canTransitionFulfillment } from "@/lib/commerce/fulfillment-transitions";
 import { rateLimit } from "@/lib/commerce/rate-limit";
 import { hashToken, createGuestAccessToken } from "@/lib/commerce/order-number";
@@ -69,14 +70,57 @@ async function testGuestTokenHashing() {
   assert.equal(await hashToken(token), hash);
 }
 
+function seedCommerceCatalogueFixture() {
+  setClientCatalogSnapshot([
+    {
+      variantId: "kinetic-aura:100ml",
+      slug: "kinetic-aura",
+      name: "Kinetic Aura",
+      brand: "Kinetic",
+      imageSrc: "/fixture-aura.webp",
+      volumeLabel: "100 ml",
+      unitCents: 12000,
+      isPurchasable: true,
+    },
+    {
+      variantId: "kinetic-kayu:100ml",
+      slug: "kinetic-kayu",
+      name: "Kinetic Kayu",
+      brand: "Kinetic",
+      imageSrc: "/fixture-kayu.webp",
+      volumeLabel: "100 ml",
+      unitCents: 13000,
+      isPurchasable: true,
+    },
+    {
+      variantId: "fixture-scent:50ml",
+      slug: "fixture-scent",
+      name: "Fixture Scent",
+      brand: "Fortis",
+      imageSrc: "/fixture-scent.webp",
+      volumeLabel: "50 ml",
+      unitCents: 8000,
+      isPurchasable: true,
+    },
+    {
+      variantId: "fixture-scent:100ml",
+      slug: "fixture-scent",
+      name: "Fixture Scent",
+      brand: "Fortis",
+      imageSrc: "/fixture-scent.webp",
+      volumeLabel: "100 ml",
+      unitCents: 12000,
+      isPurchasable: true,
+    },
+  ]);
+}
+
 function testStockClampPreventsOversellInCart() {
+  seedCommerceCatalogueFixture();
   let cart = emptyCart();
   const variant = "kinetic-aura:100ml";
   let r = addLine(cart, variant, 1, 1);
-  if (r.error === "Izdelek ni na voljo.") {
-    console.log("skip  testStockClampPreventsOversellInCart (sync catalogue empty)");
-    return;
-  }
+  assert.equal(r.error, undefined);
   cart = r.state;
   r = addLine(cart, variant, 1, 1);
   assert.ok(r.error);
@@ -84,16 +128,34 @@ function testStockClampPreventsOversellInCart() {
 }
 
 function testInvalidQuantityRemoved() {
+  seedCommerceCatalogueFixture();
   let cart = emptyCart();
   const variant = "kinetic-aura:100ml";
   const added = addLine(cart, variant, 2, 5);
-  if (added.error === "Izdelek ni na voljo.") {
-    console.log("skip  testInvalidQuantityRemoved (sync catalogue empty)");
-    return;
-  }
+  assert.equal(added.error, undefined);
   cart = added.state;
   const r = setLineQuantity(cart, variant, 0, 5);
   assert.equal(r.state.lines.length, 0);
+}
+
+function testMultiVariantLinesStayIndependent() {
+  seedCommerceCatalogueFixture();
+  let cart = emptyCart();
+  const fifty = addLine(cart, "fixture-scent:50ml", 1, 2);
+  assert.equal(fifty.error, undefined);
+  cart = fifty.state;
+  const hundred = addLine(cart, "fixture-scent:100ml", 1, 4);
+  assert.equal(hundred.error, undefined);
+  cart = hundred.state;
+  assert.equal(cart.lines.length, 2);
+  assert.equal(
+    cart.lines.find((line) => line.variantId === "fixture-scent:50ml")?.quantity,
+    1
+  );
+  assert.equal(
+    cart.lines.find((line) => line.variantId === "fixture-scent:100ml")?.quantity,
+    1
+  );
 }
 
 function testInactiveVariantRejectedByAdd() {
@@ -789,6 +851,7 @@ async function run() {
   // Cart catalogue-coupled cases (may require seeded DB variants)
   testStockClampPreventsOversellInCart();
   testInvalidQuantityRemoved();
+  testMultiVariantLinesStayIndependent();
   testInactiveVariantRejectedByAdd();
   testCartMergeDeterministic();
   console.log("commerce.test.ts: ok");

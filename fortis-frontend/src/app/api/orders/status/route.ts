@@ -97,11 +97,13 @@ export async function GET(request: Request) {
       : null;
 
   const {
-    guest_access_token_hash: _hash,
+    guest_access_token_hash,
     user_id,
-    id: _id,
+    id,
     ...safeOrder
   } = order;
+  void guest_access_token_hash;
+  void id;
 
   return NextResponse.json(
     {

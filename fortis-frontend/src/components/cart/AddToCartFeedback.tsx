@@ -125,12 +125,17 @@ export function AddToCartFeedbackProvider({
     return id;
   }, []);
 
+  const [announcePath, setAnnouncePath] = useState(pathname);
+  if (announcePath !== pathname) {
+    setAnnouncePath(pathname);
+    setAnnounce("");
+  }
+
   useEffect(() => {
     seqRef.current += 1;
     clearPending();
     clearFlights();
     clearNavbarForceShow();
-    setAnnounce("");
     if (announceTimer.current) window.clearTimeout(announceTimer.current);
   }, [pathname, clearFlights, clearPending]);
 
@@ -282,7 +287,7 @@ export function useAddToCartFeedback() {
   const ctx = useContext(AddToCartFeedbackContext);
   if (!ctx) {
     return {
-      notifySuccess: (_payload: SuccessPayload) => {
+      notifySuccess: () => {
         /* optional when provider missing */
       },
     };

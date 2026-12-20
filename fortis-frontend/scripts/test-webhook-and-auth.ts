@@ -89,7 +89,7 @@ async function main() {
     getEmailTestRecipient,
   } = await import("../src/lib/commerce/email.ts");
   const { getServiceSupabase } = await import("../src/lib/supabase/admin.ts");
-  const { getStripe, isStripeTestMode } = await import("../src/stripe.ts");
+  const { isStripeTestMode } = await import("../src/stripe.ts");
 
   // ——— Admin allowlist policy ———
   const allowlist = getAdminAllowlist();

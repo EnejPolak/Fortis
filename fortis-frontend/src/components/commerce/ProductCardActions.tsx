@@ -120,6 +120,15 @@ export function ProductCardActions({
   const liveId = useId();
   const pickerId = useId();
   const successTimer = useRef<number | null>(null);
+  const [cardSlug, setCardSlug] = useState(slug);
+  if (cardSlug !== slug) {
+    setCardSlug(slug);
+    setPickerOpen(false);
+    setSelectedId("");
+    setFeedback("idle");
+    setMessage(null);
+    setNotifyOpen(false);
+  }
 
   const mergedStock = useMemo(() => {
     const next: Record<string, number | null | undefined> = {
@@ -139,14 +148,6 @@ export function ProductCardActions({
       }),
     [variants, mergedStock, stockStatus]
   );
-
-  useEffect(() => {
-    setPickerOpen(false);
-    setSelectedId("");
-    setFeedback("idle");
-    setMessage(null);
-    setNotifyOpen(false);
-  }, [slug]);
 
   useEffect(() => {
     return () => {
