@@ -8,6 +8,7 @@ import {
   upsertAdminPushSubscription,
 } from "@/lib/commerce/admin-push";
 import { getServiceSupabase } from "@/lib/supabase/admin";
+import { assertSameOriginMutation } from "@/lib/commerce/request-origin";
 
 export const runtime = "nodejs";
 
@@ -52,6 +53,13 @@ function safeHost(endpoint: string): string {
 }
 
 export async function POST(request: Request) {
+  const originGate = assertSameOriginMutation(request);
+  if (!originGate.ok) {
+    return NextResponse.json(
+      { error: originGate.error },
+      { status: originGate.status }
+    );
+  }
   const admin = await requireAdmin();
   if (!admin.ok) {
     return NextResponse.json({ error: admin.error }, { status: admin.status });
@@ -99,6 +107,13 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const originGate = assertSameOriginMutation(request);
+  if (!originGate.ok) {
+    return NextResponse.json(
+      { error: originGate.error },
+      { status: originGate.status }
+    );
+  }
   const admin = await requireAdmin();
   if (!admin.ok) {
     return NextResponse.json({ error: admin.error }, { status: admin.status });

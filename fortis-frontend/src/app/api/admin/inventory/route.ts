@@ -5,6 +5,10 @@ import { getVariantByIdAsync } from "@/lib/commerce/catalog";
 import { assertSameOriginMutation } from "@/lib/commerce/request-origin";
 import { enqueueRestockJobIfNeeded } from "@/lib/commerce/stock-alerts";
 import { getServiceSupabase } from "@/lib/supabase/admin";
+import {
+  revalidatePublicCatalog,
+  revalidateStorefrontStock,
+} from "@/lib/catalog/revalidate-catalog";
 
 const DEFAULT_STOCK_NOTE = "Ročna sprememba zaloge";
 
@@ -277,6 +281,13 @@ export async function POST(request: Request) {
     (sum, r) => sum + (r.quantity ?? 0),
     0
   );
+
+  if (data.updateAdvanced) {
+    // Price, SKU or active-state changes affect catalog HTML, not only stock.
+    revalidatePublicCatalog(data.slug);
+  } else {
+    revalidateStorefrontStock(data.slug);
+  }
 
   return NextResponse.json({
     ok: true,

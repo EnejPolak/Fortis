@@ -106,7 +106,7 @@ export async function releaseReservations(
 export async function releaseStaleReservations(
   supabase: SupabaseClient,
   limit = 100
-): Promise<number> {
+): Promise<{ released: number; variantIds: string[] }> {
   // Capture candidates before RPC so we can detect 0 → >0 availability.
   const { data: stale } = await supabase
     .from("inventory_reservations")
@@ -114,6 +114,14 @@ export async function releaseStaleReservations(
     .eq("status", "active")
     .lt("expires_at", new Date().toISOString())
     .limit(limit);
+
+  const staleVariantIds = [
+    ...new Set((stale ?? []).map((row) => row.variant_id).filter(Boolean)),
+  ];
+
+  if (!staleVariantIds.length) {
+    return { released: 0, variantIds: [] };
+  }
 
   const releasedByVariant = new Map<string, number>();
   for (const row of stale ?? []) {
@@ -128,7 +136,7 @@ export async function releaseStaleReservations(
   });
   if (error) {
     console.error("release_stale_reservations", error.message);
-    return 0;
+    return { released: 0, variantIds: [] };
   }
 
   for (const [variantId, qty] of releasedByVariant) {
@@ -142,5 +150,8 @@ export async function releaseStaleReservations(
     await enqueueRestockJobIfNeeded(supabase, variantId, previous, next);
   }
 
-  return typeof data === "number" ? data : 0;
+  return {
+    released: typeof data === "number" ? data : 0,
+    variantIds: staleVariantIds,
+  };
 }

@@ -4,7 +4,7 @@ import { hashToken } from "@/lib/commerce/stock-alerts";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 import { getSiteUrl } from "@/lib/site";
-import { rateLimit } from "@/lib/commerce/rate-limit";
+import { enforceRateLimit } from "@/lib/commerce/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -80,9 +80,10 @@ const bodySchema = z.object({
 export async function POST(request: Request) {
   const ip =
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  const limited = rateLimit(`stock-alert-cancel:${ip}`, {
+  const limited = await enforceRateLimit(`stock-alert-cancel:${ip}`, {
     limit: 30,
     windowMs: 60_000,
+    distributed: true,
   });
   if (!limited.ok) {
     return NextResponse.json({ error: "Preveč zahtevkov." }, { status: 429 });

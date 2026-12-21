@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/commerce/admin";
 import { sendImmediateTestPushForAdmin } from "@/lib/commerce/admin-push";
 import { getServiceSupabase } from "@/lib/supabase/admin";
+import { assertSameOriginMutation } from "@/lib/commerce/request-origin";
 
 export const runtime = "nodejs";
 
@@ -10,6 +11,13 @@ export const runtime = "nodejs";
  * Does not create an order. Order pushes stay on the durable outbox + cron.
  */
 export async function POST(request: Request) {
+  const originGate = assertSameOriginMutation(request);
+  if (!originGate.ok) {
+    return NextResponse.json(
+      { error: originGate.error },
+      { status: originGate.status }
+    );
+  }
   const admin = await requireAdmin();
   if (!admin.ok) {
     return NextResponse.json({ error: admin.error }, { status: admin.status });

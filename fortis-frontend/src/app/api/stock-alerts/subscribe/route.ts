@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { rateLimit } from "@/lib/commerce/rate-limit";
+import { enforceRateLimit } from "@/lib/commerce/rate-limit";
 import {
   CONFIRM_TTL_MS,
   createSecureToken,
@@ -33,9 +33,10 @@ function clientIp(request: Request): string {
  */
 export async function POST(request: Request) {
   const ip = clientIp(request);
-  const limitedIp = rateLimit(`stock-alert:ip:${ip}`, {
+  const limitedIp = await enforceRateLimit(`stock-alert:ip:${ip}`, {
     limit: 10,
     windowMs: 60_000,
+    distributed: true,
   });
   if (!limitedIp.ok) {
     return NextResponse.json(
@@ -70,9 +71,10 @@ export async function POST(request: Request) {
     );
   }
 
-  const limitedEmail = rateLimit(`stock-alert:email:${email}`, {
+  const limitedEmail = await enforceRateLimit(`stock-alert:email:${email}`, {
     limit: 5,
     windowMs: 60 * 60 * 1000,
+    distributed: true,
   });
   if (!limitedEmail.ok) {
     return NextResponse.json(

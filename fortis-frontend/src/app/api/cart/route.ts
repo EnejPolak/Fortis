@@ -5,6 +5,11 @@ import type { CartLine, CartState } from "@/lib/cart/types";
 import { getVariantByIdAsync } from "@/lib/commerce/catalog";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { hasSupabaseAuthCookie } from "@/lib/supabase/session-cookie";
+import { cookies } from "next/headers";
+import { assertSameOriginMutation } from "@/lib/commerce/request-origin";
+
+const CART_HEADERS = { "Cache-Control": "private, no-store" } as const;
 
 const lineSchema = z.object({
   variantId: z.string().min(1),
@@ -93,19 +98,32 @@ async function saveUserCart(userId: string, lines: CartLine[]): Promise<void> {
 
 /** GET — authenticated cart (empty if guest). */
 export async function GET() {
+  const cookieStore = await cookies();
+  if (!hasSupabaseAuthCookie(cookieStore.getAll())) {
+    return NextResponse.json(
+      { lines: [], updatedAt: new Date().toISOString() },
+      { headers: CART_HEADERS }
+    );
+  }
   const userClient = await createServerSupabase();
   if (!userClient) {
-    return NextResponse.json({ lines: [], updatedAt: new Date().toISOString() });
+    return NextResponse.json(
+      { lines: [], updatedAt: new Date().toISOString() },
+      { headers: CART_HEADERS }
+    );
   }
   const {
     data: { user },
   } = await userClient.auth.getUser();
   if (!user) {
-    return NextResponse.json({ lines: [], updatedAt: new Date().toISOString() });
+    return NextResponse.json(
+      { lines: [], updatedAt: new Date().toISOString() },
+      { headers: CART_HEADERS }
+    );
   }
   const cart = await getUserCart(user.id);
   return NextResponse.json(cart, {
-    headers: { "Cache-Control": "private, no-store" },
+    headers: CART_HEADERS,
   });
 }
 
@@ -114,6 +132,20 @@ export async function GET() {
  * Merge rule: sum quantities per variantId, clamp later via stock API.
  */
 export async function PUT(request: Request) {
+  const originGate = assertSameOriginMutation(request);
+  if (!originGate.ok) {
+    return NextResponse.json(
+      { error: originGate.error },
+      { status: originGate.status, headers: CART_HEADERS }
+    );
+  }
+  const cookieStore = await cookies();
+  if (!hasSupabaseAuthCookie(cookieStore.getAll())) {
+    return NextResponse.json(
+      { error: "Prijava je obvezna." },
+      { status: 401, headers: CART_HEADERS }
+    );
+  }
   const userClient = await createServerSupabase();
   if (!userClient) {
     return NextResponse.json({ error: "Storitev ni na voljo." }, { status: 503 });
@@ -122,7 +154,10 @@ export async function PUT(request: Request) {
     data: { user },
   } = await userClient.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: "Prijava je obvezna." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Prijava je obvezna." },
+      { status: 401, headers: CART_HEADERS }
+    );
   }
 
   let json: unknown;
@@ -166,6 +201,6 @@ export async function PUT(request: Request) {
       lines,
       updatedAt: new Date().toISOString(),
     },
-    { headers: { "Cache-Control": "private, no-store" } }
+    { headers: CART_HEADERS }
   );
 }

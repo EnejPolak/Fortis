@@ -30,7 +30,9 @@ export function useBatchVariantStock(variantIds: string[]) {
     if (!idsKey) return;
     const ids = idsKey.split(",");
     const controller = new AbortController();
-    void fetchStockByVariantIds(ids, controller.signal)
+    void fetchStockByVariantIds(ids, controller.signal, {
+      bypassCache: retryTick > 0,
+    })
       .then((result) => {
         if (controller.signal.aborted) return;
         setStock(result.stock);

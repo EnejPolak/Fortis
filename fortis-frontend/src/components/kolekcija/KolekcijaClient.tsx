@@ -93,18 +93,16 @@ function KolekcijaPageContent() {
     return new Set(firstGroup.items.slice(0, ROW_SIZE).map((item) => item.slug));
   }, [brandGroups]);
 
-  const filteredVariantIds = useMemo(() => {
+  const catalogVariantIds = useMemo(() => {
     const ids: string[] = [];
-    for (const item of filteredItems) {
-      const product = productBySlug.get(item.slug);
-      if (!product) continue;
+    for (const product of products) {
       for (const variant of product.variants) ids.push(variant.id);
     }
     return ids;
-  }, [filteredItems, productBySlug]);
+  }, [products]);
 
   const { stock, status: stockStatus, retry: retryStock } =
-    useBatchVariantStock(filteredVariantIds);
+    useBatchVariantStock(catalogVariantIds);
 
   const filterKey = `${filters.brands.join(",")}|${filters.families.join(",")}`;
 

@@ -8,6 +8,28 @@ import {
 import { getStockByVariantIds } from "@/lib/commerce/stock";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { hasSupabaseAuthCookie } from "@/lib/supabase/session-cookie";
+import { cookies } from "next/headers";
+import { rateLimit } from "@/lib/commerce/rate-limit";
+
+const STOCK_HEADERS = {
+  "Cache-Control": "private, no-store",
+} as const;
+
+function stockHeaders(scope: "public" | "private") {
+  return {
+    ...STOCK_HEADERS,
+    "X-Fortis-Stock-Scope": scope,
+  };
+}
+
+function clientIp(request: Request): string {
+  return (
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip") ||
+    "unknown"
+  );
+}
 
 /**
  * Returns stock for variant ids.
@@ -21,6 +43,23 @@ import { createServerSupabase } from "@/lib/supabase/server";
  * unpaid reservation.
  */
 export async function GET(request: Request) {
+  const limited = rateLimit(`stock:${clientIp(request)}`, {
+    limit: 120,
+    windowMs: 60_000,
+  });
+  if (!limited.ok) {
+    return NextResponse.json(
+      { error: "Preveč zahtevkov." },
+      {
+        status: 429,
+        headers: {
+          ...stockHeaders("private"),
+          "Retry-After": String(limited.retryAfterSec),
+        },
+      }
+    );
+  }
+
   const { searchParams } = new URL(request.url);
   const idsParam = searchParams.get("ids") ?? "";
   const ids = idsParam
@@ -33,15 +72,18 @@ export async function GET(request: Request) {
   if (!supabase) {
     const stock: Record<string, number | null> = {};
     for (const id of ids) stock[id] = null;
-    return NextResponse.json({ stock, mode: "untracked" });
+    return NextResponse.json({ stock, mode: "untracked" }, { headers: stockHeaders("private") });
   }
 
   if (ids.length === 0) {
-    return NextResponse.json({ stock: {}, mode: "tracked" });
+    return NextResponse.json({ stock: {}, mode: "tracked" }, { headers: stockHeaders("public") });
   }
 
   try {
-    const userClient = await createServerSupabase();
+    const cookieStore = await cookies();
+    const userClient = hasSupabaseAuthCookie(cookieStore.getAll())
+      ? await createServerSupabase()
+      : null;
     const {
       data: { user },
     } = userClient ? await userClient.auth.getUser() : { data: { user: null } };
@@ -62,10 +104,14 @@ export async function GET(request: Request) {
 
     const reservationCredits = mergeReservationCredits(userCredits, keyCredits);
     const stock = await getStockByVariantIds(ids, { reservationCredits });
-    return NextResponse.json({ stock, mode: "tracked" });
+    const scope =
+      user?.id || checkoutKey || Object.keys(reservationCredits).length > 0
+        ? "private"
+        : "public";
+    return NextResponse.json({ stock, mode: "tracked" }, { headers: stockHeaders(scope) });
   } catch {
     const stock: Record<string, number | null> = {};
     for (const id of ids) stock[id] = null;
-    return NextResponse.json({ stock, mode: "untracked" });
+    return NextResponse.json({ stock, mode: "untracked" }, { headers: stockHeaders("private") });
   }
 }

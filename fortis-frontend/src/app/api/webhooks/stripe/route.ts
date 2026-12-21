@@ -16,6 +16,10 @@ import {
 import { scheduleCommerceOutboxDrain } from "@/lib/commerce/outbox-drain";
 import { getStripe } from "@/stripe";
 import { getServiceSupabase } from "@/lib/supabase/admin";
+import {
+  productSlugsForOrder,
+  safeRevalidateStorefrontStock,
+} from "@/lib/catalog/revalidate-catalog";
 
 export const runtime = "nodejs";
 /** Allow Next.js `after()` outbox drain to finish after Stripe gets 200. */
@@ -280,6 +284,8 @@ export async function POST(request: Request) {
     console.error("event log failed", insertError.message);
   }
 
+  let stockOrderId: string | null = null;
+
   try {
     switch (event.type) {
       case "checkout.session.completed": {
@@ -287,6 +293,7 @@ export async function POST(request: Request) {
         const orderId =
           session.metadata?.order_id || session.client_reference_id || null;
         if (!orderId) break;
+        stockOrderId = orderId;
 
         if (session.payment_status === "paid") {
           await markPaid(orderId, {
@@ -310,6 +317,7 @@ export async function POST(request: Request) {
         const orderId =
           session.metadata?.order_id || session.client_reference_id || null;
         if (orderId) {
+          stockOrderId = orderId;
           await markPaid(orderId, {
             paymentIntentId:
               typeof session.payment_intent === "string"
@@ -328,6 +336,7 @@ export async function POST(request: Request) {
         const orderId =
           session.metadata?.order_id || session.client_reference_id || null;
         if (orderId) {
+          stockOrderId = orderId;
           const { data: existing } = await supabase
             .from("orders")
             .select("payment_status")
@@ -356,6 +365,7 @@ export async function POST(request: Request) {
         const orderId =
           session.metadata?.order_id || session.client_reference_id || null;
         if (orderId) {
+          stockOrderId = orderId;
           const { data: order } = await supabase
             .from("orders")
             .select("payment_status")
@@ -387,6 +397,7 @@ export async function POST(request: Request) {
         const pi = event.data.object as Stripe.PaymentIntent;
         const orderId = pi.metadata?.order_id;
         if (orderId) {
+          stockOrderId = orderId;
           await markPaid(orderId, {
             paymentIntentId: pi.id,
             sessionId: null,
@@ -435,6 +446,17 @@ export async function POST(request: Request) {
     // But we already inserted event id — remove so retry can reprocess
     await supabase.from("processed_stripe_events").delete().eq("event_id", event.id);
     return NextResponse.json({ error: "Handler failed" }, { status: 500 });
+  }
+
+  if (
+    event.type === "checkout.session.completed" ||
+    event.type === "checkout.session.async_payment_succeeded" ||
+    event.type === "checkout.session.async_payment_failed" ||
+    event.type === "checkout.session.expired" ||
+    event.type === "payment_intent.succeeded"
+  ) {
+    const slugs = stockOrderId ? await productSlugsForOrder(stockOrderId) : [];
+    safeRevalidateStorefrontStock(slugs);
   }
 
   return NextResponse.json({ received: true });

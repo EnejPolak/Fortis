@@ -10,8 +10,12 @@ export async function middleware(request: NextRequest) {
 
   // Filter/sort query URLs on the collection — interactive UX only.
   // Canonical brand landings live at /znamka/[slug].
-  if (path === "/kolekcija" && request.nextUrl.searchParams.size > 0) {
-    response.headers.set("X-Robots-Tag", "noindex, follow");
+  // Public collection HTML does not need a Supabase session refresh.
+  if (path === "/kolekcija") {
+    if (request.nextUrl.searchParams.size > 0) {
+      response.headers.set("X-Robots-Tag", "noindex, follow");
+    }
+    return response;
   }
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
@@ -28,10 +32,6 @@ export async function middleware(request: NextRequest) {
           request.cookies.set(name, value);
         });
         response = NextResponse.next({ request: { headers: request.headers } });
-        // Re-apply collection noindex after cookie rewrite.
-        if (path === "/kolekcija" && request.nextUrl.searchParams.size > 0) {
-          response.headers.set("X-Robots-Tag", "noindex, follow");
-        }
         cookiesToSet.forEach(({ name, value, options }) => {
           response.cookies.set(name, value, options);
         });

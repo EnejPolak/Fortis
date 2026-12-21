@@ -454,6 +454,7 @@ export async function reconcileStockAlerts(
     .limit(500);
 
   const variantIds = [...new Set((active ?? []).map((r) => r.variant_id))];
+  if (!variantIds.length) return { jobs: 0 };
   let jobs = 0;
   let checked = 0;
   for (const variantId of variantIds) {

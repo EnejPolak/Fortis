@@ -5,6 +5,7 @@ import {
   upsertProduct,
 } from "@/lib/catalog/admin-mutations";
 import { listProducts, getProductById } from "@/lib/catalog/db";
+import { assertSameOriginMutation } from "@/lib/commerce/request-origin";
 
 export async function GET(request: Request) {
   const admin = await requireAdmin();
@@ -45,6 +46,13 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const originGate = assertSameOriginMutation(request);
+  if (!originGate.ok) {
+    return NextResponse.json(
+      { error: originGate.error },
+      { status: originGate.status }
+    );
+  }
   const admin = await requireAdmin();
   if (!admin.ok) {
     return NextResponse.json({ error: admin.error }, { status: admin.status });

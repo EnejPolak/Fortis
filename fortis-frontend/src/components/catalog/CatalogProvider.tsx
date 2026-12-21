@@ -58,6 +58,17 @@ type CatalogContextValue = {
 
 const CatalogContext = createContext<CatalogContextValue | null>(null);
 
+let publishedCatalogInflight: Promise<Response> | null = null;
+
+function fetchPublishedCatalog(): Promise<Response> {
+  if (!publishedCatalogInflight) {
+    publishedCatalogInflight = fetch("/api/catalog/published").finally(() => {
+      publishedCatalogInflight = null;
+    });
+  }
+  return publishedCatalogInflight.then((res) => res.clone());
+}
+
 function applyCatalog(
   entries: CartCatalogEntry[],
   products: PublishedProductCard[],
@@ -94,7 +105,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
 
-    fetch("/api/catalog/published")
+    fetchPublishedCatalog()
       .then(async (res) => {
         const data = await res.json().catch(() => null);
         if (cancelled) return;

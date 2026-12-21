@@ -26,7 +26,7 @@ import {
   getReservationCreditsForUser,
   mergeReservationCredits,
 } from "@/lib/commerce/reservation-credits";
-import { rateLimit } from "@/lib/commerce/rate-limit";
+import { enforceRateLimit } from "@/lib/commerce/rate-limit";
 import { assertSameOriginMutation } from "@/lib/commerce/request-origin";
 import { getStripe, stripeCheckoutCredentials } from "@/stripe";
 import { getCheckoutReturnBase } from "@/lib/auth/app-origin";
@@ -34,6 +34,10 @@ import { CONSUMER_TERMS_VERSION } from "@/lib/commerce/legal-versions";
 import { breakdownInclusiveGross } from "@/lib/commerce/vat";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 import { createServerSupabase } from "@/lib/supabase/server";
+import {
+  productSlugsForOrder,
+  safeRevalidateStorefrontStock,
+} from "@/lib/catalog/revalidate-catalog";
 
 const GUEST_TOKEN_TTL_MS = 1000 * 60 * 60 * 24 * 30;
 /** Stable dashboard label. Suffix is 8 letters, shared by this integration. */
@@ -105,7 +109,11 @@ export async function POST(request: Request) {
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     request.headers.get("x-real-ip") ||
     "unknown";
-  const limited = rateLimit(`checkout:${ip}`, { limit: 20, windowMs: 60_000 });
+  const limited = await enforceRateLimit(`checkout:${ip}`, {
+    limit: 20,
+    windowMs: 60_000,
+    distributed: true,
+  });
   if (!limited.ok) {
     return NextResponse.json(
       { error: "Preveč poskusov. Poskusite znova čez trenutek." },
@@ -495,6 +503,7 @@ async function resolveExistingCheckout(args: {
   }
 
   await releaseReservations(supabaseAdmin, order.id, "release");
+  safeRevalidateStorefrontStock(await productSlugsForOrder(order.id));
   await supabaseAdmin
     .from("orders")
     .update({
@@ -673,6 +682,8 @@ async function createElementsCheckout(args: {
     );
   }
 
+  safeRevalidateStorefrontStock(validated.lines.map((line) => line.slug));
+
   if (idempotencyKey) {
     await supabaseAdmin.from("checkout_idempotency_keys").upsert({
       key: idempotencyKey,
@@ -744,6 +755,7 @@ async function createElementsCheckout(args: {
   } catch (err) {
     console.error("stripe session error", err instanceof Error ? err.message : "session_create_failed");
     await releaseReservations(supabaseAdmin, order.id, "release");
+    safeRevalidateStorefrontStock(validated.lines.map((line) => line.slug));
     await supabaseAdmin
       .from("orders")
       .update({
@@ -764,6 +776,7 @@ async function createElementsCheckout(args: {
 
   if (!session.client_secret) {
     await releaseReservations(supabaseAdmin, order.id, "release");
+    safeRevalidateStorefrontStock(validated.lines.map((line) => line.slug));
     try {
       await stripe.checkout.sessions.expire(session.id);
     } catch {

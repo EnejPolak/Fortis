@@ -48,12 +48,7 @@ export function formatStorefrontPriceLabel(min: number, max: number): string {
 export async function getHomepageBestsellerCards(): Promise<
   HomepageBestsellerCard[]
 > {
-  let products: CatalogProduct[] = [];
-  try {
-    products = await listHomepageBestsellers(HOMEPAGE_BESTSELLERS_MAX);
-  } catch {
-    return [];
-  }
+  const products = await listHomepageBestsellers(HOMEPAGE_BESTSELLERS_MAX);
   if (!products.length) return [];
 
   const variants = products.flatMap((p) => activeVariants(p));

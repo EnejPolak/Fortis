@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/commerce/admin";
+import { assertSameOriginMutation } from "@/lib/commerce/request-origin";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 import {
   CATALOG_IMAGE_CACHE_CONTROL,
@@ -43,6 +44,13 @@ function sniffMime(buf: Buffer): string | null {
 }
 
 export async function POST(request: Request) {
+  const originGate = assertSameOriginMutation(request);
+  if (!originGate.ok) {
+    return NextResponse.json(
+      { error: originGate.error },
+      { status: originGate.status }
+    );
+  }
   const admin = await requireAdmin();
   if (!admin.ok) {
     return NextResponse.json({ error: admin.error }, { status: admin.status });

@@ -1,28 +1,33 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { Footer } from "@/components/footer/Footer";
 import { ParfumJsonLd } from "@/components/seo/ParfumJsonLd";
 import { RelatedProducts } from "@/components/seo/RelatedProducts";
 import { ParfumDetail } from "@/components/parfumdetail/ParfumDetail";
+import { ParfumDetailFromQuery } from "@/components/parfumdetail/ParfumDetailFromQuery";
 import {
-  catalogHasRows,
   getProductBySlug,
   listPublishedProducts,
+  catalogHasRows,
   CatalogUnavailableError,
 } from "@/lib/catalog/db";
-import { rankRelatedByScent } from "@/lib/catalog/scent-similarity";
+import {
+  getCachedScentShortlistSlugs,
+  relatedCandidatesFromCatalog,
+} from "@/lib/catalog/related-cache";
 import { getSellableProductAsync } from "@/lib/commerce/catalog";
 import { getStockByVariantIds } from "@/lib/commerce/stock";
 import { productDocumentTitle, toMetaDescription, toSeoImageUrl } from "@/lib/seo";
 
 type Props = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ variant?: string }>;
 };
 
-/** Stock must be request-fresh — not baked at build time. */
-export const dynamic = "force-dynamic";
+/** Public catalog HTML is ISR; stock is request-fresh and never stored in a shared cache. */
+export const revalidate = 3600;
+export const dynamicParams = true;
 
 const PARFUM_DESC_FALLBACK =
   "Podrobnosti parfuma v Fortis Niche Atelier, nišna parfumerija v Ljubljani.";
@@ -39,74 +44,51 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  try {
-    const product = await getProductBySlug(slug);
-    if (!product) {
-      return { title: "Ni najdeno", robots: { index: false, follow: false } };
-    }
-
-    const description = toMetaDescription(
-      product.shortDescription || product.description,
-      PARFUM_DESC_FALLBACK
-    );
-    const title = productDocumentTitle(product.name, product.brandName);
-    const imageUrl = toSeoImageUrl(product.imageSrc);
-    const imageAlt = product.alt || `${product.name} – ${product.brandName}`;
-
-    return {
-      title: { absolute: title },
-      description,
-      openGraph: {
-        type: "website",
-        locale: "sl_SI",
-        url: `/parfum/${slug}`,
-        title,
-        description,
-        images: [
-          {
-            url: imageUrl,
-            alt: imageAlt,
-          },
-        ],
-      },
-      twitter: {
-        card: "summary_large_image",
-        title,
-        description,
-        images: [imageUrl],
-      },
-      // Variant / tracking query params canonicalize to the product URL.
-      alternates: {
-        canonical: `/parfum/${slug}`,
-      },
-    };
-  } catch (err) {
-    if (err instanceof CatalogUnavailableError) {
-      return {
-        title: "Katalog ni na voljo",
-        robots: { index: false, follow: false },
-      };
-    }
-    throw err;
+  const product = await getProductBySlug(slug);
+  if (!product) {
+    return { title: "Ni najdeno", robots: { index: false, follow: false } };
   }
+
+  const description = toMetaDescription(
+    product.shortDescription || product.description,
+    PARFUM_DESC_FALLBACK
+  );
+  const title = productDocumentTitle(product.name, product.brandName);
+  const imageUrl = toSeoImageUrl(product.imageSrc);
+  const imageAlt = product.alt || `${product.name} – ${product.brandName}`;
+
+  return {
+    title: { absolute: title },
+    description,
+    openGraph: {
+      type: "website",
+      locale: "sl_SI",
+      url: `/parfum/${slug}`,
+      title,
+      description,
+      images: [
+        {
+          url: imageUrl,
+          alt: imageAlt,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [imageUrl],
+    },
+    // Variant / tracking query params canonicalize to the product URL.
+    alternates: {
+      canonical: `/parfum/${slug}`,
+    },
+  };
 }
 
-export default async function ParfumPage({ params, searchParams }: Props) {
+export default async function ParfumPage({ params }: Props) {
   const { slug } = await params;
-  const { variant: variantParam } = await searchParams;
-  let product;
-  try {
-    product = await getProductBySlug(slug);
-  } catch (err) {
-    if (err instanceof CatalogUnavailableError) {
-      return (
-        <main className="shop-page">
-          <p className="shop-banner shop-banner--error">{err.message}</p>
-        </main>
-      );
-    }
-    throw err;
-  }
+  const product = await getProductBySlug(slug);
   if (!product) notFound();
 
   const sellable = await getSellableProductAsync(slug);
@@ -122,24 +104,30 @@ export default async function ParfumPage({ params, searchParams }: Props) {
     stock: initialStock[v.id] ?? 0,
   }));
 
-  let relatedItems: ReturnType<typeof rankRelatedByScent> = [];
+  let relatedItems: ReturnType<typeof relatedCandidatesFromCatalog> = [];
   try {
     const catalog = await listPublishedProducts();
-    // Score first without stock, then prefer in-stock among scent matches only.
-    const scentShortlist = rankRelatedByScent(product, catalog, { limit: 8 });
-    const relatedVariantIds = scentShortlist.flatMap(({ product: p }) =>
-      p.variants.filter((v) => v.isActive && v.unitCents > 0).map((v) => v.id)
-    );
+    const shortlistSlugs = await getCachedScentShortlistSlugs(product.slug);
+    const relatedVariantIds = shortlistSlugs.flatMap((relatedSlug) => {
+      const related = catalog.find((item) => item.slug === relatedSlug);
+      return related
+        ? related.variants
+            .filter((v) => v.isActive && v.unitCents > 0)
+            .map((v) => v.id)
+        : [];
+    });
     const relatedStock =
       relatedVariantIds.length > 0
         ? await getStockByVariantIds(relatedVariantIds)
         : {};
-    relatedItems = rankRelatedByScent(
+    relatedItems = relatedCandidatesFromCatalog(
       product,
-      scentShortlist.map((c) => c.product),
-      { limit: 4, stockByVariantId: relatedStock }
+      catalog,
+      shortlistSlugs,
+      relatedStock
     );
-  } catch {
+  } catch (err) {
+    if (err instanceof CatalogUnavailableError) throw err;
     relatedItems = [];
   }
 
@@ -168,13 +156,20 @@ export default async function ParfumPage({ params, searchParams }: Props) {
         offers={offers}
       />
       <nav className="parfum-seo-breadcrumbs" aria-label="Navigacijska pot">
-        <Link href="/">Domov</Link>
+        <Link href="/" prefetch={false}>
+          Domov
+        </Link>
         <span aria-hidden="true"> / </span>
-        <Link href="/kolekcija">Kolekcija</Link>
+        <Link href="/kolekcija" prefetch={false}>
+          Kolekcija
+        </Link>
         {product.brandSlug ? (
           <>
             <span aria-hidden="true"> / </span>
-            <Link href={`/znamka/${encodeURIComponent(product.brandSlug)}`}>
+            <Link
+              href={`/znamka/${encodeURIComponent(product.brandSlug)}`}
+              prefetch={false}
+            >
               {product.brandName}
             </Link>
           </>
@@ -182,20 +177,37 @@ export default async function ParfumPage({ params, searchParams }: Props) {
         <span aria-hidden="true"> / </span>
         <span>{product.name}</span>
       </nav>
-      <ParfumDetail
-        slug={slug}
-        imageSrc={product.imageSrc}
-        name={product.name}
-        brand={product.brandName}
-        metaLine1={product.metaVolume}
-        metaLine2={product.metaConcentration}
-        description={product.description}
-        notes={notes}
-        ingredients={product.ingredients}
-        sellableProduct={sellable}
-        initialVariantId={variantParam?.trim() || null}
-        initialStock={initialStock}
-      />
+      <Suspense
+        fallback={
+          <ParfumDetail
+            slug={slug}
+            imageSrc={product.imageSrc}
+            name={product.name}
+            brand={product.brandName}
+            metaLine1={product.metaVolume}
+            metaLine2={product.metaConcentration}
+            description={product.description}
+            notes={notes}
+            ingredients={product.ingredients}
+            sellableProduct={sellable}
+            initialStock={initialStock}
+          />
+        }
+      >
+        <ParfumDetailFromQuery
+          slug={slug}
+          imageSrc={product.imageSrc}
+          name={product.name}
+          brand={product.brandName}
+          metaLine1={product.metaVolume}
+          metaLine2={product.metaConcentration}
+          description={product.description}
+          notes={notes}
+          ingredients={product.ingredients}
+          sellableProduct={sellable}
+          initialStock={initialStock}
+        />
+      </Suspense>
       <RelatedProducts items={relatedItems} />
       <Footer />
     </>

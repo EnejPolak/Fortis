@@ -9,6 +9,7 @@ import { BackInStockDialog } from "@/components/commerce/BackInStockDialog";
 import { formatEurFromCents } from "@/lib/commerce/money";
 import { CART_MAX_LINE_QTY } from "@/lib/cart/types";
 import type { SellableProduct } from "@/lib/commerce/catalog";
+import { fetchStockByVariantIds } from "@/lib/commerce/fetch-stock-client";
 import {
   preferredPurchaseVariantId,
   purchaseSelectionKey,
@@ -55,7 +56,7 @@ export function PurchaseBlock({
     };
   }, [initialProduct, products, slug]);
 
-  const { addItem, getLineQuantity, stockByVariant } = useCart();
+  const { addItem, getLineQuantity, stockByVariant, mergeStock } = useCart();
   const { notifySuccess } = useAddToCartFeedback();
   const hasServerStock = Boolean(initialStock && Object.keys(initialStock).length);
   const [localStock, setLocalStock] = useState<Record<string, number | null>>(
@@ -111,20 +112,11 @@ export function PurchaseBlock({
     if (!product?.isSellable) return;
     const ids = product.variants.map((v) => v.id);
     let cancelled = false;
-    fetch(`/api/commerce/stock?ids=${encodeURIComponent(ids.join(","))}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
+    void fetchStockByVariantIds(ids)
+      .then((result) => {
         if (cancelled) return;
-        if (!data?.stock) {
-          if (!hasServerStock) {
-            const zero: Record<string, number | null> = {};
-            for (const id of ids) zero[id] = 0;
-            setLocalStock(zero);
-          }
-          setStockReady(true);
-          return;
-        }
-        setLocalStock(data.stock);
+        setLocalStock(result.stock);
+        mergeStock(result.stock);
         setStockReady(true);
       })
       .catch(() => {
@@ -139,7 +131,7 @@ export function PurchaseBlock({
     return () => {
       cancelled = true;
     };
-  }, [product, hasServerStock]);
+  }, [product, hasServerStock, mergeStock]);
 
   const phase = resolvePurchasePhase({
     catalogReady,

@@ -226,7 +226,7 @@ export function ParfumDetail({
   return (
     <main className="parfum-detail-main min-h-screen w-full">
       <div className="parfum-detail-shell">
-        <Link href={`/kolekcija#${slug}`} className="parfum-detail-back">
+        <Link href={`/kolekcija#${slug}`} prefetch={false} className="parfum-detail-back">
           <span aria-hidden="true">← </span>Nazaj na kolekcijo
         </Link>
 

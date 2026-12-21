@@ -57,6 +57,8 @@ const FILES = [
   "018_withdrawal_products.sql",
   "019_order_invoices.sql",
   "020_admin_adjust_stock_expected.sql",
+  "021_distributed_rate_limit.sql",
+  "022_commerce_cron_lease.sql",
 ];
 
 /** Optional: ONLY=005 npm run db:migrate */
@@ -206,6 +208,29 @@ async function runMigrations(client) {
     grant execute on function public.commit_reservations_for_order(uuid) to service_role;
     grant execute on function public.release_reservations_for_order(uuid, text) to service_role;
     grant execute on function public.release_stale_reservations(integer) to service_role;
+  `);
+  await client.query(`
+    do $$
+    begin
+      if exists (
+        select 1
+        from pg_proc p
+        join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public' and p.proname = 'consume_rate_limit'
+      ) then
+        grant execute on function public.consume_rate_limit(text, integer, integer) to service_role;
+      end if;
+      if exists (
+        select 1
+        from pg_proc p
+        join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public' and p.proname = 'try_acquire_commerce_cron_lease'
+      ) then
+        grant execute on function public.try_acquire_commerce_cron_lease(text, integer) to service_role;
+        grant execute on function public.release_commerce_cron_lease(text) to service_role;
+      end if;
+    end $$;
+
 
     notify pgrst, 'reload schema';
   `);

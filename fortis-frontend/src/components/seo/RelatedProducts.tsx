@@ -38,6 +38,7 @@ export function RelatedProducts({ items }: Props) {
               <Link
                 href={`/parfum/${encodeURIComponent(product.slug)}`}
                 className="related-products-card"
+                prefetch={false}
               >
                 <span className="related-products-media">
                   <CatalogImage

@@ -1,6 +1,5 @@
 import type { MetadataRoute } from "next";
 import {
-  CatalogUnavailableError,
   listBrands,
   listPublishedProducts,
 } from "@/lib/catalog/db";
@@ -44,34 +43,30 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let brandEntries: MetadataRoute.Sitemap = [];
   let parfumEntries: MetadataRoute.Sitemap = [];
 
-  try {
-    const [brands, products] = await Promise.all([
-      listBrands({ activeOnly: true }),
-      listPublishedProducts(),
-    ]);
+  const [brands, products] = await Promise.all([
+    listBrands({ activeOnly: true }),
+    listPublishedProducts(),
+  ]);
 
-    const publishedBrandSlugs = new Set(
-      products.map((p) => p.brandSlug).filter(Boolean)
-    );
+  const publishedBrandSlugs = new Set(
+    products.map((p) => p.brandSlug).filter(Boolean)
+  );
 
-    brandEntries = brands
-      .filter((b) => publishedBrandSlugs.has(b.slug))
-      .map((brand) => ({
-        url: `${base}/znamka/${brand.slug}`,
-        lastModified: new Date(brand.updatedAt || now),
-        changeFrequency: "weekly" as const,
-        priority: 0.75,
-      }));
-
-    parfumEntries = products.map((item) => ({
-      url: `${base}/parfum/${item.slug}`,
-      lastModified: new Date(item.updatedAt || now),
+  brandEntries = brands
+    .filter((b) => publishedBrandSlugs.has(b.slug))
+    .map((brand) => ({
+      url: `${base}/znamka/${brand.slug}`,
+      lastModified: new Date(brand.updatedAt || now),
       changeFrequency: "weekly" as const,
-      priority: 0.7,
+      priority: 0.75,
     }));
-  } catch (err) {
-    if (!(err instanceof CatalogUnavailableError)) throw err;
-  }
+
+  parfumEntries = products.map((item) => ({
+    url: `${base}/parfum/${item.slug}`,
+    lastModified: new Date(item.updatedAt || now),
+    changeFrequency: "weekly" as const,
+    priority: 0.7,
+  }));
 
   return [...staticEntries, ...brandEntries, ...parfumEntries];
 }

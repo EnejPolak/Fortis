@@ -1,8 +1,5 @@
 import { JsonLd } from "@/components/seo/JsonLd";
-import {
-  CatalogUnavailableError,
-  listPublishedProducts,
-} from "@/lib/catalog/db";
+import { listPublishedProducts } from "@/lib/catalog/db";
 import { SITE_NAME } from "@/lib/site-brand";
 import { toSeoImageUrl } from "@/lib/seo";
 import { getSiteUrl } from "@/lib/site";
@@ -11,12 +8,7 @@ export async function KolekcijaJsonLd() {
   const base = getSiteUrl();
   const collectionUrl = `${base}/kolekcija`;
 
-  let products: Awaited<ReturnType<typeof listPublishedProducts>> = [];
-  try {
-    products = await listPublishedProducts();
-  } catch (err) {
-    if (!(err instanceof CatalogUnavailableError)) throw err;
-  }
+  const products = await listPublishedProducts();
 
   const data = {
     "@context": "https://schema.org",

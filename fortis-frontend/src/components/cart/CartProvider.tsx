@@ -40,10 +40,7 @@ import {
   type CartState,
   type HydratedCartLine,
 } from "@/lib/cart/types";
-import {
-  CHECKOUT_IDEMPOTENCY_HEADER,
-  CHECKOUT_IDEMPOTENCY_STORAGE_KEY,
-} from "@/lib/commerce/checkout-client-keys";
+import { fetchStockByVariantIds } from "@/lib/commerce/fetch-stock-client";
 import { unitCountLabel } from "@/lib/sl-plural";
 
 type CartContextValue = {
@@ -160,26 +157,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
     };
   }, [ready]);
 
+  const cartVariantIdsKey = state.lines
+    .map((line) => line.variantId)
+    .filter(Boolean)
+    .sort()
+    .join(",");
+
   useEffect(() => {
-    if (!ready || state.lines.length === 0) return;
+    if (!ready || !cartVariantIdsKey) return;
     let cancelled = false;
-    const ids = state.lines.map((l) => l.variantId).join(",");
-    const headers: HeadersInit = {};
-    try {
-      const checkoutKey =
-        window.sessionStorage.getItem(CHECKOUT_IDEMPOTENCY_STORAGE_KEY) ||
-        window.localStorage.getItem(CHECKOUT_IDEMPOTENCY_STORAGE_KEY);
-      if (checkoutKey) {
-        headers[CHECKOUT_IDEMPOTENCY_HEADER] = checkoutKey;
-      }
-    } catch {
-      /* storage unavailable */
-    }
-    fetch(`/api/commerce/stock?ids=${encodeURIComponent(ids)}`, { headers })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (cancelled || !data?.stock) return;
-        setStockByVariant((prev) => ({ ...prev, ...data.stock }));
+    const ids = cartVariantIdsKey.split(",");
+    void fetchStockByVariantIds(ids)
+      .then((result) => {
+        if (cancelled) return;
+        setStockByVariant((prev) => ({ ...prev, ...result.stock }));
       })
       .catch(() => {
         /* stock API optional until configured */
@@ -187,7 +178,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [ready, state.lines]);
+  }, [ready, cartVariantIdsKey]);
 
   const catalogVersion = `${catalog.ready ? "1" : "0"}:${catalog.entries.length}`;
   const lines = useMemo(

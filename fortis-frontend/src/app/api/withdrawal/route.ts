@@ -1,7 +1,7 @@
 import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { rateLimit } from "@/lib/commerce/rate-limit";
+import { enforceRateLimit } from "@/lib/commerce/rate-limit";
 import { assertSameOriginMutation } from "@/lib/commerce/request-origin";
 import {
   buildWithdrawalAckEmailHtml,
@@ -74,9 +74,10 @@ export async function POST(request: Request) {
   }
 
   const ip = clientIp(request);
-  const limitedIp = rateLimit(`withdrawal:ip:${ip}`, {
+  const limitedIp = await enforceRateLimit(`withdrawal:ip:${ip}`, {
     limit: 8,
     windowMs: 60 * 60 * 1000,
+    distributed: true,
   });
   if (!limitedIp.ok) {
     return NextResponse.json(
@@ -114,9 +115,10 @@ export async function POST(request: Request) {
   }
 
   const email = parsed.data.email.toLowerCase();
-  const limitedEmail = rateLimit(`withdrawal:email:${email}`, {
+  const limitedEmail = await enforceRateLimit(`withdrawal:email:${email}`, {
     limit: 5,
     windowMs: 24 * 60 * 60 * 1000,
+    distributed: true,
   });
   if (!limitedEmail.ok) {
     return NextResponse.json(

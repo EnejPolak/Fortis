@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/commerce/admin";
 import { replaceHomepageBestsellers } from "@/lib/catalog/admin-mutations";
 import { HOMEPAGE_BESTSELLERS_MAX } from "@/lib/catalog/homepage-bestsellers";
 import { listHomepageBestsellers, listProducts } from "@/lib/catalog/db";
+import { assertSameOriginMutation } from "@/lib/commerce/request-origin";
 
 export async function GET() {
   const admin = await requireAdmin();
@@ -47,6 +48,13 @@ const bodySchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const originGate = assertSameOriginMutation(request);
+  if (!originGate.ok) {
+    return NextResponse.json(
+      { error: originGate.error },
+      { status: originGate.status }
+    );
+  }
   const admin = await requireAdmin();
   if (!admin.ok) {
     return NextResponse.json({ error: admin.error }, { status: admin.status });

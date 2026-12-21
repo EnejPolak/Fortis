@@ -1,4 +1,3 @@
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 import { buildVariantId, normalizeVolumeKey, slugifyCatalogLabel } from "@/lib/catalog/slug";
@@ -7,6 +6,7 @@ import { SCENT_FAMILY_SLUGS } from "@/data/scent-families";
 import { getProductById } from "@/lib/catalog/db";
 import { HOMEPAGE_BESTSELLERS_MAX } from "@/lib/catalog/homepage-bestsellers";
 import { parseEurToCents } from "@/lib/catalog/money-input";
+import { revalidatePublicCatalog } from "@/lib/catalog/revalidate-catalog";
 
 export { parseEurToCents };
 
@@ -77,15 +77,7 @@ export function validatePublishRequirements(input: ProductUpsertInput): string[]
 }
 
 export function revalidateCatalogPaths(slug?: string, brandSlug?: string) {
-  revalidatePath("/");
-  revalidatePath("/kolekcija");
-  revalidatePath("/sitemap.xml");
-  revalidatePath("/robots.txt");
-  revalidatePath("/api/catalog/published");
-  if (slug) revalidatePath(`/parfum/${slug}`);
-  if (brandSlug) revalidatePath(`/znamka/${brandSlug}`);
-  revalidatePath("/admin/izdelki");
-  revalidatePath("/admin/znamke");
+  revalidatePublicCatalog(slug, brandSlug);
 }
 
 export async function upsertProduct(input: ProductUpsertInput) {

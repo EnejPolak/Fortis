@@ -49,6 +49,7 @@ export function StorefrontProductCard({
     >
       <Link
         href={href}
+        prefetch={false}
         className={
           isHome ? "home-bestsellers-media-link" : "kolekcija-image-link"
         }
@@ -67,7 +68,7 @@ export function StorefrontProductCard({
         }
       >
         {isHome ? (
-          <Link href={href} className="home-bestsellers-text-link">
+          <Link href={href} prefetch={false} className="home-bestsellers-text-link">
             <span className="home-bestsellers-brand">{brand}</span>
             <span className="home-bestsellers-name">{name}</span>
             {volumeLabel ? (
@@ -75,7 +76,7 @@ export function StorefrontProductCard({
             ) : null}
           </Link>
         ) : (
-          <Link href={href} className="kolekcija-card-name-link">
+          <Link href={href} prefetch={false} className="kolekcija-card-name-link">
             <span className="kolekcija-card-name">{name}</span>
           </Link>
         )}

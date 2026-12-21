@@ -5,8 +5,8 @@ import { Footer } from "@/components/footer/Footer";
 import { CatalogImage } from "@/components/catalog/CatalogImage";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
-  CatalogUnavailableError,
   getBrandBySlug,
+  listBrands,
   listProducts,
 } from "@/lib/catalog/db";
 import { brandDocumentTitle, toMetaDescription, toSeoImageUrl } from "@/lib/seo";
@@ -17,79 +17,67 @@ type Props = {
   params: Promise<{ slug: string }>;
 };
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
+export const dynamicParams = true;
+
+export async function generateStaticParams() {
+  try {
+    const brands = await listBrands({ activeOnly: true });
+    return brands.map((brand) => ({ slug: brand.slug }));
+  } catch {
+    return [];
+  }
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  try {
-    const brand = await getBrandBySlug(slug);
-    if (!brand) {
-      return {
-        title: "Znamka ni najdena",
-        robots: { index: false, follow: false },
-      };
-    }
-    const title = brandDocumentTitle(brand.displayName || brand.name);
-    const description = toMetaDescription(
-      brand.description,
-      `${brand.displayName || brand.name} v ${SITE_NAME} – nišni parfumi v Ljubljani.`
-    );
-    const imageUrl = brand.logoPath ? toSeoImageUrl(brand.logoPath) : null;
-    const imageAlt = brand.displayName || brand.name;
+  const brand = await getBrandBySlug(slug);
+  if (!brand) {
     return {
-      title: { absolute: title },
-      description,
-      alternates: { canonical: `/znamka/${brand.slug}` },
-      openGraph: {
-        type: "website",
-        locale: "sl_SI",
-        url: `/znamka/${brand.slug}`,
-        title,
-        description,
-        ...(imageUrl
-          ? {
-              images: [
-                {
-                  url: imageUrl,
-                  alt: imageAlt,
-                },
-              ],
-            }
-          : {}),
-      },
-      twitter: {
-        card: "summary_large_image",
-        title,
-        description,
-        ...(imageUrl ? { images: [imageUrl] } : {}),
-      },
+      title: "Znamka ni najdena",
+      robots: { index: false, follow: false },
     };
-  } catch (err) {
-    if (err instanceof CatalogUnavailableError) {
-      return {
-        title: "Katalog ni na voljo",
-        robots: { index: false, follow: false },
-      };
-    }
-    throw err;
   }
+  const title = brandDocumentTitle(brand.displayName || brand.name);
+  const description = toMetaDescription(
+    brand.description,
+    `${brand.displayName || brand.name} v ${SITE_NAME} – nišni parfumi v Ljubljani.`
+  );
+  const imageUrl = brand.logoPath ? toSeoImageUrl(brand.logoPath) : null;
+  const imageAlt = brand.displayName || brand.name;
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical: `/znamka/${brand.slug}` },
+    openGraph: {
+      type: "website",
+      locale: "sl_SI",
+      url: `/znamka/${brand.slug}`,
+      title,
+      description,
+      ...(imageUrl
+        ? {
+            images: [
+              {
+                url: imageUrl,
+                alt: imageAlt,
+              },
+            ],
+          }
+        : {}),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      ...(imageUrl ? { images: [imageUrl] } : {}),
+    },
+  };
 }
 
 export default async function BrandPage({ params }: Props) {
   const { slug } = await params;
-  let brand;
-  try {
-    brand = await getBrandBySlug(slug);
-  } catch (err) {
-    if (err instanceof CatalogUnavailableError) {
-      return (
-        <main className="shop-page">
-          <p className="shop-banner shop-banner--error">{err.message}</p>
-        </main>
-      );
-    }
-    throw err;
-  }
+  const brand = await getBrandBySlug(slug);
   if (!brand) notFound();
 
   const { items } = await listProducts({
@@ -156,9 +144,9 @@ export default async function BrandPage({ params }: Props) {
       <div className="site-content">
         <main className="brand-page">
           <nav className="brand-page-breadcrumbs" aria-label="Navigacijska pot">
-            <Link href="/">Domov</Link>
+            <Link href="/" prefetch={false}>Domov</Link>
             <span aria-hidden="true"> / </span>
-            <Link href="/kolekcija">Kolekcija</Link>
+            <Link href="/kolekcija" prefetch={false}>Kolekcija</Link>
             <span aria-hidden="true"> / </span>
             <span>{display}</span>
           </nav>
@@ -179,7 +167,7 @@ export default async function BrandPage({ params }: Props) {
             <h1 className="brand-page-title">{display}</h1>
             <p className="brand-page-lead">{intro}</p>
             <p className="brand-page-meta">
-              <Link href="/kolekcija">Nazaj na celotno kolekcijo</Link>
+              <Link href="/kolekcija" prefetch={false}>Nazaj na celotno kolekcijo</Link>
             </p>
           </header>
 
@@ -194,6 +182,7 @@ export default async function BrandPage({ params }: Props) {
                   <Link
                     href={`/parfum/${encodeURIComponent(item.slug)}`}
                     className="brand-page-card"
+                    prefetch={false}
                   >
                     <CatalogImage
                       src={item.imageSrc}

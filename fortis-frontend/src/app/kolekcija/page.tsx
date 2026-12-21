@@ -1,10 +1,6 @@
 import Link from "next/link";
 import { KolekcijaClient } from "@/components/kolekcija/KolekcijaClient";
-import {
-  CatalogUnavailableError,
-  listPublishedProducts,
-} from "@/lib/catalog/db";
-import { loadPublishedCatalogPreview } from "@/lib/catalog/preview-snapshot";
+import { listPublishedProducts } from "@/lib/catalog/db";
 
 /** Refresh crawlable catalog links after publishes without a full redeploy. */
 export const revalidate = 3600;
@@ -14,29 +10,7 @@ export const revalidate = 3600;
  * Filter query strings are noindex’d (middleware) and canonicalize to /kolekcija.
  */
 export default async function KolekcijaPage() {
-  let products: Array<{
-    id: string;
-    slug: string;
-    name: string;
-    brandSlug: string;
-    brandDisplayName: string;
-    brandName: string;
-  }> = [];
-  try {
-    products = await listPublishedProducts();
-  } catch (err) {
-    if (!(err instanceof CatalogUnavailableError)) throw err;
-    const preview = loadPublishedCatalogPreview();
-    products =
-      preview?.products.map((product) => ({
-        id: product.slug,
-        slug: product.slug,
-        name: product.name,
-        brandSlug: product.brandSlug,
-        brandDisplayName: product.brandDisplayName,
-        brandName: product.brand,
-      })) ?? [];
-  }
+  const products = await listPublishedProducts();
 
   const brands = [
     ...new Map(
@@ -57,7 +31,9 @@ export default async function KolekcijaPage() {
           <ul>
             {brands.map(([slug, name]) => (
               <li key={slug}>
-                <Link href={`/znamka/${encodeURIComponent(slug)}`}>{name}</Link>
+                <Link href={`/znamka/${encodeURIComponent(slug)}`} prefetch={false}>
+                  {name}
+                </Link>
               </li>
             ))}
           </ul>
@@ -69,7 +45,10 @@ export default async function KolekcijaPage() {
           <ul>
             {products.map((product) => (
               <li key={product.id}>
-                <Link href={`/parfum/${encodeURIComponent(product.slug)}`}>
+                <Link
+                  href={`/parfum/${encodeURIComponent(product.slug)}`}
+                  prefetch={false}
+                >
                   {product.brandName} — {product.name}
                 </Link>
               </li>

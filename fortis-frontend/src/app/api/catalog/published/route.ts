@@ -3,6 +3,7 @@ import { listPublishedProducts, CatalogUnavailableError } from "@/lib/catalog/db
 import { loadPublishedCatalogPreview } from "@/lib/catalog/preview-snapshot";
 import { isSupabaseQuotaRestriction } from "@/lib/catalog/quota";
 import type { CartCatalogEntry } from "@/lib/commerce/catalog";
+import { rateLimit } from "@/lib/commerce/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,28 @@ export const dynamic = "force-dynamic";
  * Public catalog snapshot for cart/collection client hydration.
  * Does not expose inventory quantities or service credentials.
  */
-export async function GET() {
+export async function GET(request: Request) {
+  const ip =
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip") ||
+    "unknown";
+  const limited = rateLimit(`catalog-published:${ip}`, {
+    limit: 60,
+    windowMs: 60_000,
+  });
+  if (!limited.ok) {
+    return NextResponse.json(
+      { ok: false as const, error: "Preveč zahtevkov." },
+      {
+        status: 429,
+        headers: {
+          "Cache-Control": "no-store",
+          "Retry-After": String(limited.retryAfterSec),
+        },
+      }
+    );
+  }
+
   try {
     const products = await listPublishedProducts();
     const entries: CartCatalogEntry[] = [];

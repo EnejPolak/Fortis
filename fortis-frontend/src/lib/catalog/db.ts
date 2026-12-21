@@ -1,3 +1,5 @@
+import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { getServiceSupabase } from "@/lib/supabase/admin";
 import { mapBrand, mapListItem, mapProduct, PRODUCT_SELECT } from "@/lib/catalog/map";
 import type {
@@ -7,6 +9,9 @@ import type {
   CatalogVariant,
   PublicationStatus,
 } from "@/lib/catalog/types";
+
+export const CATALOG_PUBLIC_TAG = "catalog-public";
+const CATALOG_REVALIDATE_SECONDS = 3600;
 
 export class CatalogUnavailableError extends Error {
   constructor(message = "Katalog trenutno ni na voljo.") {
@@ -25,7 +30,7 @@ function requireService() {
   return supabase;
 }
 
-export async function listBrands(opts?: {
+async function fetchBrands(opts?: {
   activeOnly?: boolean;
 }): Promise<CatalogBrand[]> {
   const supabase = requireService();
@@ -35,6 +40,19 @@ export async function listBrands(opts?: {
   if (error) throw new CatalogUnavailableError(error.message);
   return (data ?? []).map(mapBrand);
 }
+
+const listActiveBrandsCached = unstable_cache(
+  async () => fetchBrands({ activeOnly: true }),
+  ["catalog-active-brands-v1"],
+  { tags: [CATALOG_PUBLIC_TAG], revalidate: CATALOG_REVALIDATE_SECONDS }
+);
+
+export const listBrands = cache(
+  async (opts?: { activeOnly?: boolean }): Promise<CatalogBrand[]> => {
+    if (opts?.activeOnly) return listActiveBrandsCached();
+    return fetchBrands(opts);
+  }
+);
 
 export async function getBrandById(id: string): Promise<CatalogBrand | null> {
   const supabase = requireService();
@@ -47,9 +65,7 @@ export async function getBrandById(id: string): Promise<CatalogBrand | null> {
   return data ? mapBrand(data) : null;
 }
 
-export async function getBrandBySlug(
-  slug: string
-): Promise<CatalogBrand | null> {
+async function fetchBrandBySlug(slug: string): Promise<CatalogBrand | null> {
   const supabase = requireService();
   const { data, error } = await supabase
     .from("brands")
@@ -61,7 +77,19 @@ export async function getBrandBySlug(
   return data ? mapBrand(data) : null;
 }
 
-export async function listProducts(opts?: {
+const getBrandBySlugCached = unstable_cache(
+  async (slug: string) => fetchBrandBySlug(slug),
+  ["catalog-brand-by-slug-v1"],
+  { tags: [CATALOG_PUBLIC_TAG], revalidate: CATALOG_REVALIDATE_SECONDS }
+);
+
+export const getBrandBySlug = cache(async (
+  slug: string
+): Promise<CatalogBrand | null> => {
+  return getBrandBySlugCached(slug);
+});
+
+async function fetchProducts(opts?: {
   publication?: PublicationStatus | "all";
   brandSlug?: string;
   search?: string;
@@ -137,7 +165,38 @@ export async function listProducts(opts?: {
   return { items, total: count ?? items.length };
 }
 
-export async function listPublishedProducts(): Promise<CatalogProduct[]> {
+export async function listProducts(opts?: {
+  publication?: PublicationStatus | "all";
+  brandSlug?: string;
+  search?: string;
+  featuredOnly?: boolean;
+  limit?: number;
+  offset?: number;
+}): Promise<{ items: CatalogListItem[]; total: number }> {
+  const publication = opts?.publication ?? "published";
+  const isPublicPublishedList =
+    publication === "published" &&
+    !opts?.search?.trim() &&
+    !opts?.featuredOnly &&
+    (opts?.offset ?? 0) === 0 &&
+    (opts?.limit ?? 100) >= 100;
+
+  if (isPublicPublishedList) {
+    const products = await listPublishedProducts();
+    const filtered = opts?.brandSlug
+      ? products.filter((product) => product.brandSlug === opts.brandSlug)
+      : products;
+    const limit = opts?.limit ?? 100;
+    return {
+      items: filtered.slice(0, limit).map(mapListItem),
+      total: filtered.length,
+    };
+  }
+
+  return fetchProducts(opts);
+}
+
+async function fetchPublishedProducts(): Promise<CatalogProduct[]> {
   const supabase = requireService();
   const { data, error } = await supabase
     .from("products")
@@ -149,19 +208,45 @@ export async function listPublishedProducts(): Promise<CatalogProduct[]> {
   return (data ?? []).map((row) => mapProduct(row as never));
 }
 
-export async function getProductBySlug(
+const listPublishedProductsCached = unstable_cache(
+  fetchPublishedProducts,
+  ["catalog-published-products-v1"],
+  { tags: [CATALOG_PUBLIC_TAG], revalidate: CATALOG_REVALIDATE_SECONDS }
+);
+
+/** Uncached published catalog load for other cache fillers. Do not use on pages. */
+export async function fetchPublishedProductsUncached(): Promise<CatalogProduct[]> {
+  return fetchPublishedProducts();
+}
+
+export const listPublishedProducts = cache(
+  async (): Promise<CatalogProduct[]> => listPublishedProductsCached()
+);
+
+async function fetchProductBySlug(
   slug: string,
-  opts?: { includeUnpublished?: boolean }
+  includeUnpublished: boolean
 ): Promise<CatalogProduct | null> {
   const supabase = requireService();
   let q = supabase.from("products").select(PRODUCT_SELECT).eq("slug", slug);
-  if (!opts?.includeUnpublished) {
+  if (!includeUnpublished) {
     q = q.eq("publication_status", "published");
   }
   const { data, error } = await q.maybeSingle();
   if (error) throw new CatalogUnavailableError(error.message);
   return data ? mapProduct(data as never) : null;
 }
+
+export const getProductBySlug = cache(async (
+  slug: string,
+  opts?: { includeUnpublished?: boolean }
+): Promise<CatalogProduct | null> => {
+  if (opts?.includeUnpublished) {
+    return fetchProductBySlug(slug, true);
+  }
+  const products = await listPublishedProducts();
+  return products.find((product) => product.slug === slug) ?? null;
+});
 
 export async function getProductById(id: string): Promise<CatalogProduct | null> {
   const supabase = requireService();
@@ -192,47 +277,36 @@ export async function getVariantByIdFromDb(
   return { product, variant: mapped };
 }
 
-export async function listFeaturedProducts(): Promise<CatalogProduct[]> {
-  const supabase = requireService();
-  const { data, error } = await supabase
-    .from("products")
-    .select(PRODUCT_SELECT)
-    .eq("publication_status", "published")
-    .eq("is_featured", true)
-    .order("featured_rank")
-    .order("name");
-  if (error) throw new CatalogUnavailableError(error.message);
-  return (data ?? []).map((row) => mapProduct(row as never));
-}
+export const listFeaturedProducts = cache(async (): Promise<CatalogProduct[]> => {
+  const products = await listPublishedProducts();
+  return products
+    .filter((product) => product.isFeatured)
+    .sort((a, b) => a.featuredRank - b.featuredRank || a.name.localeCompare(b.name));
+});
 
 /**
  * Manual homepage bestsellers — published, active brand, eligible active variants.
  * Ordered by homepage_bestseller_rank. Does not invent rankings from sales.
  */
-export async function listHomepageBestsellers(
+export const listHomepageBestsellers = cache(async (
   limit = 24
-): Promise<CatalogProduct[]> {
-  const supabase = requireService();
+): Promise<CatalogProduct[]> => {
   const capped = Math.max(1, Math.min(limit, 24));
-  const { data, error } = await supabase
-    .from("products")
-    .select(PRODUCT_SELECT)
-    .eq("publication_status", "published")
-    .eq("is_homepage_bestseller", true)
-    .order("homepage_bestseller_rank")
-    .order("name")
-    .limit(capped * 2);
-  if (error) throw new CatalogUnavailableError(error.message);
-
-  return (data ?? [])
-    .map((row) => mapProduct(row as never))
+  const products = await listPublishedProducts();
+  return products
     .filter(
       (product) =>
+        product.isHomepageBestseller &&
         product.brandIsActive &&
         product.variants.some((v) => v.isActive && v.unitCents > 0)
     )
+    .sort(
+      (a, b) =>
+        a.homepageBestsellerRank - b.homepageBestsellerRank ||
+        a.name.localeCompare(b.name)
+    )
     .slice(0, capped);
-}
+});
 
 export async function catalogHasRows(): Promise<boolean> {
   const supabase = getServiceSupabase();
